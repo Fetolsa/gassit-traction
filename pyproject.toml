@@ -5,9 +5,10 @@ description = "Gassit Traction: run Gassit on EOS (Traction) inside OyaSync/ERPN
 requires-python = ">=3.10"
 readme = "README.md"
 dynamic = ["version"]
-dependencies = [
-    "pywebpush>=1.14",
-]
+# pywebpush is optional and NOT listed here: `bench get-app` runs pip with --upgrade, which would
+# upgrade cryptography past Frappe's pin and break pyOpenSSL. Install it pinned to the bench's
+# cryptography instead (see README).
+dependencies = []
 
 [build-system]
 requires = ["flit_core >=3.4,<4"]

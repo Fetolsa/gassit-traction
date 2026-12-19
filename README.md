@@ -37,7 +37,9 @@ Install seeds the five leaders, staff (held until roll-out), the default Account
 
 - **WhatsApp (WABA):** phone number ID, access token, verify token. Webhook URL: `/api/method/gassit_traction.eos.messaging.whatsapp_webhook`. Create these approved templates in WhatsApp Manager, each with one body variable `{{1}}` (first name): `gassit_invite`, `gassit_session_booked`, `gassit_input_due`, `gassit_preread_ready`, `gassit_numbers_due`, `gassit_todo_due`, `gassit_l10_reminder`, `gassit_l10_summary`, `gassit_eos_step`, `gassit_verify_request`, `gassit_cleanup_due`.
 - **Claude:** Anthropic API key and model (default `claude-sonnet-5-5`). Used server-side only for "Bring it together".
-- **Web push:** `bench --site <site> execute gassit_traction.eos.push.make_vapid_keys`.
+- **Web push:** install pywebpush without upgrading cryptography, then make the keys:
+  `uv pip install pywebpush "cryptography==$(./env/bin/python -c 'import cryptography;print(cryptography.__version__)')" --python env/bin/python`
+  `bench --site <site> execute gassit_traction.eos.push.make_vapid_keys`
 - **Scorecard auto-fill:** adjust item group, customer groups and warehouse names at the top of `eos/scorecard.py`.
 
 ## Frontend
