@@ -8,12 +8,12 @@ const Q: Record<string, [string, string, boolean][]> = {
   v5: [['clone', 'Name 3 people at Gassit you would clone, and what makes them great', true], ['cv', 'Core values you propose (3 to 7, one per line)', true],
     ['purpose', 'Purpose, cause, passion', true], ['niche', 'Our niche', true], ['t10', '10-year target', false], ['tm', 'Target market', true],
     ['u3', '3 uniques (one per line)', true], ['pp', 'Proven process', false], ['guar', 'Guarantee', false]],
-  v6: [['y3', '3-year picture: date, revenue, profit, measurables', true], ['y3look', 'What does Gassit look like in 3 years? (one per line)', true],
-    ['y1', '1-year plan: date, revenue, profit, measurables', true], ['goals', 'Goals for the year (3 to 7, one per line)', true], ['lti', 'Long-term issues (one per line)', true]],
+  v6: [['y3', '3-year picture: date, revenue, profit, numbers', true], ['y3look', 'What does Gassit look like in 3 years? (one per line)', true],
+    ['y1', '1-year plan: date, revenue, profit, numbers', true], ['goals', 'Goals for the year (3 to 7, one per line)', true], ['lti', 'Long-term issues (one per line)', true]],
 }
 const STAGES = ['Agree the date', 'Everyone\u2019s input', 'Bring it together', 'Session', 'Everyone in']
-const FD_STAGES = ['Agree the date', 'Everyone\u2019s preparation', 'Bring it together', 'Focus Day']
-const FD_DRAFT: [string, string][] = [['ceiling', 'What is holding Gassit back'], ['issues', 'Issues (added to the Leadership Issues List)'], ['roles', 'On the staff roles document'], ['numbers', 'Weekly numbers to consider for the Scorecard'], ['q1', 'Q1 priorities to consider as Rocks']]
+const FD_STAGES = ['Agree the date', 'Everyone\u2019s preparation', 'Bring it together', 'Set-up Day']
+const FD_DRAFT: [string, string][] = [['ceiling', 'What is holding Gassit back'], ['issues', 'Problems to solve (added to the leadership list)'], ['roles', 'On the staff roles document'], ['numbers', 'Weekly numbers to consider'], ['q1', 'Q1 priorities to consider as 90-day priorities']]
 
 export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
   const { st, act, notify, busy } = useApp()
@@ -50,12 +50,12 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
       <p className="m">All {L.length} are in. Claude reads every answer and returns where you agree, where you differ, and a first draft. The differences go on the session agenda as issues.</p>
       {ap ? <button className="pri" disabled={working} onClick={async () => {
         setWorking(true); const r = await act('api.sessions.bring_together', { session: k }); setWorking(false)
-        if (r) notify(`Pre-read ready: ${r.differ?.length || 0} differences on the session agenda.`)
+        if (r) notify(`Reading ready: ${r.differ?.length || 0} differences on the session agenda.`)
       }}>{working ? <><span className="spin" /> Claude is reading all {L.length} answers…</> : 'Bring it together'}</button> : <p className="m">The Visionary or Integrator runs this.</p>}
     </div>}
     {s.all_inputs && <details className="card"><summary className="t">Everyone's answers</summary>
       {L.map(x => <div key={x} style={{ marginTop: 12 }}><b>{x}</b>{QQ.map(([key, label]) => <p key={key} className="m" style={{ margin: '4px 0' }}>{label.split(' (')[0]}: {s.all_inputs[x]?.[key] || '—'}</p>)}</div>)}</details>}
-    {s.synthesis && <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>Pre-read: answers brought together</h3><span className="tag">By Claude</span></div>
+    {s.synthesis && <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>Reading: answers brought together</h3><span className="tag">By Claude</span></div>
       <h3 style={{ margin: '14px 0 6px', fontSize: 16, color: 'var(--gr)' }}>Where you agree</h3>
       <ul className="lst">{(s.synthesis.agree || []).map((x: any, i: number) => <li key={i}><span className="tag">{x.area}</span> {x.text}</li>)}</ul>
       <h3 style={{ margin: '14px 0 6px', fontSize: 16, color: 'var(--am)' }}>Where you differ: on the session agenda</h3>
@@ -64,19 +64,19 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
       {isFd ? FD_DRAFT.map(([key, label]) => (s.synthesis.draft?.[key] || []).length ? <div key={key}>
         <h3 style={{ margin: '14px 0 6px', fontSize: 16 }}>{label}</h3>
         <ul className="lst">{(s.synthesis.draft[key] as string[]).map((t, i) => <li key={i}>{t}</li>)}</ul></div> : null)
-        : <p className="m" style={{ margin: '12px 0 0' }}>The first draft is in the V/TO below. Claude drafts and groups; the team decides.</p>}
+        : <p className="m" style={{ margin: '12px 0 0' }}>The first draft is in the vision and plan below. Claude drafts and groups; the team decides.</p>}
       {isFd && <p className="m" style={{ margin: '12px 0 0' }}>Claude groups; the team decides on the day.</p>}</div>}
     {!isFd && s.synthesis && !s.held && <div className="card"><h3>The session: {fd(s.date)}</h3>
-      <p className="m">Skip what you agree on. Work each difference with IDS and type the decisions straight into the V/TO below.</p>
+      <p className="m">Skip what you agree on. Work each difference by spotting, discussing and solving it and type the decisions straight into the vision and plan below.</p>
       {ap && <button className="pri" onClick={() => act('api.sessions.mark_held', { session: k }, 'Session held. Each leader now confirms.')}>Mark the session held</button>}</div>}
     {!isFd && s.held && (() => {
       const c = L.filter(x => s.confirmations[x] === 'In').length
       return <div className="card"><h3>Everyone in? {c} of {L.length}</h3>
-        <p className="m">Each leader confirms the V/TO as it now stands. Any change to it asks everyone again.</p>
+        <p className="m">Each leader confirms the vision and plan as it now stands. Any change to it asks everyone again.</p>
         <div className="row">{L.map(x => <span key={x} className={'tag ' + (s.confirmations[x] === 'In' ? 'ok' : s.confirmations[x] ? 'ov' : '')}>{x} {s.confirmations[x] === 'In' ? 'in' : s.confirmations[x] ? 'can\u2019t support' : '…'}</span>)}</div>
         {s.confirmations[me] !== 'In' && <div className="row" style={{ marginTop: 10 }}>
           <button className="pri" onClick={() => act('api.sessions.confirm', { session: k, answer: 'In' }, "You're in.")}>I'm in</button>
-          {!s.confirmations[me] && <button onClick={() => act('api.sessions.confirm', { session: k, answer: 'Cannot support' }, 'Added to the issues list.')}>I can't support this</button>}</div>}
+          {!s.confirmations[me] && <button onClick={() => act('api.sessions.confirm', { session: k, answer: 'Cannot support' }, 'Added to the list of problems.')}>I can't support this</button>}</div>}
       </div>
     })()}
   </>
@@ -88,9 +88,9 @@ export function FacilitatorCard() {
   const s = st.sessions.find((x: any) => x.key === 'fd'), f = s?.facilitator
   if (!f || !(st.me.leader || st.me.board)) return null
   const me = st.me.name, P: string[] = f.people
-  if (f.facilitator) return <div className="card"><h3>Focus Day facilitator: {f.facilitator}</h3>
+  if (f.facilitator) return <div className="card"><h3>Set-up Day facilitator: {f.facilitator}</h3>
     <p className="m">Chosen by the leadership team{f.tally ? ` (${f.tally[f.facilitator] || 0} of ${P.length} votes${f.tied?.length ? ', then agreed after a tie' : ''})` : ''}. The facilitator keeps the day on time and on the agenda; the Visionary takes part like everyone else.</p></div>
-  return <div className="card"><h3>Who facilitates the Focus Day?</h3>
+  return <div className="card"><h3>Who facilitates the Set-up Day?</h3>
     <p className="m">{P.join(', ')} choose{P.length === 1 ? 's' : ''}, one tick each. Votes stay hidden until everyone has voted. The most ticks wins; a tie goes to the tied names, who agree on one.</p>
     {f.can_vote && !f.done && <div className="row" style={{ flexWrap: 'wrap' }}>{P.map(c => <button key={c} className={f.my_vote === c ? 'pri' : ''} disabled={busy}
       onClick={() => act('api.sessions.facilitator_vote', { session: 'fd', candidate: c }, `You voted for ${c}.`)}>{f.my_vote === c ? '✓ ' : ''}{c}{c === me ? ' (me)' : ''}</button>)}</div>}
@@ -122,7 +122,7 @@ export function Vto() {
   const s5 = st.sessions.find((x: any) => x.key === 'v5'), s6 = st.sessions.find((x: any) => x.key === 'v6')
   const e1 = can.leader(st) && st.step === 5 && !!s5?.synthesis, e2 = can.leader(st) && st.step === 6 && !!s6?.synthesis
   return <>
-    <h2>Vision/Traction Organizer</h2>
+    <h2>Our vision and plan</h2>
     <p className="sub">The eight questions on two pages.{st.step === 5 && !s5?.synthesis ? ' The vision side shows the 11 December 2026 draft for reference until the team\u2019s draft replaces it.' : ''}</p>
     <StepBox step={5} /><StepBox step={6} />
     {st.step === 5 && <SessionPanel k="v5" />}{st.step === 6 && <SessionPanel k="v6" />}
@@ -138,17 +138,17 @@ export function Vto() {
         <VField f="guarantee" label="Guarantee" editable={e1} />
       </div>
       {st.step >= 6 ? <div className="card fm"><h3>Traction</h3>
-        <div className="two"><VField f="y3_date" label="5. 3-year picture: date" editable={e2} /><VField f="y3_measurables" label="Measurables" editable={e2} /></div>
+        <div className="two"><VField f="y3_date" label="5. 3-year picture: date" editable={e2} /><VField f="y3_measurables" label="Numbers" editable={e2} /></div>
         <div className="two"><VField f="y3_revenue" label="Revenue" editable={e2} /><VField f="y3_profit" label="Profit" editable={e2} /></div>
         <VField f="y3_looks_like" label="What does it look like? (one per line)" area editable={e2} />
-        <div className="two"><VField f="y1_date" label="6. 1-year plan: date" editable={e2} /><VField f="y1_measurables" label="Measurables" editable={e2} /></div>
+        <div className="two"><VField f="y1_date" label="6. 1-year plan: date" editable={e2} /><VField f="y1_measurables" label="Numbers" editable={e2} /></div>
         <div className="two"><VField f="y1_revenue" label="Revenue" editable={e2} /><VField f="y1_profit" label="Profit" editable={e2} /></div>
         <VField f="y1_goals" label="Goals for the year (3 to 7, one per line)" area editable={e2} />
         <label className="ck" style={{ color: 'var(--ink)' }}><input type="checkbox" checked={!!st.vto?.rocks_aligned} disabled={!e2}
           onChange={e => act('api.sessions.update_vto', { field: 'rocks_aligned', value: e.target.checked ? 1 : 0 })} />
-          <span>7. This quarter's {(st.rocks || []).filter((r: any) => r.rock_type === 'Company').length} company Rocks checked against the 1-year plan</span></label>
-        <VField f="long_term_issues" label="8. Issues list, long-term (one per line)" area editable={e2} />
-      </div> : <div className="card"><Lock /> <b>Traction side</b><p className="m">The 3-year picture, 1-year plan, Rocks and issues list open on Vision Building Day 2, step 6.</p></div>}
+          <span>7. This quarter's {(st.rocks || []).filter((r: any) => r.rock_type === 'Company').length} company priorities checked against the 1-year plan</span></label>
+        <VField f="long_term_issues" label="8. Long-term problems to solve (one per line)" area editable={e2} />
+      </div> : <div className="card"><Lock /> <b>Traction side</b><p className="m">The 3-year picture, 1-year plan, 90-day priorities and list of problems open on Vision Day 2, step 6.</p></div>}
     </div>
   </>
 }
@@ -159,8 +159,8 @@ export function People() {
   const seats = st.seats || []
   const cycle = (r?: string) => r === '+' ? '±' : r === '±' ? '−' : '+'
   return <>
-    <h2>People Analyzer</h2>
-    <p className="sub">Right people share the core values; right seats need a yes on Get it, Want it, Capacity. Rate each value +, ± or −. The bar: no − and at most one ±.</p>
+    <h2>Values check</h2>
+    <p className="sub">Right people share the core values; right roles need a yes on Get it, Want it, Capacity. Rate each value +, ± or −. The bar: no − and at most one ±.</p>
     {st.step === 7 && <StepBox step={7} />}
     <div className="scroll"><table className="gw"><thead><tr><th>Person</th>{cv.map(c => <th key={c} style={{ fontSize: 13 }}>{c}</th>)}<th>G</th><th>W</th><th>C</th><th>Bar</th></tr></thead>
       <tbody>{st.leaders.map((n: string) => {
@@ -181,14 +181,14 @@ export function Process() {
   return <>
     <h2>Process and numbers</h2>
     <p className="sub">Document each core process (identify it, document the 20% that gets 80% of results, package it), then make sure it is Followed By All. Then give every person one meaningful, manageable number.</p>
-    <div className="card"><h3>Core processes</h3>
-      {ed && !L.length && <div className="row" style={{ marginBottom: 10 }}><button onClick={() => act('api.tools.processes_from_vto', {}, 'Listed from the proven process in the V/TO.')}>Start from our agreed proven process</button>
+    <div className="card"><h3>How we do things</h3>
+      {ed && !L.length && <div className="row" style={{ marginBottom: 10 }}><button onClick={() => act('api.tools.processes_from_vto', {}, 'Listed from the proven process in the vision and plan.')}>Start from our agreed proven process</button>
         <span className="m">or add them one by one below.</span></div>}
       <ul className="lst">{L.length ? L.map((p: any) => <li key={p.name}><div className="hd">
       <div><div className="t">{p.title}</div><div className="m">{p.owner_member ? `Owner ${p.owner_member}` : 'No owner yet'}</div></div>
       <div className="seg">{['Not documented', 'Documented', 'Followed by all'].map(s => <button key={s} className={p.status === s ? 'on' : ''} disabled={!ed}
         onClick={() => act('api.tools.set_process_status', { process: p.name, status: s })}>{s}</button>)}</div></div>
-        {ed && <button className="lk" onClick={() => act('api.tools.delete_process', { process: p.name })}>Remove</button>}</li>) : <li className="m">No core processes listed yet.</li>}</ul>
+        {ed && <button className="lk" onClick={() => act('api.tools.delete_process', { process: p.name })}>Remove</button>}</li>) : <li className="m">Nothing listed yet.</li>}</ul>
       {ed && <div className="row" style={{ marginTop: 10 }}><input value={t} onChange={e => setT(e.target.value)} placeholder="Process, e.g. HR, Sales, Delivery" aria-label="Process name" style={{ flex: 2 }} />
         <select value={o} onChange={e => setO(e.target.value)} aria-label="Owner" style={{ flex: 1 }}><option value="">Owner</option>{st.leaders.map((x: string) => <option key={x}>{x}</option>)}</select>
         <button className="pri" disabled={!t.trim()} onClick={async () => { if (await act('api.tools.add_process', { title: t, owner_member: o })) { setT(''); setO('') } }}>Add</button></div>}

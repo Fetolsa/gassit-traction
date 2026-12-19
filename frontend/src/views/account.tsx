@@ -12,7 +12,7 @@ export function AuthShell({ title, sub, children }: { title: string; sub?: strin
         <p className="auth-tag">One plan everyone can see. A few numbers we all watch. Problems solved for good.</p>
         <ul className="auth-pillars">
           <li><b>Vision</b><span>Where we are going, on two pages</span></li>
-          <li><b>Traction</b><span>90-day Rocks and one weekly meeting</span></li>
+          <li><b>Traction</b><span>90-day priorities and one weekly meeting</span></li>
           <li><b>Healthy team</b><span>Open, honest, accountable</span></li>
         </ul>
         <img className="auth-ghost" src="/assets/gassit_traction/frontend/logo-mark-light.png" alt="" />
@@ -134,7 +134,7 @@ export function Settings() {
       <div className="card"><h3>App</h3>
         <label>App address<input value={f.public_url || ''} onChange={set('public_url')} placeholder="https://ourway.gassit.io" /></label>
         <p className="m">Used in every invite, reminder and password link.</p>
-        <h3 style={{ marginTop: 16 }}>Rocks quarter</h3>
+        <h3 style={{ marginTop: 16 }}>Quarter for 90-day priorities</h3>
         <label>Name<input value={f.quarter || ''} onChange={set('quarter')} placeholder="2027-Q1" /></label>
         <div className="two"><label>Starts<input type="date" value={f.quarter_start || ''} onChange={set('quarter_start')} /></label>
           <label>Ends<input type="date" value={f.quarter_end || ''} onChange={set('quarter_end')} /></label></div>
@@ -156,7 +156,7 @@ export function Settings() {
         <button disabled={busy} onClick={() => test('api.settings.send_test_email', (to: string) => `Test email sent to ${to}.`)}>Send me a test email</button>
       </div>
       <div className="card"><h3>Claude</h3>
-        <p className="m">Brings everyone's private input together before Vision Building.</p>
+        <p className="m">Brings everyone's private input together before the Vision Days.</p>
         <Secret label="Anthropic API key" set={s.anthropic_api_key_set} value={f.anthropic_api_key || ''} onChange={sec('anthropic_api_key')} />
         <label>Model<input value={f.claude_model || ''} onChange={set('claude_model')} placeholder="claude-sonnet-5-5" /></label>
       </div>

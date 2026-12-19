@@ -3,7 +3,7 @@ import frappe
 from frappe.utils import add_days, getdate, today
 
 from gassit_traction.eos import messaging
-from gassit_traction.eos.common import current_step, leaders
+from gassit_traction.eos.common import session_label, current_step, leaders
 from gassit_traction.eos.scorecard import is_ready, last_week
 
 PREF_KEYS = {"numbers_due": "Numbers due", "todo_due": "To-dos due", "input_due": "EOS steps",
@@ -45,8 +45,8 @@ def daily():
                             fields=["name", "session_type"]):
         from gassit_traction.eos import messaging
         messaging.send(leaders(), "Email", "custom", sent_by=None,
-                       body=f"Hi {{name}}, a reminder: the {s.session_type} is tomorrow, 09:00 to 17:00 Lagos time. "
-                            "Have your preparation in, read the pre-read, and come ready to decide. Open the app: {url}")
+                       body=f"Hi {{name}}, a reminder: the {session_label(s.session_type)} is tomorrow, 09:00 to 17:00 Lagos time. "
+                            "Have your preparation in, read the session reading, and come ready to decide. Open the app: {url}")
         frappe.db.set_value("EOS Session", s.name, "reminder_sent", 1)
     # To-dos due tomorrow
     owners = frappe.get_all("EOS Todo", filters={"status": "Open", "due_date": add_days(d, 1)}, pluck="owner_member")

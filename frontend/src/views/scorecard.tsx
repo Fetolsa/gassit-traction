@@ -48,11 +48,11 @@ function Builder() {
   const [f, setF] = useState(blank)
   const ms = st.measurables || []
   return <>
-    <h2>Build the Scorecard</h2>
+    <h2>Build the weekly numbers</h2>
     <p className="sub">Desert-island test: if all you had each week was one sheet of numbers, which 5 to 15 would give you an absolute pulse on Gassit? Activity numbers that predict results, each with one owner and a weekly goal.</p>
     <StepBox step={4} />
-    {can.leader(st) && <div className="card fm"><h3>Add a measurable</h3>
-      <label>Measurable<input value={f.title} placeholder="e.g. Businesses visited by sales" onChange={e => setF({ ...f, title: e.target.value })} /></label>
+    {can.leader(st) && <div className="card fm"><h3>Add a number</h3>
+      <label>Number<input value={f.title} placeholder="e.g. Businesses visited by sales" onChange={e => setF({ ...f, title: e.target.value })} /></label>
       <div className="two"><label>Owner<select value={f.owner_member} onChange={e => setF({ ...f, owner_member: e.target.value })}><Opts list={st.leaders} /></select></label>
         <label>Unit<select value={f.unit} onChange={e => setF({ ...f, unit: e.target.value })}><Opts list={['Count', 'Tonnes', 'Percent', 'Naira million', 'Naira thousand']} /></select></label></div>
       <div className="two"><label>Weekly goal<input type="number" step="any" inputMode="decimal" value={f.goal} onChange={e => setF({ ...f, goal: e.target.value })} /></label>
@@ -62,12 +62,12 @@ function Builder() {
       <label>Depends on clean-up (tracks only once these are verified)
         <select multiple value={f.depends_on} style={{ minHeight: 120 }} onChange={e => setF({ ...f, depends_on: [...e.target.selectedOptions].map(o => o.value) })}>
           {(st.cleanup || []).filter((x: any) => !x.is_proof_check).map((x: any) => <option key={x.name} value={x.name}>{x.title}</option>)}</select></label>
-      <button className="pri" disabled={!f.title.trim() || f.goal === ''} onClick={async () => { if (await act('api.tools.add_measurable', f, 'Measurable added.')) setF(blank) }}>Add measurable</button>
+      <button className="pri" disabled={!f.title.trim() || f.goal === ''} onClick={async () => { if (await act('api.tools.add_measurable', f, 'Number added.')) setF(blank) }}>Add number</button>
       <p className="m" style={{ margin: '8px 0 0' }}>Auto numbers need their ERPNext query set by the Admin (auto method) before they fill.</p>
     </div>}
     <ul className="lst">{ms.length ? ms.map((m: any) => <li key={m.name}><div className="hd"><div><div className="t">{m.title}</div>
       <div className="m">{m.owner_member} · {goalText(m)} · {m.source === 'Auto' ? 'auto from ERPNext' : 'entered by owner'}</div></div>
-      {can.leader(st) && <button className="lk" onClick={() => act('api.tools.delete_measurable', { measurable: m.name })}>Remove</button>}</div></li>) : <li className="m">No measurables yet.</li>}</ul>
+      {can.leader(st) && <button className="lk" onClick={() => act('api.tools.delete_measurable', { measurable: m.name })}>Remove</button>}</div></li>) : <li className="m">No numbers yet.</li>}</ul>
     <h3 style={{ marginTop: 22 }}>Data clean-up</h3>
     <p className="m">Agree what needs putting right in the data before the numbers can be trusted. Auto numbers start tracking only when the clean-up they depend on is verified. This runs alongside, and carries on after sign-off.</p>
     <AddCleanup />
@@ -91,8 +91,8 @@ export function Scorecard() {
     return m.aggregate === 'Last' ? q[q.length - 1] : m.aggregate === 'Average' ? s / q.length : s
   }
   return <>
-    <div className="row sp"><h2>Scorecard</h2><ScopeTog /></div>
-    <p className="sub">{trk} of {all.length} measurables tracking. Tap a measurable for its trend or to enter a number.</p>
+    <div className="row sp"><h2>Weekly numbers</h2><ScopeTog /></div>
+    <p className="sub">{trk} of {all.length} numbers tracking. Tap a number for its trend or to enter a number.</p>
     <div className="kpis"><div><b>{red}</b><span>off goal last week</span></div><div><b>{miss}</b><span>missing</span></div><div><b>{trk}/{all.length}</b><span>tracking</span></div></div>
     {can.leader(st) && miss > 0 && <button style={{ margin: '-6px 0 16px' }} onClick={() => act('api.tools.remind_missing', {}, 'Reminders sent on WhatsApp.')}>Remind owners of {miss} missing numbers on WhatsApp</button>}
     <div className="narrow mcs">{rows.map((m: any) => {
@@ -102,7 +102,7 @@ export function Scorecard() {
           <div className="v">{!m.ready ? <span className="tag wt">Not tracking yet</span> : v === null ? 'Missing' : fmt(m, v)}</div></div>
         <div className="spk">{W.map(w => { const x = val(m, w); return <i key={w} className={status(m, x)} style={{ height: `${(x || 0) / mx * 100}%` }} /> })}</div></button>
     })}</div>
-    <div className="wide scroll"><table className="sc"><thead><tr><th>Measurable</th><th>Who</th><th>Goal</th>{W.map(w => <th key={w} className={w === lw ? 'cur' : ''}>{fd(w).slice(4)}</th>)}<th>Q to date</th></tr></thead>
+    <div className="wide scroll"><table className="sc"><thead><tr><th>Number</th><th>Who</th><th>Goal</th>{W.map(w => <th key={w} className={w === lw ? 'cur' : ''}>{fd(w).slice(4)}</th>)}<th>Q to date</th></tr></thead>
       <tbody>{rows.map((m: any) => <tr key={m.name}><th><button className="lk" onClick={() => setSheet({ k: 'tr', m: m.name })}>{m.title}</button>
         <small>{m.source}{!m.ready && <> · <span className="wt">not tracking yet</span></>}</small></th><td>{m.owner_member}</td><td>{goalText(m)}</td>
         {W.map(w => { const v = val(m, w), e = m.entries.find((x: any) => x.week_start === w); return <td key={w} className={w === lw ? 'cur' : ''}>

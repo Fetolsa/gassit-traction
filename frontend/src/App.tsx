@@ -15,13 +15,13 @@ const VIEWS: Record<string, () => JSX.Element> = {
   home: Home, journey: Journey, team: Team, ac: AC, rocks: Rocks, l10: L10, issues: Issues, todos: Todos,
   scorecard: Scorecard, vto: Vto, people: People, calendar: Calendar, messages: Messages, process: Process, more: More, settings: Settings,
 }
-const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Accountability Chart'], ['rocks', 'Rocks'], ['l10', 'L10 meeting'],
-  ['issues', 'Issues'], ['todos', 'To-dos'], ['scorecard', 'Scorecard'], ['vto', 'V/TO'], ['people', 'People Analyzer'], ['calendar', 'Calendar'], ['messages', 'Messages'], ['process', 'Process']]
+const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'weekly meeting'],
+  ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['scorecard', 'Weekly numbers'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['calendar', 'Calendar'], ['messages', 'Messages'], ['process', 'Process']]
 const LEADER_ONLY = ['team', 'ac', 'vto', 'people', 'process']
 const NAVB: [string, string, string][] = [
   ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
   ['journey', 'Journey', 'M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6M5 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M19 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],
-  ['scorecard', 'Scorecard', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
+  ['scorecard', 'Weekly numbers', 'M4 20V10M10 20V4M16 20v-7M22 20H2'],
   ['calendar', 'Calendar', 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4'],
   ['more', 'More', 'M5 12h.01M12 12h.01M19 12h.01'],
 ]

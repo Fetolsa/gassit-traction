@@ -294,3 +294,4 @@ table.nt{border-collapse:collapse;width:100%;font-size:15px}
   .auth-ghost{height:520px;right:-140px;bottom:-120px}
   .auth-card{margin-top:0;padding:34px 32px 26px}
 }
+.words{width:100%;border-collapse:collapse;margin-top:6px}.words th,.words td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--ln);font-size:15px}.words th{color:#fff;font-weight:600}.words td{color:var(--mut)}

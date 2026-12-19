@@ -5,17 +5,17 @@ import { can, useApp } from '../ctx'
 import { addDays, fd, fmt, goalText, iso, monday, pd, status } from '../util'
 import { Flame, GateList, Lock, StepBox } from './common'
 
-const TOOL_LABEL: Record<string, string> = { team: 'Team', ac: 'Accountability Chart', rocks: 'Rocks', l10: 'L10', scorecard: 'Scorecard', vto: 'V/TO', process: 'Process' }
+const TOOL_LABEL: Record<string, string> = { team: 'Team', ac: 'Who does what', rocks: '90-day priorities', l10: 'Weekly meeting', scorecard: 'Weekly numbers', vto: 'Vision and plan', process: 'Process' }
 const RULES = [
-  'Onboard everyone once: seat, entity, reports-to, WhatsApp and email. EOS rolls out tier by tier, so the leadership team (and the Board) are invited now; staff are captured now and invited at roll-out after step 7. The leaders also agree the Focus Day date.',
-  'Structure first, names second. Agree the functions and the five roles of each, with no names in the boxes. Then put one name in each seat and check Get it, Want it, Capacity to do it. One name can hold two seats; one seat never has two names.',
-  '3 to 7 company Rocks for the next 90 days, each owned by one leader and done or not done by quarter end.',
-  'The weekly Level 10 Meeting: same day, same time, same agenda, 90 minutes, started and ended on time. Everyone understands IDS: Identify, Discuss, Solve.',
+  'Onboard everyone once: role, entity, reports-to, WhatsApp and email. EOS rolls out tier by tier, so the leadership team (and the Board) are invited now; staff are captured now and invited at roll-out after step 7. The leaders also agree the Set-up Day date.',
+  'Structure first, names second. Agree the functions and the five roles of each, with no names in the boxes. Then put one name in each role and check Get it, Want it, Capacity to do it. One name can hold two roles; one role never has two names.',
+  '3 to 7 company priorities for the next 90 days, each owned by one leader and done or not done by quarter end.',
+  'The weekly meeting: same day, same time, same agenda, 90 minutes, started and ended on time. Everyone knows how we solve problems: spot it, discuss it, solve it.',
   '5 to 15 weekly numbers that give the leadership team an absolute pulse on the business, each with one owner and a goal. A number is only tracked once its data is clean and verified.',
   'Core values, core focus, 10-year target and marketing strategy. Agree the date, each leader answers privately, Claude brings the answers together, the team settles the differences in the session, then everyone confirms they are in.',
-  '3-year picture, 1-year plan, Rocks checked against the plan, and the long-term issues list, worked the same way as Day 1. The V/TO is then complete.',
-  'Master the weekly L10 as a leadership team (about 3 months), hold the quarterly session, and run the People Analyzer. Then roll out to each department.',
-  'Document the core processes so they are Followed By All, and give every person one meaningful, manageable number.',
+  '3-year picture, 1-year plan, 90-day priorities checked against the plan, and the long-term list of problems, worked the same way as Day 1. The vision and plan is then complete.',
+  'Master the weekly meeting as a leadership team (about 3 months), hold the quarterly review, and run the Values check. Then roll out to each department.',
+  'Document how we do things so they are followed by all, and give every person one meaningful, manageable number.',
 ]
 
 export const lastWeek = () => iso(addDays(monday(new Date()), -7))
@@ -93,17 +93,17 @@ export function Home() {
           <input type="number" step="any" inputMode="decimal" aria-label={m.title} value={vals[m.name] || ''} onChange={e => setVals({ ...vals, [m.name]: e.target.value })} />
           <button className="pri" onClick={() => vals[m.name] !== undefined && vals[m.name] !== '' && act('api.tools.set_entry', { measurable: m.name, week: lw, value: vals[m.name] }, 'Saved.')}>Save</button>
         </div>)}</div> : <p className="ok" style={{ margin: 0 }}>All your numbers are in.</p>}</div>}
-      {st.step >= 2 && <div className="card"><h3>My Rocks</h3>
+      {st.step >= 2 && <div className="card"><h3>My 90-day priorities</h3>
         {rocks.length ? <ul className="lst">{rocks.map((r: any) => { const d = r.milestones.filter((x: any) => x.done).length; return <li key={r.name}>
           <div className="t">{r.title}</div><div className="m">{d}/{r.milestones.length} milestones · due {fd(r.due_date)}</div>
           {st.step >= 3 && <div className="seg" style={{ marginTop: 8 }}>{['On track', 'Off track'].map(k => <button key={k} className={r.status === k ? 'on' : ''} onClick={() => act('api.tools.set_rock_status', { rock: r.name, status: k })}>{k}</button>)}</div>}
-        </li> })}</ul> : <p className="m" style={{ margin: 0 }}>No Rocks yet.</p>}</div>}
-      {st.step >= 3 && <div className="card"><h3>My to-dos</h3>
+        </li> })}</ul> : <p className="m" style={{ margin: 0 }}>No 90-day priorities yet.</p>}</div>}
+      {st.step >= 3 && <div className="card"><h3>My 7-day actions</h3>
         {todos.length ? <ul className="lst">{todos.map((d: any) => <li key={d.name} className={d.status === 'Done' ? 'done' : ''}>
           <label className="ck"><input type="checkbox" checked={d.status === 'Done'} onChange={() => act('api.tools.set_todo_status', { todo: d.name, status: d.status === 'Done' ? 'Open' : 'Done' })} />
             <span><span className="t">{d.title}</span><br /><span className="m">due {fd(d.due_date)}</span></span></label></li>)}</ul> : <p className="m" style={{ margin: 0 }}>Nothing due.</p>}</div>}
       {st.step >= 4 && st.me.leader && <div className="card"><h3>Data clean-up</h3>
-        <p className="m">{ms.filter((m: any) => m.ready).length} of {ms.length} measurables tracking.</p>
+        <p className="m">{ms.filter((m: any) => m.ready).length} of {ms.length} numbers tracking.</p>
         {myc.length ? <ul className="lst">{myc.map((x: any) => <li key={x.name}><div className="t">{x.title}</div>
           <div className="m">{x.verifier === me && x.status === 'Done' ? 'Waiting for you to verify' : `Yours · ${x.status}`} · due {fd(x.due_date)}</div></li>)}</ul>
           : <p className="ok" style={{ margin: 0 }}>Nothing waiting on you.</p>}</div>}
@@ -132,12 +132,12 @@ export function Team() {
   </div>
   return <>
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
-    <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Seats come later, from the Accountability Chart. Invite the leaders and the Board now and agree the Focus Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
+    <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Roles come later, from Who does what. Invite the leaders and the Board now and agree the Set-up Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
     {st.step === 0 && <SessionPanel k="fd" />}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
       <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
-    <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Seat / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
+    <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Role / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
       <tbody>{L.map((x: any) => <tr key={x.name} className={['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : ''}>
         <th>{x.name}</th><td>{x.seat}</td><td>{x.member_role}</td><td>{x.entity}</td><td>{x.reports_to}</td>
         {st.me.leader && <><td>{x.email}</td><td>{wa(x)}</td></>}
@@ -149,8 +149,8 @@ export function Team() {
 }
 
 /* ---------------- Date poll ---------------- */
-const SN: Record<string, string> = { fd: 'Focus Day', v5: 'Vision Building Day 1', v6: 'Vision Building Day 2' }
-const TOPIC: Record<string, string> = { fd: 'Accountability Chart, Rocks, Meeting Pulse, Scorecard', v5: 'Core values, core focus, 10-year target, marketing strategy', v6: '3-year picture, 1-year plan, Rocks, issues' }
+const SN: Record<string, string> = { fd: 'Set-up Day', v5: 'Vision Day 1', v6: 'Vision Day 2' }
+const TOPIC: Record<string, string> = { fd: 'Who does what, 90-day priorities, Meeting rhythm, Weekly numbers', v5: 'Core values, core focus, 10-year target, marketing strategy', v6: '3-year picture, 1-year plan, 90-day priorities, issues' }
 
 /* ---------------- Session documents (pre-reading) ---------------- */
 export function SessionDocs({ k }: { k: string }) {
@@ -167,10 +167,10 @@ export function SessionDocs({ k }: { k: string }) {
     if (!f) return
     if (f.size > 15 * 1048576) { toast('That file is larger than 15 MB.', 'Not added', true); return }
     const r = new FileReader()
-    r.onload = () => act('api.sessions.add_document', { session: k, filename: f.name, filedata: String(r.result) }, `${f.name} added to the ${SN[k]} pre-reading.`)
+    r.onload = () => act('api.sessions.add_document', { session: k, filename: f.name, filedata: String(r.result) }, `${f.name} added to the ${SN[k]} reading.`)
     r.readAsDataURL(f)
   }
-  return <div className="card"><h3>Pre-reading: {SN[k]}</h3>
+  return <div className="card"><h3>Reading: {SN[k]}</h3>
     <p className="m">Read these before the session.</p>
     <ul className="lst">{docs.length ? docs.map(d => <li key={d.name}><div className="hd">
       <div><a className="t" style={{ color: 'var(--sky)' }} href={`/api/method/gassit_traction.api.sessions.document?file=${encodeURIComponent(d.name)}`} target="_blank" rel="noopener">{d.file_name}</a>
@@ -200,7 +200,7 @@ export function PollCard({ k }: { k: string }) {
   if (!s.date && !s.options.length) return <div className="card"><h3>{SN[k]}</h3><p className="m">{TOPIC[k]}. Waiting for the Visionary or Integrator to propose dates.</p></div>
   if (s.date) return <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>{SN[k]}</h3><span className="tag ok">Booked</span></div>
     <p style={{ margin: '8px 0 0' }}><b>{fd(s.date)}</b> · full day · {TOPIC[k]}</p>
-    <p className="m" style={{ margin: '4px 0 0' }}>Invites sent by WhatsApp and email.{s.input_due ? ` Private input due ${fd(s.input_due)}; pre-read ${fd(s.preread_date)}.` : ''}</p></div>
+    <p className="m" style={{ margin: '4px 0 0' }}>Invites sent by WhatsApp and email.{s.input_due ? ` Private input due ${fd(s.input_due)}; reading ${fd(s.preread_date)}.` : ''}</p></div>
   const L: string[] = st.leaders
   const vote = (m: string, o: string) => s.votes.find((v: any) => v.member === m && v.date === o)?.answer
   const sc = (o: string) => L.reduce((a, m) => a + (({ Works: 2, Could: 1 } as any)[vote(m, o) || ''] || 0), 0)

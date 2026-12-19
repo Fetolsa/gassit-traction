@@ -4,7 +4,7 @@ from frappe.utils import add_days, getdate, now_datetime
 
 from gassit_traction.eos import messaging
 from gassit_traction.eos.claude import QUESTIONS, synthesise
-from gassit_traction.eos.common import (current_member, current_step, integrator, is_admin, is_board, is_leader, leaders,
+from gassit_traction.eos.common import (current_member, session_label, current_step, integrator, is_admin, is_board, is_leader, leaders,
                                         require_approver, require_leader)
 
 # The Focus Day is agreed in step 0 and covers steps 1 to 4 (chart, Rocks, meeting pulse, Scorecard)
@@ -83,11 +83,11 @@ def _ics(s, start, end, uid, attendees):
         h, m = map(int, t.split(":"))
         return (datetime.combine(getdate(s.session_date), datetime.min.time()) + timedelta(hours=h - 1, minutes=m)).strftime("%Y%m%dT%H%M%SZ")
     url = messaging.app_url()
-    desc = (f"The Gassit Way: {s.session_type}.\\n\\nPrepare in the app before the day: {url}\\n"
+    desc = (f"The Gassit Way: {session_label(s.session_type)}.\\n\\nPrepare in the app before the day: {url}\\n"
             "Start and end on time. Phones away, full attention.")
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gassit//The Gassit Way//EN", "METHOD:REQUEST", "BEGIN:VEVENT",
              f"UID:{uid}", f"DTSTAMP:{now_datetime().strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART:{utc(start)}", f"DTEND:{utc(end)}",
-             f"SUMMARY:The Gassit Way: {s.session_type}", f"DESCRIPTION:{desc}", f"URL:{url}",
+             f"SUMMARY:The Gassit Way: {session_label(s.session_type)}", f"DESCRIPTION:{desc}", f"URL:{url}",
              "ORGANIZER;CN=The Gassit Way:mailto:" + messaging.sender_address()]
     lines += [f"ATTENDEE;CN={n};ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:{e}" for n, e in attendees]
     lines += ["BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Tomorrow: The Gassit Way session", "END:VALARM",
@@ -111,16 +111,16 @@ def send_calendar_invites(session):
     for m, e in people:
         text = "\n".join([
             f"Hi {m},", "",
-            f"The {s.session_type} is agreed: {when}, {start} to {end} Lagos time ({hou(start)} to {hou(end)} in Houston).", "",
+            f"The {session_label(s.session_type)} is agreed: {when}, {start} to {end} Lagos time ({hou(start)} to {hou(end)} in Houston).", "",
             "The invite is attached: open it to add it to your calendar.", "",
             "Before the day:",
             f"- Give your private preparation in the app by {frappe.utils.formatdate(s.input_due, 'EEEE d MMMM')}. Nobody sees anyone's answers until everyone has submitted.",
-            "- Read the pre-reading on the session card.",
-            "- Vote for the facilitator, if you have not yet." if session == "fd" else "- Read the pre-read when it is ready.",
+            "- Read the documents on the session card.",
+            "- Vote for the facilitator, if you have not yet." if session == "fd" else "- Read the summary of everyone's answers when it is ready.",
             "", f"Open the app: {messaging.app_url()}", "", "The Gassit Way",
         ])
         try:
-            messaging.send_email(st, e, f"{s.session_type}: {when}", text,
+            messaging.send_email(st, e, f"{session_label(s.session_type)}: {when}", text,
                                  attachments=[{"filename": "gassit-way.ics", "content": ics, "content_type": "text/calendar; method=REQUEST"}])
             sent += 1
         except Exception:  # noqa: BLE001
@@ -263,7 +263,7 @@ def bring_together(session):
     else:
         _apply_draft(session, out.get("draft") or {})
     for d in out.get("differ", []):
-        frappe.get_doc({"doctype": "EOS Issue", "title": f"{s.session_type}: {str(d.get('area', ''))[:60]}: {str(d.get('question', ''))[:160]}",
+        frappe.get_doc({"doctype": "EOS Issue", "title": f"{session_label(s.session_type)}: {str(d.get('area', ''))[:60]}: {str(d.get('question', ''))[:160]}",
                         "owner_member": integrator() or me, "raised_by": me, "source": "Focus Day" if session == "fd" else "Vision", "list_type": "Leadership",
                         "source_doctype": "EOS Session", "source_name": session}).insert(ignore_permissions=True)
     messaging.send(L, "WhatsApp and email", "preread", sent_by=me)
@@ -322,7 +322,7 @@ def confirm(session, answer):
         s.append("confirmations", {"member": me, "answer": answer, "answered_on": now_datetime()})
     s.save(ignore_permissions=True)
     if answer == "Cannot support":
-        frappe.get_doc({"doctype": "EOS Issue", "title": f"{me} can't support the {s.session_type} V/TO as it stands",
+        frappe.get_doc({"doctype": "EOS Issue", "title": f"{me} can't support the vision and plan from {session_label(s.session_type)} as it stands",
                         "owner_member": me, "raised_by": me, "source": "Vision", "source_doctype": "EOS Session",
                         "source_name": session}).insert(ignore_permissions=True)
     return True
@@ -337,15 +337,15 @@ VTO_FIELDS = {
 
 @frappe.whitelist(methods=["POST"])
 def update_vto(field, value):
-    """Edit the V/TO live in the session. Any change after the session asks everyone to confirm again."""
+    """Edit the vision and plan live in the session. Any change after the session asks everyone to confirm again."""
     require_leader()
     step = current_step()
     if step not in VTO_FIELDS or field not in VTO_FIELDS[step]:
-        frappe.throw("That part of the V/TO is not open for editing now.")
+        frappe.throw("That part of the vision and plan is not open for editing now.")
     key = f"v{step}"
     s = frappe.get_doc("EOS Session", key)
     if not s.synthesis:
-        frappe.throw("The V/TO opens for editing once the answers are brought together.")
+        frappe.throw("The vision and plan opens for editing once the answers are brought together.")
     v = frappe.get_single("VTO")
     v.set(field, int(value) if field == "rocks_aligned" else str(value)[:3000])
     v.save(ignore_permissions=True)
@@ -362,7 +362,7 @@ DOC_TYPES = (".pdf", ".docx", ".xlsx", ".pptx", ".png", ".jpg", ".jpeg")
 
 @frappe.whitelist(methods=["POST"])
 def add_document(session, filename, filedata):
-    """The Visionary or Integrator attaches pre-reading to a session. Stored as a private file."""
+    """The Visionary or Integrator attaches reading to a session. Stored as a private file."""
     import base64
     require_approver()
     if not frappe.db.exists("EOS Session", session):

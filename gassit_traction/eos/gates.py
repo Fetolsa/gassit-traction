@@ -1,8 +1,8 @@
 """EOS step gates. Each step lists what must be true before it can be signed off.
 
 The order follows Traction (chapter 10) and the EOS Process:
-Focus Day (Accountability Chart, Rocks, Meeting Pulse, Scorecard),
-Vision Building Day 1 and Day 2, then the 90-day world.
+Set-up Day (Who does what, 90-day priorities, Meeting rhythm, Weekly numbers),
+Vision Day 1 and Day 2, then the 90-day world.
 """
 import frappe
 
@@ -22,12 +22,12 @@ def _session_gates(key):
     L = leaders()
     if not s:
         return [("Session date agreed and invites sent", False), (f"All {len(L)} leaders submitted their input (0 of {len(L)})", False),
-                ("Answers brought together and pre-read shared", False), ("Session held", False)]
+                ("Answers brought together and reading shared", False), ("Session held", False)]
     sub = frappe.db.count("EOS Session Input", {"session": key, "submitted": 1, "member": ["in", L or [""]]})
     return [
         ("Session date agreed and invites sent", bool(s.session_date) and s.status != "Polling"),
         (f"All {len(L)} leaders submitted their input ({sub} of {len(L)})", sub == len(L) and len(L) > 0),
-        ("Answers brought together and pre-read shared", bool(s.synthesis)),
+        ("Answers brought together and reading shared", bool(s.synthesis)),
         ("Session held", bool(s.held)),
     ]
 
@@ -54,8 +54,8 @@ def gates(step: int):
             st, committed = frappe.db.get_value("Traction Member", m, ["status", "committed"])
             out.append((f"{m} has signed in and said 'I'm in'", st not in ("Invited", "Held until roll-out") and bool(committed)))
         fd = _session("fd")
-        out.append(("Focus Day date agreed and calendar invites sent", bool(fd and fd.session_date and fd.status != "Polling")))
-        out.append(("Focus Day facilitator chosen by the leadership team" + (f": {fd.facilitator}" if fd and fd.facilitator else ""),
+        out.append(("Set-up Day date agreed and calendar invites sent", bool(fd and fd.session_date and fd.status != "Polling")))
+        out.append(("Set-up Day facilitator chosen by the leadership team" + (f": {fd.facilitator}" if fd and fd.facilitator else ""),
                     bool(fd and fd.facilitator)))
         return out
 
@@ -82,20 +82,20 @@ def gates(step: int):
             (f"Front-line functions: 3 to 7 (now {len(front)})", 3 <= len(front) <= 7),
             ("Every function has 5 roles", five),
             ("Structure agreed before any names went in", bool(s.ac_structure_agreed)),
-            ("Every seat has one name", bool(s.ac_structure_agreed) and bool(seats) and all(x.person for x in seats)),
-            ("GWC answered for every person in a seat", answered),
-            ('Any GWC "no" logged as an issue', logged),
+            ("Every role has one name", bool(s.ac_structure_agreed) and bool(seats) and all(x.person for x in seats)),
+            ("gets it, wants it, has capacity answered for every person in a role", answered),
+            ('Any "no" on gets it, wants it or capacity logged as an issue', logged),
             ("Is this the right structure for the next level?", bool(s.ac_q_structure)),
-            ("Right people in the right seats?", bool(s.ac_q_seats)),
+            ("Right people in the right roles?", bool(s.ac_q_seats)),
             ("Does everyone have the time to do their job well?", bool(s.ac_q_time)),
         ]
 
     if step == 2:
         rocks = frappe.get_all("Rock", filters={"quarter": s.quarter, "rock_type": "Company"}, fields=["owner_member", "due_date"])
         return [
-            (f"3 to 7 company Rocks (now {len(rocks)})", 3 <= len(rocks) <= 7),
-            ("Each company Rock owned by one leader", bool(rocks) and all(r.owner_member in L for r in rocks)),
-            ("Each Rock has a due date", bool(rocks) and all(r.due_date for r in rocks)),
+            (f"3 to 7 company priorities for the next 90 days (now {len(rocks)})", 3 <= len(rocks) <= 7),
+            ("Each company 90-day priority owned by one leader", bool(rocks) and all(r.owner_member in L for r in rocks)),
+            ("Each 90-day priority has a due date", bool(rocks) and all(r.due_date for r in rocks)),
         ]
 
     if step == 3:
@@ -103,14 +103,14 @@ def gates(step: int):
         return [
             ("Day and time fixed", bool(s.l10_day and s.l10_time)),
             ("Facilitator named", bool(s.l10_facilitator)),
-            ("Leadership team walked through IDS", bool(s.ids_walked_through)),
-            (f"First L10 held and rated, on Focus Day as a practice run ({held} held)", held >= 1),
+            ("Leadership team walked through how we solve problems: spot, discuss, solve", bool(s.ids_walked_through)),
+            (f"First weekly meeting held and rated, on the Set-up Day as a practice run ({held} held)", held >= 1),
         ]
 
     if step == 4:
         ms = frappe.get_all("Scorecard Measurable", filters={"active": 1}, fields=["owner_member", "goal", "source"])
         return [
-            (f"5 to 15 measurables (now {len(ms)})", 5 <= len(ms) <= 15),
+            (f"5 to 15 weekly numbers (now {len(ms)})", 5 <= len(ms) <= 15),
             ("Each has one owner on the leadership team", bool(ms) and all(m.owner_member in L for m in ms)),
             ("Each has a weekly goal", bool(ms) and all(m.goal is not None for m in ms)),
             ("Each has a data source (auto or manual)", bool(ms) and all(m.source for m in ms)),
@@ -136,12 +136,12 @@ def gates(step: int):
         y1 = all((v.get(k) or "").strip() for k in ("y1_date", "y1_revenue", "y1_profit", "y1_measurables"))
         look, goals = _lines(v.y3_looks_like), _lines(v.y1_goals)
         return _session_gates("v6") + [
-            ("3-year picture: date, revenue, profit, measurables", y3),
+            ("3-year picture: date, revenue, profit, numbers", y3),
             (f"3-year picture: what it looks like, 3 or more lines (now {len(look)})", len(look) >= 3),
-            ("1-year plan: date, revenue, profit, measurables", y1),
+            ("1-year plan: date, revenue, profit, numbers", y1),
             (f"1-year plan: 3 to 7 goals (now {len(goals)})", 3 <= len(goals) <= 7),
-            ("Rocks checked against the 1-year plan", bool(v.rocks_aligned)),
-            ("Long-term issues list started", bool(_lines(v.long_term_issues))),
+            ("90-day priorities checked against the 1-year plan", bool(v.rocks_aligned)),
+            ("Long-term list of problems started", bool(_lines(v.long_term_issues))),
             _everyone_in("v6"),
         ]
 
@@ -156,10 +156,10 @@ def gates(step: int):
             if cv and all(r.get(c) for c in cv):
                 done += 1
         return [
-            (f"Leadership L10s held: 12 or more, about 3 months (now {len(meetings)})", len(meetings) >= 12),
+            (f"Leadership weekly meetings held: 12 or more, about 3 months (now {len(meetings)})", len(meetings) >= 12),
             (f"Average meeting rating 8 or more (now {avg:.1f})" if meetings else "Average meeting rating 8 or more (none yet)", avg >= 8),
-            ("Quarterly session held", bool(s.quarterly_session_held)),
-            (f"People Analyzer done for every leader ({done} of {len(L)})", done == len(L) and len(L) > 0),
+            ("Quarterly review held", bool(s.quarterly_session_held)),
+            (f"Values check done for every leader ({done} of {len(L)})", done == len(L) and len(L) > 0),
         ]
 
     return []

@@ -20,11 +20,11 @@ TEMPLATES = {
     "invite": ("gassit_invite", "Hi {name}, you have been added to The Gassit Way, the app the Gassit team uses to run the business. Sign in at {url}. Your welcome email has the details."),
     "session": ("gassit_session_booked", "Hi {name}, a Gassit Way session has been booked. Please see the date and what to prepare in the app: {url}"),
     "input_due": ("gassit_input_due", "Hi {name}, this is a reminder from your Gassit Way account: your private input for the next session is due soon. You can add it here: {url}"),
-    "preread": ("gassit_preread_ready", "Hi {name}, this is an update from your Gassit Way account: the pre-read for the next session is ready. You can read it here: {url}"),
-    "numbers_due": ("gassit_numbers_due", "Hi {name}, this is a reminder from your Gassit Way account: your Scorecard numbers for this week are due. You can enter them here: {url}"),
-    "todo_due": ("gassit_todo_due", "Hi {name}, this is a reminder from your Gassit Way account: you have to-dos due this week. You can update them here: {url}"),
-    "l10_reminder": ("gassit_l10_reminder", "Hi {name}, this is a reminder from your Gassit Way account: the weekly L10 meeting starts soon. You can join here: {url}"),
-    "l10_summary": ("gassit_l10_summary", "Hi {name}, this is an update from your Gassit Way account: the summary of this week's L10 meeting is ready, with your to-dos. You can read it here: {url}"),
+    "preread": ("gassit_preread_ready", "Hi {name}, this is an update from your Gassit Way account: the reading for the next session is ready. You can read it here: {url}"),
+    "numbers_due": ("gassit_numbers_due", "Hi {name}, this is a reminder from your Gassit Way account: your weekly numbers are due. You can enter them here: {url}"),
+    "todo_due": ("gassit_todo_due", "Hi {name}, this is a reminder from your Gassit Way account: you have actions due this week. You can update them here: {url}"),
+    "l10_reminder": ("gassit_l10_reminder", "Hi {name}, this is a reminder from your Gassit Way account: the weekly meeting starts soon. You can join here: {url}"),
+    "l10_summary": ("gassit_l10_summary", "Hi {name}, this is an update from your Gassit Way account: the summary of this week's meeting is ready, with your 7-day actions. You can read it here: {url}"),
     "eos_step": ("gassit_eos_step", "Hi {name}, this is an update from your Gassit Way account: the leadership team has completed a step, and the next step is now open. You can see it here: {url}"),
     "verify": ("gassit_verify_request", "Hi {name}, this is a reminder from your Gassit Way account: a data clean-up item is ready for you to verify. You can check it here: {url}"),
     "cleanup": ("gassit_cleanup_due", "Hi {name}, this is a reminder from your Gassit Way account: a data clean-up item you own is due. You can update it here: {url}"),
@@ -142,19 +142,19 @@ def _set_password_link(mem):
 
 # Seat-specific habits: matched on words in the member's seat or cadre.
 SEAT_GUIDE = [
-    (("visionary", "ceo"), ["Keep the vision clear and repeated: the V/TO is yours to champion.",
-                           "Bring new ideas to the issues list, not straight to the team, so they are worked in order."]),
-    (("integrator", "general manager"), ["Facilitate the Monday L10: start on time, keep to the agenda, end on time.",
-                                        "Hold each seat to its numbers and Rocks; remove obstacles fast.",
+    (("visionary", "ceo"), ["Keep the vision clear and repeated: the vision and plan is yours to champion.",
+                           "Bring new ideas to the list of problems, not straight to the team, so they are worked in order."]),
+    (("integrator", "general manager"), ["Facilitate the Monday weekly meeting: start on time, keep to the agenda, end on time.",
+                                        "Hold each role to its numbers and 90-day priorities; remove obstacles fast.",
                                         "Sign off each EOS step with the Visionary once its gate is met."]),
     (("sales", "marketing", "business development"), ["Log every business visit and new account the same day.",
                                                      "Tag each customer as a B2B type (hotel, restaurant, campus…) or reseller, so the B2B share is right."]),
     (("finance", "accounts", "cashier"), ["Post every payment on the day it is received, and reconcile against the bank.",
-                                         "Cash collected and receivables are Scorecard numbers: they are only as good as the posting."]),
+                                         "Cash collected and receivables are weekly numbers: they are only as good as the posting."]),
     (("logistics", "fleet", "driver", "dispatch"), ["Record every delivery in OyaSync with its order time and delivered time.",
                                                    "Report breakdowns and late deliveries as issues the same day."]),
     (("hub",), ["Put the hub on every sale and record every stock transfer, so tonnes by hub and stock balance."]),
-    (("secretary", "compliance", "licens"), ["Own the licensing Rocks and milestones, and flag any risk to them early."]),
+    (("secretary", "compliance", "licens"), ["Own the licensing 90-day priorities and milestones, and flag any risk to them early."]),
     (("plant", "operations"), ["Keep plant stock right: count, post and report it every Sunday close."]),
 ]
 
@@ -170,7 +170,7 @@ def seat_habits(seat):
 
 def welcome(mem, with_link=True):
     """The welcome email that goes with every invite: what The Gassit Way is, why, and a short
-    operations guide tailored to the person's role (Leader, Board, Member) and seat."""
+    operations guide tailored to the person's role (Leader, Board, Member) and role."""
     url = app_url()
     link = _set_password_link(mem) if with_link else None
     role, first, seat = mem.member_role, mem.member_name, mem.seat or ""
@@ -178,21 +178,21 @@ def welcome(mem, with_link=True):
     if role in ("Leader", "Admin"):
         you = [f"You are on the leadership team{(' as ' + seat) if seat else ''}. We set the system up together first, step by step, then roll it out to everyone.",
                "Your input counts: before each session you give your views privately in the app; we bring them together and agree in the room.",
-               "Once we agree them: own your Scorecard numbers each week and attend the weekly L10 meeting: same day, same time, 90 minutes, on time.",
-               "Every 90 days, once Rocks are set: own yours, report each week on track or off track, and close each one done or not done.",
-               "Always: raise issues openly, solve them with IDS, and finish your to-dos within 7 days.",
-               "What it asks of your time: one full day for each of three sessions in the next 3 months (Focus Day, then two Vision Building days about a month apart), "
+               "Once we agree them: own your weekly numbers each week and attend the weekly meeting: same day, same time, 90 minutes, on time.",
+               "Every 90 days, once 90-day priorities are set: own yours, report each week on track or off track, and close each one done or not done.",
+               "Always: raise problems openly, work them through together, and finish your 7-day actions within 7 days.",
+               "What it asks of your time: one full day for each of three sessions in the next 3 months (Set-up Day, then two Vision Days about a month apart), "
                "a 90-minute meeting every week, and one day every quarter.",
-               "Your role today stays as it is. On the Focus Day we agree the structure first, then who sits in each seat, together.",
-               "When you sign in: take the 3-minute tour and say 'I'm in', vote for the Focus Day date, vote for who facilitates it, "
-               "read the pre-reading, and give your private preparation before the day."]
+               "Your role today stays as it is. On the Set-up Day we agree the structure first, then who sits in each role, together.",
+               "When you sign in: take the 3-minute tour and say 'I'm in', vote for the Set-up Day date, vote for who facilitates it, "
+               "read the documents on the session card, and give your private preparation before the day."]
     elif role == "Board":
-        you = ["You are joining as a member of the Board. As the leadership team builds the vision, Rocks and Scorecard, you will see it all.",
-               "You will receive the weekly L10 summary and the quarterly review.",
-               "You are not on the leadership team, so there are no votes, Rocks or sign-offs for you. Raise anything you see as an issue."]
+        you = ["You are joining as a member of the Board. As the leadership team builds the vision, 90-day priorities and Weekly numbers, you will see it all.",
+               "You will receive the weekly meeting summary and the quarterly review.",
+               "You are not on the leadership team, so there are no votes, 90-day priorities or sign-offs for you. Raise anything you see as an issue."]
     else:
         you = [f"You are joining{(' as ' + seat) if seat else ''}. The leadership team has agreed our vision and how we run; now your department runs on The Gassit Way too.",
-               "Weekly: enter your number by the weekly deadline, tick off your to-dos within 7 days, and join your team's weekly meeting.",
+               "Weekly: enter your number by the weekly deadline, tick off your 7-day actions within 7 days, and join your team's weekly meeting.",
                "Always: if something is in the way, raise it as an issue in the app. That is how it gets fixed.",
                "Your manager will walk you through it in your first week."]
     habits = seat_habits(seat)
@@ -205,11 +205,11 @@ def welcome(mem, with_link=True):
         "The Gassit Way is how we will do that. It is built on EOS, the Entrepreneurial Operating System from the book Traction.", "",
         "WHAT WE WILL BUILD TOGETHER",
         "Nothing is decided in advance. The leadership team will build each of these together, in the app and in our sessions, and agree it before we move on:",
-        "- Our vision: core values, purpose, 10-year target and the plan to get there (the V/TO).",
-        "- The right structure, then the right people in each seat (the Accountability Chart).",
-        "- 3 to 7 priorities every 90 days, each done or not done (Rocks).",
-        "- A weekly pulse of numbers, so we spot problems early (the Scorecard).",
-        "- Meetings that solve real issues, and to-dos that get done.", "",
+        "- Our vision: core values, purpose, 10-year target and the plan to get there (the vision and plan).",
+        "- The right structure, then the right people in each role (the Who does what chart).",
+        "- 3 to 7 priorities every 90 days, each done or not done (90-day priorities).",
+        "- A weekly pulse of numbers, so we spot problems early (the weekly numbers).",
+        "- Meetings that solve real issues, and 7-day actions that get done.", "",
         "YOUR OPERATIONS GUIDE", *[f"- {x}" for x in you],
     ]
     if habits:

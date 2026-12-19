@@ -16,17 +16,17 @@ function events(st: any): Ev[] {
   for (const s of st.sessions) {
     if (s.date) add(pd(s.date), 'e', s.type, 'Leadership team')
     if (s.input_due) add(pd(s.input_due), 'e', 'Private input due', s.type)
-    if (s.preread_date) add(pd(s.preread_date), 'e', 'Pre-read shared', s.type)
+    if (s.preread_date) add(pd(s.preread_date), 'e', 'Reading shared', s.type)
   }
-  if (st.quarter?.start) add(pd(st.quarter.start), 'e', `${st.quarter.name} Rocks start`, '90 days', true)
-  if (st.quarter?.end) add(pd(st.quarter.end), 'e', `${st.quarter.name} ends`, 'Rocks done or not done', true)
+  if (st.quarter?.start) add(pd(st.quarter.start), 'e', `${st.quarter.name} 90-day priorities start`, '90 days', true)
+  if (st.quarter?.end) add(pd(st.quarter.end), 'e', `${st.quarter.name} ends`, '90-day priorities done or not done', true)
   if (st.l10?.day && st.quarter?.end) {
     const di = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].indexOf(st.l10.day)
     let d = pd(st.quarter.start) || new Date(); while (d.getDay() !== di) d = addDays(d, 1)
-    for (; d <= (pd(st.quarter.end) as Date); d = addDays(d, 7)) add(d, 'm', 'L10 meeting', `${st.l10.time} WAT · leadership team`)
+    for (; d <= (pd(st.quarter.end) as Date); d = addDays(d, 7)) add(d, 'm', 'weekly meeting', `${st.l10.time} WAT · leadership team`)
   }
-  for (const r of st.rocks || []) for (const x of r.milestones) add(pd(x.due_date), 'r', x.description, `Rock: ${r.title} · ${r.owner_member}`, r.owner_member === me, !!x.done)
-  for (const x of st.todos || []) add(pd(x.due_date), 'd', x.title, `To-do · ${x.owner_member}`, x.owner_member === me, x.status === 'Done')
+  for (const r of st.rocks || []) for (const x of r.milestones) add(pd(x.due_date), 'r', x.description, `90-day priority: ${r.title} · ${r.owner_member}`, r.owner_member === me, !!x.done)
+  for (const x of st.todos || []) add(pd(x.due_date), 'd', x.title, `7-day action · ${x.owner_member}`, x.owner_member === me, x.status === 'Done')
   for (const x of st.cleanup || []) add(pd(x.due_date), 'd', x.title, `Data clean-up · ${x.owner_member}`, x.owner_member === me, x.status === 'Verified')
   return E.sort((a, b) => +a.d - +b.d)
 }
@@ -43,7 +43,7 @@ export function Calendar() {
   const Row = ({ e, d }: { e: Ev; d?: boolean }) => <li className={'ev' + (e.done ? ' done' : '')}><i className={'ty-' + e.ty} /><div><div className="t">{e.t}</div><div className="m">{d ? fd(e.d) + ' · ' : ''}{e.sub}</div></div></li>
   return <>
     <div className="row sp"><h2>Calendar</h2></div>
-    <div className="row" style={{ margin: '6px 0 14px' }}><div className="tog" role="group" aria-label="Filter">{[['all', 'All'], ['e', 'EOS sessions'], ['m', 'L10s'], ['r', 'Milestones'], ['d', 'To-dos']].map(([k, l]) =>
+    <div className="row" style={{ margin: '6px 0 14px' }}><div className="tog" role="group" aria-label="Filter">{[['all', 'All'], ['e', 'EOS sessions'], ['m', 'weekly meetings'], ['r', 'Milestones'], ['d', '7-day actions']].map(([k, l]) =>
       <button key={k} className={cf === k ? 'on' : ''} onClick={() => setCf(k)}>{l}</button>)}</div></div>
     <div className="calw"><div className="card">
       <div className="row sp" style={{ marginBottom: 10 }}><button aria-label="Previous month" onClick={() => setYm(mo === 0 ? [y - 1, 11] : [y, mo - 1])}>‹</button>
@@ -51,7 +51,7 @@ export function Calendar() {
       <div className="cal">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <div key={i} className="dw">{d}</div>)}
         {cells.map(d => { const k = iso(d), ev = E.filter(e => iso(e.d) === k); return <button key={k} onClick={() => setSel(k)} aria-label={`${fd(d)}, ${ev.length} items`}
           className={`${d.getMonth() !== mo ? 'x ' : ''}${k === iso(now) ? 'td ' : ''}${k === sel ? 'sel' : ''}`}>{d.getDate()}<span className="dots">{ev.slice(0, 4).map((e, i) => <i key={i} className={'ty-' + e.ty} />)}</span></button> })}</div>
-      <div className="lgd"><span><i className="ty-e" />EOS sessions</span><span><i className="ty-m" />L10s</span><span><i className="ty-r" />Rock milestones</span><span><i className="ty-d" />To-dos and clean-up</span></div></div>
+      <div className="lgd"><span><i className="ty-e" />EOS sessions</span><span><i className="ty-m" />weekly meetings</span><span><i className="ty-r" />90-day priority milestones</span><span><i className="ty-d" />7-day actions and clean-up</span></div></div>
       <div><h3>{fd(sel)}</h3><ul className="lst">{day.length ? day.map((e, i) => <Row key={i} e={e} />) : <li className="m">Nothing on this day.</li>}</ul>
         <h3 style={{ marginTop: 20 }}>Coming up</h3><ul className="lst">{up.length ? up.map((e, i) => <Row key={i} e={e} d />) : <li className="m">Nothing more scheduled.</li>}</ul></div></div>
   </>
@@ -89,7 +89,7 @@ export function Messages() {
 }
 
 /* ---------------- More ---------------- */
-const MORE: [string, string][] = [['team', 'Team'], ['ac', 'Accountability Chart'], ['rocks', 'Rocks'], ['l10', 'L10 meeting'], ['issues', 'Issues'], ['todos', 'To-dos'], ['vto', 'V/TO'], ['people', 'People Analyzer'], ['messages', 'Messages'], ['process', 'Process']]
+const MORE: [string, string][] = [['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'weekly meeting'], ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['messages', 'Messages'], ['process', 'Process']]
 export function More() {
   const { st, nav, setSheet } = useApp()
   const list = MORE.filter(([k]) => st.me.leader || !['team', 'ac', 'vto', 'people', 'process'].includes(k))
@@ -103,6 +103,8 @@ export function More() {
 
 /* ---------------- Sheets ---------------- */
 const NT = ['Numbers due', 'To-dos due', 'Verify requests', 'L10 starting', 'EOS steps', 'Team messages']
+// Stored keys stay as they are; these are the words people see
+const NTL: Record<string, string> = { 'Numbers due': 'Weekly numbers due', 'To-dos due': '7-day actions due', 'Verify requests': 'Checks to verify', 'L10 starting': 'Weekly meeting starting', 'EOS steps': 'Steps and sessions', 'Team messages': 'Team messages' }
 const b64 = (s: string) => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))) }
 
 function Profile() {
@@ -125,7 +127,7 @@ function Profile() {
     <p className="m">{st.me.seat} · {st.me.role}</p>
     <h3 style={{ marginTop: 16 }}>Notifications</h3>
     <div className="scroll"><table className="nt"><thead><tr><th /><th>Push</th><th>WhatsApp</th><th>Email</th></tr></thead>
-      <tbody>{NT.map(t => <tr key={t}><th>{t}</th>{['p', 'w', 'e'].map(k => <td key={k}><input type="checkbox" aria-label={`${t} ${k}`} checked={!!prefs[t][k]} onChange={() => setP(t, k)} /></td>)}</tr>)}</tbody></table></div>
+      <tbody>{NT.map(t => <tr key={t}><th>{NTL[t]}</th>{['p', 'w', 'e'].map(k => <td key={k}><input type="checkbox" aria-label={`${t} ${k}`} checked={!!prefs[t][k]} onChange={() => setP(t, k)} /></td>)}</tr>)}</tbody></table></div>
     <div className="row" style={{ margin: '12px 0' }}><button className="pri" onClick={turnOn}>Turn on notifications on this device</button><button onClick={async () => {
         try { const r = await call('api.team.test_push', {}); toast(r.sent ? `Test sent to ${r.sent} of ${r.devices} device${r.devices > 1 ? 's' : ''}. It should arrive in a few seconds.` : `Not sent: ${r.failed.join('; ')}`, 'Notifications', !r.sent) }
         catch (e: any) { toast(e.message || 'Could not send the test.', 'Notifications', true) } }}>Send a test notification</button>
@@ -149,7 +151,7 @@ function MemberForm({ n }: { n: string | null }) {
   return <>
     <div className="row sp"><h3 style={{ margin: 0 }}>{n ? `Edit ${n}` : 'Add a member'}</h3><button onClick={() => setSheet(null)}>Close</button></div>
     <label>Name<input value={f.member_name} readOnly={!!n} onChange={set('member_name')} /></label>
-    <label>Job title today (optional; EOS seats come from the Accountability Chart)<input value={f.seat} onChange={set('seat')} /></label>
+    <label>Job title today (optional; roles come from Who does what)<input value={f.seat} onChange={set('seat')} /></label>
     <div className="two"><label>Role<select value={f.member_role} onChange={set('member_role')}><Opts list={['Member', 'Leader', 'Admin', 'Board']} /></select></label>
       <label>Entity<select value={f.entity} onChange={set('entity')}><Opts list={['Gassit Epe', 'Gassit Logistics', 'Gassit B2B', 'Gassit Corporate']} /></select></label></div>
     <label>Reports to<select value={f.reports_to} onChange={set('reports_to')}><Opts list={st.team.map((x: any) => x.name).filter((x: string) => x !== n)} blank="Board" /></select></label>

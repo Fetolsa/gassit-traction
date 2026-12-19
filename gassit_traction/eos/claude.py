@@ -31,16 +31,16 @@ QUESTIONS = {
         ("guar", "Guarantee"),
     ],
     "v6": [
-        ("y3", "3-year picture: date, revenue, profit, measurables"),
+        ("y3", "3-year picture: date, revenue, profit, numbers"),
         ("y3look", "What does Gassit look like in 3 years? (one per line)"),
-        ("y1", "1-year plan: date, revenue, profit, measurables"),
+        ("y1", "1-year plan: date, revenue, profit, numbers"),
         ("goals", "Goals for the year (3 to 7, one per line)"),
         ("lti", "Long-term issues (one per line)"),
     ],
 }
 
 SHAPES = {
-    "fd": '{"ceiling":["themes in their words"],"issues":["one clear issue per line, duplicates merged"],"roles":["points on the roles document"],"numbers":["candidate weekly measurables, one per line"],"q1":["candidate priorities for Q1"]}',
+    "fd": '{"ceiling":["themes in their words"],"issues":["one clear issue per line, duplicates merged"],"roles":["points on the roles document"],"numbers":["candidate weekly numbers, one per line"],"q1":["candidate priorities for Q1"]}',
     "v5": '{"cv":["3 to 7 short core values"],"purpose":"","niche":"","t10":"","tm":"","u3":["","",""],"pp":"","guar":""}',
     "v6": '{"y3":{"date":"","rev":"","profit":"","meas":"","look":["3 to 7 lines"]},"y1":{"date":"","rev":"","profit":"","meas":"","goals":["3 to 7 goals"]},"lti":["long-term issues"]}',
 }
@@ -53,9 +53,9 @@ def build_prompt(session_key):
         a = frappe.parse_json(inp) if inp else {}
         seat = frappe.db.get_value("Traction Member", m, "seat")
         answers.append({"leader": m, "seat": seat, "answers": {label: a.get(k, "") for k, label in QUESTIONS[session_key]}})
-    what = {"fd": "Focus Day preparation questions (what holds Gassit back, top issues, the staff roles draft, where each adds value, weekly numbers, Q1 priorities)",
-            "v5": "Vision Building Day 1 questions (core values, core focus, 10-year target, marketing strategy)",
-            "v6": "Vision Building Day 2 questions (3-year picture, 1-year plan, long-term issues)"}[session_key]
+    what = {"fd": "Set-up Day preparation questions (what holds Gassit back, top issues, the staff roles draft, where each adds value, weekly numbers, Q1 priorities)",
+            "v5": "Vision Day 1 questions (core values, core focus, 10-year target, marketing strategy)",
+            "v6": "Vision Day 2 questions (3-year picture, 1-year plan, long-term issues)"}[session_key]
     return (
         "You are helping the leadership team of Gassit, a Lagos LPG distributor, run EOS from the book Traction by Gino Wickman. "
         f"Each leader answered the {what} privately. Bring their answers together as a pre-read for their session. "

@@ -3,16 +3,25 @@ import frappe
 from frappe import _
 
 STEPS = [
-    {"title": "Onboard the team", "phase": "Set-up", "tool": "team"},
-    {"title": "Accountability Chart", "phase": "Focus Day", "tool": "ac"},
-    {"title": "Rocks", "phase": "Focus Day", "tool": "rocks"},
-    {"title": "Meeting Pulse", "phase": "Focus Day", "tool": "l10"},
-    {"title": "Scorecard", "phase": "Focus Day", "tool": "scorecard"},
-    {"title": "Vision Building Day 1", "phase": "About 30 days later", "tool": "vto"},
-    {"title": "Vision Building Day 2", "phase": "About 30 days later", "tool": "vto"},
-    {"title": "Running on EOS", "phase": "90-day world", "tool": "l10"},
-    {"title": "Process and Everyone Has a Number", "phase": "Next 6 to 12 months", "tool": "process"},
+    {"title": "Onboard the team", "phase": "Getting started", "tool": "team"},
+    {"title": "Who does what", "phase": "Set-up Day", "tool": "ac"},
+    {"title": "90-day priorities", "phase": "Set-up Day", "tool": "rocks"},
+    {"title": "Our meeting rhythm", "phase": "Set-up Day", "tool": "l10"},
+    {"title": "Weekly numbers", "phase": "Set-up Day", "tool": "scorecard"},
+    {"title": "Vision Day 1", "phase": "About 30 days later", "tool": "vto"},
+    {"title": "Vision Day 2", "phase": "About 30 days later", "tool": "vto"},
+    {"title": "Running The Gassit Way", "phase": "Every 90 days", "tool": "l10"},
+    {"title": "How we do things, and a number for everyone", "phase": "Next 6 to 12 months", "tool": "process"},
 ]
+
+# Plain names for the sessions (the stored session types keep the EOS names)
+SESSION_NAMES = {"Focus Day": "Set-up Day", "Vision Building Day 1": "Vision Day 1", "Vision Building Day 2": "Vision Day 2",
+                 "Quarterly": "Quarterly review", "Annual": "Annual planning"}
+
+
+def session_label(session_type):
+    return SESSION_NAMES.get(session_type, session_type)
+
 
 # The step at which each tool opens. Tools for later steps are locked.
 UNLOCK = {

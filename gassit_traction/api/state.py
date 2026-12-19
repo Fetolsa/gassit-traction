@@ -130,6 +130,7 @@ def session_docs(key):
 
 
 def _session(key, me):
+    from gassit_traction.eos.common import session_label
     from gassit_traction.api.sessions import facilitator_state
     from gassit_traction.eos.claude import QUESTIONS
     s = frappe.get_doc("EOS Session", key)
@@ -138,7 +139,7 @@ def _session(key, me):
     submitted = [m for m in L if inputs.get(m) and inputs[m].submitted]
     all_in = len(submitted) == len(L) and len(L) > 0
     return {
-        "key": key, "type": s.session_type, "status": s.status, "date": s.session_date, "input_due": s.input_due,
+        "key": key, "type": session_label(s.session_type), "status": s.status, "date": s.session_date, "input_due": s.input_due,
         "preread_date": s.preread_date, "held": s.held,
         "options": [o.option_date for o in s.options],
         "docs": session_docs(key),

@@ -1,5 +1,5 @@
-"""The EOS tools: Accountability Chart, Rocks, Issues, To-dos, L10, Scorecard, data clean-up,
-People Analyzer, core processes and team messages. Each tool checks that its step is open."""
+"""The EOS tools: Who does what, 90-day priorities, Problems to solve, 7-day actions, Weekly meeting, Weekly numbers, data clean-up,
+Values check, the way we do things and team messages. Each tool checks that its step is open."""
 import frappe
 from frappe.utils import add_days, getdate, now_datetime, today
 
@@ -20,7 +20,7 @@ def _set_setting(field, value):
 def _ac_editable():
     require_unlocked("ac")
     if current_step() != 1:
-        frappe.throw("The Accountability Chart is signed off. Changes now go through the quarterly session.")
+        frappe.throw("The Who does what chart is signed off. Changes now go through the quarterly review.")
     return require_leader()
 
 
@@ -28,7 +28,7 @@ def _ac_editable():
 def save_seat(seat_name, roles, name=None):
     _ac_editable()
     if settings().ac_structure_agreed:
-        frappe.throw("The structure is agreed. Put names in the seats now.")
+        frappe.throw("The structure is agreed. Put names in the roles now.")
     roles = (frappe.parse_json(roles) or []) + [""] * 5
     if name:
         d = frappe.get_doc("Accountability Seat", name)
@@ -45,7 +45,7 @@ def save_seat(seat_name, roles, name=None):
 
 @frappe.whitelist(methods=["POST"])
 def start_chart(template="eos"):
-    """Start an empty chart: the EOS default structure, or just the Visionary and Integrator seats."""
+    """Start an empty chart: the EOS default structure, or just the Visionary and Integrator roles."""
     _ac_editable()
     if frappe.db.count("Accountability Seat"):
         frappe.throw("The chart has already been started.")
@@ -67,7 +67,7 @@ def delete_seat(name):
     if settings().ac_structure_agreed:
         frappe.throw("The structure is agreed.")
     if frappe.db.get_value("Accountability Seat", name, "seat_kind") != "Function":
-        frappe.throw("The Visionary and Integrator seats stay.")
+        frappe.throw("The Visionary and Integrator roles stay.")
     frappe.delete_doc("Accountability Seat", name, ignore_permissions=True)
     return True
 
@@ -91,7 +91,7 @@ def assign_person(seat, person):
     if not settings().ac_structure_agreed:
         frappe.throw("Structure first, names second: agree the structure before putting names in.")
     if person and person not in leaders():
-        frappe.throw("Front-line seats are held by the leadership team.")
+        frappe.throw("Front-line roles are held by the leadership team.")
     frappe.db.set_value("Accountability Seat", seat, "person", person or None)
     return True
 
@@ -111,7 +111,7 @@ def set_gwc(person, key, value):
 def log_gwc_issue(person):
     me = _ac_editable()
     if not frappe.db.exists("EOS Issue", {"source": "GWC", "about_member": person, "status": "Open"}):
-        frappe.get_doc({"doctype": "EOS Issue", "title": f'{person}: GWC "no" on the Accountability Chart', "owner_member": frappe.db.get_single_value("Traction Settings", "visionary") or me,
+        frappe.get_doc({"doctype": "EOS Issue", "title": f'{person}: a "no" on gets it, wants it or capacity in Who does what', "owner_member": frappe.db.get_single_value("Traction Settings", "visionary") or me,
                         "raised_by": me, "source": "GWC", "about_member": person}).insert(ignore_permissions=True)
     return True
 
@@ -131,9 +131,9 @@ def add_rock(title, owner_member, rock_type, due_date, milestones=None):
     s = settings()
     if rock_type == "Company":
         if owner_member not in leaders():
-            frappe.throw("Company Rocks are owned by a leader.")
+            frappe.throw("Company priorities are owned by a leader.")
         if frappe.db.count("Rock", {"quarter": s.quarter, "rock_type": "Company"}) >= 7:
-            frappe.throw("No more than 7 company Rocks.")
+            frappe.throw("No more than 7 company priorities.")
     ms = [{"description": m.get("description"), "due_date": m.get("due_date")} for m in (frappe.parse_json(milestones) or []) if m.get("description")]
     d = frappe.get_doc({"doctype": "Rock", "title": title.strip(), "owner_member": owner_member, "rock_type": rock_type,
                         "quarter": s.quarter, "due_date": due_date, "milestones": ms}).insert(ignore_permissions=True)
@@ -153,7 +153,7 @@ def add_milestone(rock, description, due_date):
 def delete_rock(rock):
     require_leader()
     if current_step() != 2:
-        frappe.throw("Rocks are fixed for the quarter once signed off.")
+        frappe.throw("90-day priorities are fixed for the quarter once signed off.")
     frappe.delete_doc("Rock", rock, ignore_permissions=True)
     return True
 
@@ -161,7 +161,7 @@ def delete_rock(rock):
 def _rock_owner_or_leader(rock):
     me = current_member()
     if not (is_leader(me) or frappe.db.get_value("Rock", rock, "owner_member") == me):
-        frappe.throw("Only the owner or a leader can update this Rock.", frappe.PermissionError)
+        frappe.throw("Only the owner or a leader can update this 90-day priority.", frappe.PermissionError)
     return me
 
 
@@ -237,7 +237,7 @@ def set_todo_status(todo, status):
     me = current_member()
     owner = frappe.db.get_value("EOS Todo", todo, "owner_member")
     if not (is_leader(me) or owner == me):
-        frappe.throw("Only the owner or a leader can update this to-do.", frappe.PermissionError)
+        frappe.throw("Only the owner or a leader can update this 7-day action.", frappe.PermissionError)
     if status not in ("Open", "Done", "Not done"):
         frappe.throw("Unknown status")
     frappe.db.set_value("EOS Todo", todo, "status", status)
@@ -266,7 +266,7 @@ def start_meeting():
     me = require_leader()
     s = settings()
     if not (s.l10_day and s.l10_time and s.l10_facilitator and s.ids_walked_through):
-        frappe.throw("Set the day, time and facilitator, and walk through IDS first.")
+        frappe.throw("Set the day, time and facilitator, and walk through how we solve problems first.")
     open_m = frappe.get_all("L10 Meeting", filters={"status": "Open"}, pluck="name", limit=1)
     if open_m:
         return open_m[0]
@@ -315,8 +315,8 @@ def close_meeting(meeting, ratings):
     new_todos = frappe.get_all("EOS Todo", filters={"creation": [">=", d.creation]}, fields=["title", "owner_member", "due_date"])
     solved = frappe.get_all("EOS Issue", filters={"status": "Solved", "closed_on": today()}, pluck="title")
     off = frappe.get_all("Rock", filters={"status": "Off track", "quarter": settings().quarter}, fields=["title", "owner_member"])
-    lines = ["Gassit L10 summary, " + str(d.meeting_date), "", "Rocks off track:"] + [f"- {x.title} ({x.owner_member})" for x in off] + ["", "Issues solved:"] + \
-        [f"- {t}" for t in solved] + ["", "New to-dos:"] + [f"- {t.title}: {t.owner_member}, due {t.due_date}" for t in new_todos] + ["", f"Meeting rating: {d.average_rating}"]
+    lines = ["Gassit weekly meeting summary, " + str(d.meeting_date), "", "90-day priorities off track:"] + [f"- {x.title} ({x.owner_member})" for x in off] + ["", "Problems solved:"] + \
+        [f"- {t}" for t in solved] + ["", "New 7-day actions:"] + [f"- {t.title}: {t.owner_member}, due {t.due_date}" for t in new_todos] + ["", f"Meeting rating: {d.average_rating}"]
     d.summary = "\n".join(lines)
     d.save(ignore_permissions=True)
     messaging.send(leaders(), "WhatsApp and email", "l10_summary", sent_by=me, extra_email_body=d.summary)
@@ -339,11 +339,11 @@ def add_measurable(title, owner_member, unit, goal, goal_type, source, aggregate
     require_unlocked("scorecard")
     require_leader()
     if current_step() != 4 and not is_admin():
-        frappe.throw("Measurables change at the quarterly session.")
+        frappe.throw("Numbers change at the quarterly review.")
     if frappe.db.count("Scorecard Measurable", {"active": 1}) >= 15:
-        frappe.throw("No more than 15 measurables.")
+        frappe.throw("No more than 15 numbers.")
     if owner_member not in leaders():
-        frappe.throw("Each measurable is owned by a leader.")
+        frappe.throw("Each number is owned by a leader.")
     d = frappe.get_doc({"doctype": "Scorecard Measurable", "title": title.strip(), "owner_member": owner_member, "unit": unit if unit in UNITS else "Count",
                         "goal": float(goal), "goal_type": goal_type, "source": source, "aggregate": aggregate, "auto_method": auto_method,
                         "sort_order": frappe.db.count("Scorecard Measurable"),
@@ -355,7 +355,7 @@ def add_measurable(title, owner_member, unit, goal, goal_type, source, aggregate
 def delete_measurable(measurable):
     require_leader()
     if current_step() != 4:
-        frappe.throw("Measurables change at the quarterly session.")
+        frappe.throw("Numbers change at the quarterly review.")
     frappe.db.set_value("Scorecard Measurable", measurable, "active", 0)
     return True
 
@@ -484,11 +484,11 @@ def add_process(title, owner_member):
 
 @frappe.whitelist(methods=["POST"])
 def processes_from_vto():
-    """Start the list from the proven process agreed in the V/TO (comma or line separated)."""
+    """Start the list from the proven process agreed in the vision and plan (comma or line separated)."""
     require_unlocked("process")
     require_leader()
     if frappe.db.count("Core Process"):
-        frappe.throw("Core processes are already listed.")
+        frappe.throw("These are already listed.")
     import re
     pp = frappe.db.get_single_value("VTO", "proven_process") or ""
     steps = [x.strip() for x in re.split(r"[,\n→>]+|\bthen\b", pp) if x.strip()]
