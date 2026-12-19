@@ -190,13 +190,14 @@ def run_empty():
         import base64
         from gassit_traction.api.state import session_docs
         pdf = base64.b64decode("JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgKHB5cGRmKQo+PgplbmRvYmoKMiAwIG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWyA0IDAgUiBdCj4+CmVuZG9iagozIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAyIDAgUgo+PgplbmRvYmoKNCAwIG9iago8PAovVHlwZSAvUGFnZQovUmVzb3VyY2VzIDw8Cj4+Ci9NZWRpYUJveCBbIDAuMCAwLjAgMjAwIDIwMCBdCi9QYXJlbnQgMiAwIFIKPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMTMgMDAwMDAgbiAKMDAwMDAwMDE2MiAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9TaXplIDUKL1Jvb3QgMyAwIFIKL0luZm8gMSAwIFIKPj4Kc3RhcnR4cmVmCjI1NgolJUVPRgo=")  # a one-page blank PDF
+        before = len(session_docs("fd"))
         fid = sessions.add_document("fd", "smoke test.pdf", "data:application/pdf;base64," + base64.b64encode(pdf).decode())
         docs = session_docs("fd")
         sessions.document(fid)
         got = frappe.local.response.get("filecontent")
         sessions.remove_document(fid)
         log.append(f"session document: listed {len(docs)}, opened {got == pdf}, removed {not frappe.db.exists('File', fid)}")
-        docs_ok = len(docs) == 1 and got == pdf and not frappe.db.exists("File", fid)
+        docs_ok = len(docs) == before + 1 and got == pdf and not frappe.db.exists("File", fid)
         ok = docs_ok and frappe.db.count("Traction Member") == 1 and not frappe.db.count("Data Cleanup Item") and not frappe.db.count("Core Process")
         log.append("RESULT: " + ("PASS" if ok else "FAIL"))
     except Exception as e:  # noqa: BLE001
