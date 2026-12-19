@@ -66,6 +66,42 @@ export function Waiting() {
     <p className="sub" style={{ margin: '0 auto' }}>Gassit is setting up EOS with the leadership team first. You'll get access when your department starts, at roll-out. You'll get a WhatsApp message when it opens.</p></div>
 }
 
+/* What this person has to do now, and where to do it */
+export function myActions(st: any): { t: string; why?: string; go: () => void }[] {
+  const out: { t: string; why?: string; go: () => void }[] = []
+  const me = st.me.name, ap = !!st.me.approver, leader = !!st.me.leader
+  if (st.me.is_administrator || st.me.board) return out
+  if (leader && !st.me.committed) out.push({ t: 'Take the welcome tour and say “I\'m in”', why: 'About 3 minutes.', go: openTour })
+  const step = st.step
+  for (const s of st.sessions || []) {
+    const steps = s.key === 'fd' ? [0, 1, 2, 3, 4] : s.key === 'v5' ? [5] : [6]
+    if (!steps.includes(step) || s.held) continue
+    const where = () => location.hash = s.key === 'fd' ? '#team' : '#vto'
+    const name = s.type
+    if (!s.date) {
+      if (!s.options.length) { if (ap) out.push({ t: `Propose 2 dates for the ${name}`, go: where }) }
+      else {
+        const mine = s.options.every((o: string) => s.votes.some((v: any) => v.member === me && v.date === o))
+        if (leader && !mine) out.push({ t: `Vote on the ${name} dates`, why: 'Mark each option Works, Could or Can\'t.', go: where })
+        const L: string[] = st.leaders, all = L.every(m => s.options.every((o: string) => s.votes.some((v: any) => v.member === m && v.date === o)))
+        if (ap && all) out.push({ t: `Confirm the ${name} date`, why: 'Everyone has voted. Confirming sends the calendar invites.', go: where })
+      }
+    }
+    const f = s.facilitator
+    if (f && !f.facilitator && f.can_vote) {
+      if (!f.done && !f.my_vote) out.push({ t: `Vote for the ${name} facilitator`, why: 'Votes stay hidden until everyone has voted.', go: where })
+      if (f.done && f.tied?.length && !(f.agree?.confirmed || []).includes(me))
+        out.push({ t: `Agree the facilitator: ${f.tied.join(' or ')}`, why: 'The vote was tied.', go: where })
+    }
+    if (s.date && leader && s.status === 'Input' && !s.my_submitted)
+      out.push({ t: `Hand in your ${name} preparation`, why: s.input_due ? `Due ${fd(s.input_due)}. Private until everyone has handed in.` : undefined, go: where })
+    if (s.date && ap && s.status === 'Input' && s.submitted?.length === st.leaders.length) out.push({ t: `Bring the ${name} preparation together`, go: where })
+    if (s.date && leader && s.status === 'Pre-read') out.push({ t: `Read the ${name} reading before ${fd(s.date)}`, go: where })
+  }
+  if (ap && st.step < 8 && st.gates_ok) out.push({ t: `Sign off step ${st.step}: ${st.steps[st.step].title}`, why: 'Everything is ticked.', go: () => location.hash = '#' + st.steps[st.step].tool })
+  return out
+}
+
 export function Home() {
   const { st, nav, act } = useApp()
   const me = st.me.name, s = Math.min(st.step, 8), lw = lastWeek()
@@ -76,17 +112,20 @@ export function Home() {
   const todos = (st.todos || []).filter((d: any) => d.owner_member === me)
   const myc = (st.cleanup || []).filter((x: any) => (x.owner_member === me && !['Done', 'Verified'].includes(x.status)) || (x.verifier === me && x.status === 'Done'))
   const left = st.gates.filter((g: any) => !g.ok).length
+  const acts = myActions(st)
   return <>
     <h2>Hello, {me}</h2><p className="sub">{st.me.seat}</p>
-    {!st.me.committed && !st.me.board && !st.me.is_administrator && <div className="card" style={{ borderColor: 'var(--am)' }}><h3>You haven't said “I'm in” yet</h3>
-      <p className="m">Every leader's commitment is needed before the first step can be signed off. It takes 3 minutes.</p>
-      <button className="pri" onClick={openTour}>Take the tour</button></div>}
     <div className="hg">
-      <div className="card next" style={{ gridColumn: '1/-1' }}>
-        <span className="m">The journey · step {s} of 8</span><b>{st.steps[s].title}</b>
-        <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} style={{ background: i < st.step ? '#0a7a4c' : i === st.step ? '#06213b' : 'rgba(6,33,59,.2)' }} />)}</div>
-        <span className="m">{st.step < 8 ? `${left} item${left === 1 ? '' : 's'} left before sign-off` : 'Core EOS tools in place'}</span><br />
-        <button onClick={() => nav(st.step < 8 ? st.steps[st.step].tool : 'journey')}>{st.step < 8 ? 'Continue' : 'See the journey'}</button>
+      {!st.me.is_administrator && !st.me.board && <div className="card next" style={{ gridColumn: '1/-1' }}>
+        <span className="m">Your part</span>
+        {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}><button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button></li>)}</ol>
+          : <><b>You're all set for now</b><span className="m">We'll let you know when it's your turn.</span></>}
+      </div>}
+      <div className="card" style={{ gridColumn: '1/-1' }}>
+        <span className="m">Where the team is · step {s} of 8</span><h3 style={{ margin: '2px 0 8px' }}>{st.steps[s].title}</h3>
+        <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} style={{ background: i < st.step ? 'var(--gr)' : i === st.step ? 'var(--sky)' : 'var(--ln)' }} />)}</div>
+        <span className="m">{st.step < 8 ? (left ? `${left} thing${left === 1 ? '' : 's'} still to happen before this step is done` : 'Everything is in place for sign-off') : 'Core EOS tools in place'}</span><br />
+        <button className="lk" onClick={() => nav('journey')}>See what's left</button>
       </div>
       {st.step >= 5 && <div className="card"><h3>Numbers to enter</h3>
         {todo.length ? <div className="lst">{todo.map((m: any) => <div className="ni" key={m.name}>
@@ -135,7 +174,7 @@ export function Team() {
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
     <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Roles come later, from Who does what. Invite the leaders and the Board now and agree the Set-up Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
-    {st.step === 0 && <SessionPanel k="fd" />}
+    {st.step <= 4 && !st.sessions?.find((x: any) => x.key === 'fd')?.held && <SessionPanel k="fd" />}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
       <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
     <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Role / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
