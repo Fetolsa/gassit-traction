@@ -1,0 +1,357 @@
+"""Nudges: anything on someone's "Your part" list is chased every 3 hours until it is done.
+
+Rules
+- Only between 08:00 and 20:00 in the person's own time zone, at most 4 a day, at least 3 hours apart.
+- The first nudge goes 3 hours after the action first appears (the invite or message itself is the first contact).
+- After 24 hours undone, the Admin (Tolu) is told once, so a phone call can do what messages can't.
+- Channel: app notification, WhatsApp or email. Each nudge carries a tracked link (?n=<token>), so we learn which
+  channel each person actually opens, and use that one. Until we know, we rotate through what they have.
+
+Every row of Gassit Nudge is one nudge; a row with channel "Waiting" marks when an action was first seen."""
+from datetime import datetime, timedelta
+
+import frappe
+from frappe.rate_limiter import rate_limit
+from frappe.utils import get_datetime, now_datetime
+
+from gassit_traction.eos import activity, messaging
+from gassit_traction.eos.common import (current_step, is_approver, is_board, is_leader, leaders, session_label)
+
+GAP = timedelta(hours=3)
+PER_DAY = 4
+DAY_START, DAY_END = 8, 20
+ESCALATE = timedelta(hours=24)
+ORDER = ("App", "WhatsApp", "Email")
+# Until the new template is approved, WhatsApp nudges use an existing template where one fits
+WA_FALLBACK = {"signin": "invite", "input": "input_due", "reading": "preread"}
+NEW_TEMPLATE = "gassit_action_needed"
+
+
+# ---------------- What each person has to do ----------------
+def _has_password(user):
+    return messaging._has_password(user)
+
+
+def pending(member):
+    """[(key, text)] in order of importance: the server-side twin of the app's "Your part" card."""
+    m = frappe.db.get_value("Traction Member", member, ["name", "user", "status", "committed", "tour_seen", "member_role"], as_dict=True)
+    if not m or m.status in ("Deactivated", "Held until roll-out"):
+        return []
+    out = []
+    if m.status == "Invited":
+        return [("signin", "create your password and sign in")]
+    leader, board, ap = is_leader(member), is_board(member), is_approver(member)
+    if leader and not m.committed:
+        out.append(("tour", "take the welcome tour and say “I'm in”"))
+    elif board and not m.tour_seen:
+        out.append(("tour", "read the welcome tour"))
+    if not leader:
+        return out
+    step, L = current_step(), leaders()
+    for s in frappe.get_all("EOS Session", fields=["name", "session_type", "status", "session_date", "held", "facilitator", "input_due"]):
+        steps = (0, 1, 2, 3, 4) if s.name == "fd" else (5,) if s.name == "v5" else (6,)
+        if step not in steps or s.held:
+            continue
+        name = session_label(s.session_type)
+        doc = frappe.get_doc("EOS Session", s.name)
+        opts = {str(o.option_date) for o in doc.options}
+        if not s.session_date:
+            if not opts:
+                if ap:
+                    out.append((f"propose:{s.name}", f"propose 2 dates for the {name}"))
+            else:
+                voted = lambda x: opts <= {str(v.option_date) for v in doc.votes if v.member == x}  # noqa: E731
+                if not voted(member):
+                    out.append((f"vote:{s.name}", f"vote on the {name} dates"))
+                elif ap and all(voted(x) for x in L):
+                    out.append((f"confirm:{s.name}", f"confirm the {name} date"))
+        if s.name == "fd" and not s.facilitator:
+            from gassit_traction.api.sessions import facilitator_state
+            f = facilitator_state(doc, member)
+            if f["can_vote"] and not f["done"] and not f["my_vote"]:
+                out.append((f"facil:{s.name}", f"vote for the {name} facilitator"))
+            elif f["can_vote"] and f["tied"] and member not in (f["agree"] or {}).get("confirmed", []):
+                out.append((f"agree:{s.name}", f"agree the {name} facilitator ({' or '.join(f['tied'])})"))
+        if s.session_date and s.status == "Input":
+            if not frappe.db.get_value("EOS Session Input", {"session": s.name, "member": member}, "submitted"):
+                out.append((f"input:{s.name}", f"hand in your {name} preparation"))
+            elif ap and frappe.db.count("EOS Session Input", {"session": s.name, "submitted": 1, "member": ["in", L]}) == len(L):
+                out.append((f"together:{s.name}", f"bring the {name} preparation together"))
+        if s.session_date and s.status == "Pre-read":
+            out.append((f"reading:{s.name}", f"read the {name} reading"))
+    if ap and step < 8:
+        from gassit_traction.eos.gates import gates_ok
+        if gates_ok(step):
+            from gassit_traction.eos.common import STEPS
+            out.append((f"signoff:{step}", f"sign off step {step}: {STEPS[step]['title']}"))
+    return out
+
+
+def _kind(key):
+    return key.split(":")[0]
+
+
+# ---------------- Time ----------------
+def _local_now(member):
+    """Now, in the person's own time zone (Lagos if unknown). The site runs on Lagos time."""
+    from zoneinfo import ZoneInfo
+    tz = frappe.db.get_value("Traction Member", member, "time_zone") or "Africa/Lagos"
+    try:
+        z = ZoneInfo(tz)
+    except Exception:  # noqa: BLE001
+        z = ZoneInfo("Africa/Lagos")
+    return now_datetime().replace(tzinfo=ZoneInfo("Africa/Lagos")).astimezone(z)
+
+
+def _daytime(member):
+    h = _local_now(member).hour
+    return DAY_START <= h < DAY_END
+
+
+# ---------------- Channels ----------------
+def _available(member, key):
+    mem = frappe.db.get_value("Traction Member", member, ["whatsapp", "email"], as_dict=True)
+    s = frappe.get_single("Traction Settings")
+    out = []
+    if _kind(key) != "signin" and frappe.db.exists("Push Subscription", {"member": member}) and s.vapid_public_key:
+        out.append("App")
+    if s.whatsapp_enabled and messaging._wa_number(mem.whatsapp) and (s.nudge_template_ready or _kind(key) in WA_FALLBACK):
+        out.append("WhatsApp")
+    if mem.email:
+        out.append("Email")
+    return out
+
+
+def stats(member=None):
+    """Per channel: sent, opened (via that channel's link), acted, and hours from nudge to done."""
+    f = {"channel": ["!=", "Waiting"]}
+    if member:
+        f["member"] = member
+    rows = frappe.get_all("Gassit Nudge", filters=f, fields=["member", "channel", "sent_on", "opened_on", "opened_via", "acted_on"])
+    out = {c: {"sent": 0, "opened": 0, "acted": 0, "hours": []} for c in ORDER}
+    for r in rows:
+        c = out.setdefault(r.channel, {"sent": 0, "opened": 0, "acted": 0, "hours": []})
+        c["sent"] += 1
+        if r.opened_on and r.opened_via == r.channel:
+            c["opened"] += 1
+        if r.acted_on:
+            c["acted"] += 1
+            c["hours"].append(round((get_datetime(r.acted_on) - get_datetime(r.sent_on)).total_seconds() / 3600, 1))
+    return out
+
+
+def choose(member, key):
+    avail = _available(member, key)
+    if not avail:
+        return None
+    st = stats(member)
+    opened = {c: st[c]["opened"] for c in avail if st.get(c)}
+    last = frappe.get_all("Gassit Nudge", filters={"member": member, "channel": ["!=", "Waiting"]},
+                          fields=["channel", "opened_on"], order_by="sent_on desc", limit=2)
+    nxt = lambda c: avail[(avail.index(c) + 1) % len(avail)] if c in avail else avail[0]  # noqa: E731
+    if any(opened.values()):
+        best = max(avail, key=lambda c: (opened.get(c, 0), -st[c]["sent"]))
+        # If the favourite has been ignored twice running, try another
+        if len(last) == 2 and all(x.channel == best and not x.opened_on for x in last):
+            return nxt(best)
+        return best
+    return nxt(last[0].channel) if last else avail[0]
+
+
+# ---------------- Sending ----------------
+def _link(token, key, member):
+    if _kind(key) == "signin":
+        user = frappe.db.get_value("Traction Member", member, "user")
+        if user and not _has_password(user):
+            from gassit_traction.api.account import set_password_link
+            return set_password_link(user) + f"&n={token}"
+    return messaging.app_path(f"/?n={token}")
+
+
+def _send(member, channel, acts, token):
+    key, text = acts[0]
+    more = f" (and {len(acts) - 1} more thing{'s' if len(acts) > 2 else ''})" if len(acts) > 1 else ""
+    first = (frappe.db.get_value("Traction Member", member, "member_name") or member).split(" ")[0]
+    line = text[0].upper() + text[1:]
+    if channel == "App":
+        from gassit_traction.eos.push import send_push
+        r = send_push(member, "Waiting for you", f"{line}{more}.", url=f"/traction/?n={token}")
+        if not r.get("sent"):
+            raise Exception("; ".join(r.get("failed") or ["no device"]))
+        return
+    s = frappe.get_single("Traction Settings")
+    link = _link(token, key, member)
+    if channel == "Email":
+        mem = frappe.get_doc("Traction Member", member)
+        lines = [f"Hi {first},", "", "Something is waiting for you in The Gassit Way:", ""]
+        lines += [f"- {t[0].upper() + t[1:]}" for _, t in acts]
+        lines += ["", ("Create your password and sign in here:" if _kind(key) == "signin" else "Open the app here:"), link, "",
+                  "It takes a few minutes. Thank you.", "", "The Gassit Way"]
+        messaging.send_email(s, mem.email, f"Waiting for you: {line}", "\n".join(lines))
+        return
+    # WhatsApp
+    num = messaging._wa_number(frappe.db.get_value("Traction Member", member, "whatsapp"))
+    import requests
+    token_wa = s.get_password("whatsapp_token")
+    if s.nudge_template_ready:
+        suffix = link.split("/traction/", 1)[-1]
+        tpl = {"name": NEW_TEMPLATE, "language": {"code": s.whatsapp_template_language or "en"},
+               "components": [{"type": "body", "parameters": [{"type": "text", "text": first}, {"type": "text", "text": f"{text}{more}"}]},
+                              {"type": "button", "sub_type": "url", "index": "0", "parameters": [{"type": "text", "text": suffix}]}]}
+    else:
+        tpl = {"name": messaging.TEMPLATES[WA_FALLBACK[_kind(key)]][0], "language": {"code": s.whatsapp_template_language or "en"},
+               "components": [{"type": "body", "parameters": [{"type": "text", "text": first}]}]}
+        if _kind(key) == "signin":  # the fixed-link template can't carry the password link, so the email goes too
+            _send(member, "Email", acts, token)
+    r = requests.post(f"{messaging.GRAPH}/{s.whatsapp_phone_number_id}/messages",
+                      json={"messaging_product": "whatsapp", "to": num, "type": "template", "template": tpl},
+                      headers={"Authorization": f"Bearer {token_wa}"}, timeout=20)
+    if r.status_code >= 300:
+        raise Exception(r.text[:300])
+
+
+def run():
+    """Hourly."""
+    if not frappe.db.get_single_value("Traction Settings", "nudges_enabled"):
+        return
+    now = now_datetime()
+    for member in frappe.get_all("Traction Member", filters={"status": ["not in", ["Deactivated", "Held until roll-out"]]}, pluck="name"):
+        try:
+            _one(member, now)
+            frappe.db.commit()
+        except Exception:  # noqa: BLE001
+            frappe.db.rollback()
+            frappe.log_error(title=f"Gassit Way: nudge for {member} failed")
+
+
+def _one(member, now):
+    acts = pending(member)
+    keys = {k for k, _ in acts}
+    open_rows = frappe.get_all("Gassit Nudge", filters={"member": member, "acted_on": ["is", "not set"]},
+                               fields=["name", "action_key", "channel", "sent_on", "escalated"], order_by="sent_on asc")
+    # Done since last time
+    for r in open_rows:
+        if r.action_key not in keys:
+            frappe.db.set_value("Gassit Nudge", r.name, "acted_on", now, update_modified=False)
+    if not acts:
+        return
+    seen = {}
+    for r in open_rows:
+        if r.action_key in keys:
+            seen.setdefault(r.action_key, r)
+    for k, t in acts:
+        if k not in seen:
+            seen[k] = frappe.get_doc({"doctype": "Gassit Nudge", "member": member, "action_key": k, "action_text": t,
+                                      "channel": "Waiting", "sent_on": now}).insert(ignore_permissions=True)
+    # Tell the Admin once if something has waited 24 hours
+    for k, t in acts:
+        first = seen[k]
+        if now - get_datetime(first.sent_on) >= ESCALATE and not first.escalated:
+            frappe.db.set_value("Gassit Nudge", first.name, "escalated", 1, update_modified=False)
+            name = frappe.db.get_value("Traction Member", member, "member_name") or member
+            for a in activity.recipients(member):
+                activity.tell(f"{name} still hasn't done this after 24 hours: {t}. A quick call may help.", actor=member, only=a)
+    # Send now?
+    if not _daytime(member):
+        return
+    oldest = min(get_datetime(seen[k].sent_on) for k in keys)
+    if now - oldest < GAP:
+        return
+    sent = frappe.get_all("Gassit Nudge", filters={"member": member, "channel": ["!=", "Waiting"]},
+                          fields=["sent_on"], order_by="sent_on desc", limit=PER_DAY + 1)
+    if sent and now - get_datetime(sent[0].sent_on) < GAP:
+        return
+    today = _local_now(member).date()
+    lag = _local_now(member).utcoffset() - timedelta(hours=1)  # person's offset relative to Lagos (site time)
+    if sum(1 for x in sent if (get_datetime(x.sent_on) + lag).date() == today) >= PER_DAY:
+        return
+    key, text = acts[0]
+    ch = choose(member, key)
+    if not ch:
+        return
+    token = frappe.generate_hash(length=16)
+    row = frappe.get_doc({"doctype": "Gassit Nudge", "member": member, "action_key": key, "action_text": text,
+                          "channel": ch, "sent_on": now, "token": token}).insert(ignore_permissions=True)
+    try:
+        if frappe.flags.gw_nudge_log is not None:  # smoke tests collect instead of sending
+            frappe.flags.gw_nudge_log.append((member, ch, key))
+        else:
+            _send(member, ch, acts, token)
+    except Exception as e:  # noqa: BLE001
+        row.db_set("error", str(e)[:500])
+        # Try the next channel straight away, once
+        alt = [c for c in _available(member, key) if c != ch]
+        if alt:
+            row2 = frappe.get_doc({"doctype": "Gassit Nudge", "member": member, "action_key": key, "action_text": text,
+                                   "channel": alt[0], "sent_on": now, "token": frappe.generate_hash(length=16)}).insert(ignore_permissions=True)
+            try:
+                _send(member, alt[0], acts, row2.token)
+            except Exception as e2:  # noqa: BLE001
+                row2.db_set("error", str(e2)[:500])
+
+
+# ---------------- Tracking ----------------
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=60, seconds=600)
+def opened(token):
+    """The app calls this when it is opened from a nudge link (?n=<token>)."""
+    if not token or len(token) > 40:
+        return False
+    r = frappe.db.get_value("Gassit Nudge", {"token": token}, ["name", "channel", "opened_on"], as_dict=True)
+    if r and not r.opened_on:
+        frappe.db.set_value("Gassit Nudge", r.name, {"opened_on": now_datetime(), "opened_via": r.channel}, update_modified=False)
+    return True
+
+
+# ---------------- Report ----------------
+def _median(xs):
+    xs = sorted(xs)
+    return None if not xs else xs[len(xs) // 2] if len(xs) % 2 else round((xs[len(xs) // 2 - 1] + xs[len(xs) // 2]) / 2, 1)
+
+
+@frappe.whitelist()
+def report():
+    from gassit_traction.eos.common import current_member, is_admin
+    if not is_admin(current_member()):
+        frappe.throw("For the Admin only.", frappe.PermissionError)
+    return _report()
+
+
+def _report():
+    st = stats()
+    channels = [{"channel": c, "sent": v["sent"], "opened": v["opened"], "acted": v["acted"], "median_hours": _median(v["hours"])}
+                for c, v in st.items() if c in ORDER]
+    people = []
+    for m in frappe.get_all("Traction Member", filters={"status": ["!=", "Deactivated"]}, pluck="name"):
+        s = stats(m)
+        tot = sum(v["sent"] for v in s.values())
+        if not tot:
+            continue
+        best = max(ORDER, key=lambda c: (s[c]["opened"], s[c]["acted"]))
+        people.append({"member": m, "sent": tot, "best": best if s[best]["opened"] else None,
+                       "waiting": [t for _, t in pending(m)]})
+    return {"channels": channels, "people": people}
+
+
+def weekly():
+    """Monday morning: which medium works, sent to the Admin by email and app."""
+    r = _report()
+    if not any(c["sent"] for c in r["channels"]):
+        return
+    lines = ["Nudges in The Gassit Way: which medium works", ""]
+    for c in r["channels"]:
+        if c["sent"]:
+            pct = round(100 * c["opened"] / c["sent"])
+            lines.append(f"- {c['channel']}: {c['sent']} sent, {c['opened']} opened ({pct}%), {c['acted']} led to action"
+                         + (f", typically done in {c['median_hours']} h" if c["median_hours"] is not None else ""))
+    lines += ["", "By person:"]
+    for p in r["people"]:
+        lines.append(f"- {p['member']}: {p['sent']} nudges; responds best to {p['best'] or 'not known yet'}"
+                     + (f"; still to do: {', '.join(p['waiting'])}" if p["waiting"] else ""))
+    s = frappe.get_single("Traction Settings")
+    for a in frappe.get_all("Traction Member", filters={"member_role": "Admin", "status": ["!=", "Deactivated"]}, fields=["name", "email"]):
+        if a.email:
+            try:
+                messaging.send_email(s, a.email, "The Gassit Way: which nudges work", "\n".join(lines))
+            except Exception:  # noqa: BLE001
+                frappe.log_error(title="Gassit Way: nudge report failed")

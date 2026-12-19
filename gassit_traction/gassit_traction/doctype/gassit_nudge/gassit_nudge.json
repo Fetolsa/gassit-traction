@@ -1,0 +1,121 @@
+{
+ "doctype": "DocType",
+ "name": "Gassit Nudge",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "istable": 0,
+ "issingle": 0,
+ "field_order": [
+  "member",
+  "action_key",
+  "action_text",
+  "channel",
+  "token",
+  "sent_on",
+  "opened_on",
+  "opened_via",
+  "acted_on",
+  "escalated",
+  "error"
+ ],
+ "fields": [
+  {
+   "fieldname": "member",
+   "fieldtype": "Link",
+   "label": "Member",
+   "idx": 1,
+   "options": "Traction Member",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "action_key",
+   "fieldtype": "Data",
+   "label": "Action",
+   "idx": 2,
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "action_text",
+   "fieldtype": "Data",
+   "label": "What to do",
+   "idx": 3
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "idx": 4,
+   "options": "Waiting\nApp\nWhatsApp\nEmail",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "token",
+   "fieldtype": "Data",
+   "label": "Token",
+   "idx": 5,
+   "unique": 1
+  },
+  {
+   "fieldname": "sent_on",
+   "fieldtype": "Datetime",
+   "label": "Sent",
+   "idx": 6,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "opened_on",
+   "fieldtype": "Datetime",
+   "label": "Opened",
+   "idx": 7
+  },
+  {
+   "fieldname": "opened_via",
+   "fieldtype": "Data",
+   "label": "Opened via",
+   "idx": 8
+  },
+  {
+   "fieldname": "acted_on",
+   "fieldtype": "Datetime",
+   "label": "Done",
+   "idx": 9
+  },
+  {
+   "fieldname": "escalated",
+   "fieldtype": "Check",
+   "label": "Tolu alerted",
+   "idx": 10
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "idx": 11
+  }
+ ],
+ "track_changes": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "modified": "2026-12-19 21:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 21:00:00.000000",
+ "description": "Each row is one nudge (or the moment an action was first seen, channel Waiting)."
+}

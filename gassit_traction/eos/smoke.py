@@ -251,3 +251,63 @@ def run_empty():
     finally:
         frappe.db.rollback()
     print("\n".join(log))
+
+
+def nudges():
+    """Time-travel test of the nudge rules. Rolls back. bench --site <site> execute gassit_traction.eos.smoke.nudges"""
+    from datetime import datetime, timedelta
+
+    from gassit_traction.eos import nudge
+    log = []
+    real_now = nudge.now_datetime
+    frappe.flags.gw_nudge_log, frappe.flags.gw_activity_log = [], []
+    commit = frappe.db.commit
+    frappe.db.commit = lambda *a, **k: None
+    try:
+        frappe.db.set_single_value("Traction Settings", "nudges_enabled", 1)
+        m = frappe.get_doc({"doctype": "Traction Member", "member_name": "Nudge Test", "member_role": "Leader", "status": "Invited",
+                            "email": "nudge.test@example.com", "whatsapp": "+234 800 000 4242", "time_zone": "Africa/Lagos"}).insert(ignore_permissions=True)
+        T0 = datetime(2027, 1, 5, 9, 0)
+        def at(h):
+            nudge.now_datetime = lambda: T0 + timedelta(hours=h)
+            nudge._one(m.name, T0 + timedelta(hours=h))
+            return [x for x in frappe.flags.gw_nudge_log if x[0] == m.name]
+        assert nudge.pending(m.name)[0][0] == "signin", nudge.pending(m.name)
+        log.append(f"0h: sent {len(at(0))} (first seen only)"); assert len(at(0)) == 0
+        s1 = at(3); log.append(f"3h: {s1}"); assert len(s1) == 1
+        assert len(at(4)) == 1, "nudged within 3 hours"
+        s2 = at(6); log.append(f"6h: {s2[-1]}"); assert len(s2) == 2
+        # Opened from the second nudge's link: that channel becomes the favourite
+        tok = frappe.get_all("Gassit Nudge", filters={"member": m.name, "channel": ["!=", "Waiting"]}, fields=["token", "channel"], order_by="sent_on desc", limit=1)[0]
+        nudge.opened(tok.token)
+        s3 = at(9); log.append(f"9h (after opening via {tok.channel}): {s3[-1]}"); assert s3[-1][1] == tok.channel
+        n = len(s3)
+        assert len(at(12)) == n, "nudged after 8 pm"  # 21:00 Lagos
+        assert len(at(22)) == n, "nudged at night"    # 07:00 next day
+        esc = [a for a in frappe.flags.gw_activity_log if "Nudge Test" in a]
+        log.append(f"escalated before 24h: {len(esc)}"); assert not esc
+        at(24)  # 09:00 next day
+        esc = [a for a in frappe.flags.gw_activity_log if "Nudge Test" in a]
+        log.append(f"24h alert: {esc}"); assert len(esc) == 1
+        at(27); at(30); at(33); at(36); at(37)
+        day2 = [x for x in frappe.flags.gw_nudge_log if x[0] == m.name][n:]
+        log.append(f"day 2 nudges: {len(day2)} (cap {nudge.PER_DAY})"); assert len(day2) <= nudge.PER_DAY
+        # Done: stops, and the nudges are marked as led to action
+        frappe.db.set_value("Traction Member", m.name, "status", "Signed in")
+        before = len(frappe.flags.gw_nudge_log)
+        at(48)
+        acted = frappe.db.count("Gassit Nudge", {"member": m.name, "acted_on": ["is", "set"]})
+        log.append(f"after signing in: new nudges {len(frappe.flags.gw_nudge_log) - before}, rows marked done {acted}")
+        # A leader who has signed in now has the tour to do, so the chase moves on to that
+        log.append(f"next on their list: {[k for k, _ in nudge.pending(m.name)]}")
+        log.append(f"report: {[(c['channel'], c['sent'], c['opened'], c['acted']) for c in nudge._report()['channels']]}")
+        log.append("RESULT: PASS")
+    except AssertionError as e:
+        log.append(f"RESULT: FAIL {e}")
+    finally:
+        nudge.now_datetime = real_now
+        frappe.flags.gw_nudge_log = frappe.flags.gw_activity_log = None
+        frappe.db.commit = commit
+        frappe.db.rollback()
+    print("\n".join(log))
+    return log

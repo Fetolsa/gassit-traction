@@ -24,6 +24,8 @@ scheduler_events = {
         "0 6 * * 1": ["gassit_traction.eos.scorecard.fill_catch_up"],     # Monday 06:00 catch-up
         "0 16 * * 5": ["gassit_traction.eos.reminders.numbers_due"],       # Friday 16:00
         "0 7 * * *": ["gassit_traction.eos.reminders.daily"],              # input due, to-dos due, L10 day
+        "5 * * * *": ["gassit_traction.eos.nudge.run"],                    # nudges, every hour
+        "30 7 * * 1": ["gassit_traction.eos.nudge.weekly"],                # Monday: which medium works
     },
 }
 

@@ -42,7 +42,10 @@
   "sb_push",
   "vapid_public_key",
   "vapid_private_key",
-  "vapid_subject"
+  "vapid_subject",
+  "sb_nudge",
+  "nudges_enabled",
+  "nudge_template_ready"
  ],
  "fields": [
   {
@@ -290,6 +293,26 @@
    "label": "Vapid subject",
    "default": "mailto:tolu.akeredolu@gassit.io",
    "idx": 38
+  },
+  {
+   "fieldname": "sb_nudge",
+   "fieldtype": "Section Break",
+   "label": "Nudges",
+   "idx": 39
+  },
+  {
+   "fieldname": "nudges_enabled",
+   "fieldtype": "Check",
+   "label": "Nudge people every 3 hours until they act",
+   "default": "1",
+   "idx": 40
+  },
+  {
+   "fieldname": "nudge_template_ready",
+   "fieldtype": "Check",
+   "label": "WhatsApp template gassit_action_needed is approved",
+   "default": "0",
+   "idx": 41
   }
  ],
  "istable": 0,
@@ -323,7 +346,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 04:40:00.000000",
+ "modified": "2026-12-19 21:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

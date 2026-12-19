@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { call } from '../api'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -64,6 +65,22 @@ export function Waiting() {
   const { st } = useApp()
   return <div className="lockv"><Flame className="flame" light /><h2>Welcome, {st.me.name}</h2>
     <p className="sub" style={{ margin: '0 auto' }}>Gassit is setting up EOS with the leadership team first. You'll get access when your department starts, at roll-out. You'll get a WhatsApp message when it opens.</p></div>
+}
+
+/* Admin: which nudge medium works */
+function NudgeReport() {
+  const [r, setR] = useState<any>(null)
+  useEffect(() => { call('eos.nudge.report').then(setR).catch(() => setR(null)) }, [])
+  if (!r) return null
+  const any = r.channels.some((c: any) => c.sent)
+  return <div className="card"><h3>Nudges: which medium works</h3>
+    {!any ? <p className="m">No nudges yet. Anyone with something waiting is nudged every 3 hours (8 am to 8 pm their time, at most 4 a day). Results show here.</p> : <>
+      <div className="scroll"><table className="gw"><thead><tr><th>Medium</th><th>Sent</th><th>Opened</th><th>Led to action</th><th>Typically done in</th></tr></thead>
+        <tbody>{r.channels.filter((c: any) => c.sent).map((c: any) => <tr key={c.channel}><th>{c.channel === 'App' ? 'App notification' : c.channel}</th><td>{c.sent}</td>
+          <td>{c.opened} ({Math.round(100 * c.opened / c.sent)}%)</td><td>{c.acted}</td><td>{c.median_hours == null ? '—' : `${c.median_hours} h`}</td></tr>)}</tbody></table></div>
+      <ul className="lst">{r.people.map((p: any) => <li key={p.member}><div className="t">{p.member}</div>
+        <div className="m">{p.sent} nudge{p.sent === 1 ? '' : 's'} · responds best to {p.best === 'App' ? 'app notifications' : p.best || 'not known yet'}{p.waiting.length ? ` · still to do: ${p.waiting.join(', ')}` : ' · nothing waiting'}</div></li>)}</ul></>}
+  </div>
 }
 
 /* What this person has to do now, and where to do it */
@@ -175,6 +192,7 @@ export function Team() {
     <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Roles come later, from Who does what. Invite the leaders and the Board now and agree the Set-up Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
     {st.step <= 4 && !st.sessions?.find((x: any) => x.key === 'fd')?.held && <SessionPanel k="fd" />}
+    {adm && <NudgeReport />}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
       <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
     <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Role / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>

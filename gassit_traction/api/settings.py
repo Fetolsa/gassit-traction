@@ -27,6 +27,8 @@ def get_settings():
     out["email_from"] = html.unescape(out["email_from"] or "")
     out["email_reply_to"] = html.unescape(out["email_reply_to"] or "")
     out["whatsapp_enabled"] = int(s.whatsapp_enabled or 0)
+    out["nudges_enabled"] = int(s.nudges_enabled or 0)
+    out["nudge_template_ready"] = int(s.nudge_template_ready or 0)
     for f in SECRETS:
         out[f + "_set"] = _secret_set(s, f)
     out["resend_from_server"] = bool(frappe.conf.get("resend_api_key"))
@@ -47,6 +49,9 @@ def save_settings(values):
                 val = val.strip()
             s.set(f, val)
     s.whatsapp_enabled = 1 if v.get("whatsapp_enabled") in (1, True, "1", "true") else 0
+    for f in ("nudges_enabled", "nudge_template_ready"):
+        if f in v:
+            s.set(f, 1 if v.get(f) in (1, True, "1", "true") else 0)
     if s.public_url and not re.match(r"^https://[^\s/]+(/\S*)?$", s.public_url):
         frappe.throw("The app address must start with https://")
     s.public_url = (s.public_url or "").rstrip("/")
