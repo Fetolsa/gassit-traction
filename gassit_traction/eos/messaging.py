@@ -114,8 +114,14 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
 RESEND = "https://api.resend.com/emails"
 
 
+def _has_password(user):
+    return bool(user and frappe.db.exists("__Auth", {"doctype": "User", "name": user, "fieldname": "password"}))
+
+
 def _set_password_link(mem):
-    if not mem.user:
+    """A link to create a password, only for people who don't have one yet.
+    Never resets an existing password (e.g. someone already using the Gassit ERP)."""
+    if not mem.user or _has_password(mem.user):
         return None
     try:
         return frappe.get_doc("User", mem.user).reset_password(send_email=False)
@@ -195,11 +201,11 @@ def welcome(mem, with_link=True):
         lines += ["", "IN YOUR SEAT", *[f"- {x}" for x in habits]]
     lines += [
         "", "HOW WE ALL WORK",
-        "- If it is not in OyaSync, it did not happen. Post the same day. No back-dating.",
         "- Be open and honest. Bad news early is good news: it gives us time to fix it.", "",
         "GET STARTED (5 minutes)",
-        (f"1. Set your password: {link}" if link else f"1. Open {url} and use 'Forgot password' to set your password."),
-        f"2. Sign in at {url}",
+        (f"1. Create your password: {link}" if link else
+         f"1. You already have a password for {mem.email}: use it. If you have forgotten it, use 'Forgot password' on the sign-in page."),
+        f"2. Sign in at {url} with {mem.email}",
         "3. On your phone: Android, open the link in Chrome and tap Install app. iPhone, open it in Safari, tap Share, then Add to Home Screen.",
         "4. In the app, tap your initials and turn on notifications, so reminders reach you with the Gassit name.",
         "5. Check your details on the Team page and tell us if anything is wrong.", "",
