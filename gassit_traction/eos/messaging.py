@@ -15,18 +15,19 @@ from frappe.utils import get_datetime, now_datetime, get_url
 GRAPH = "https://graph.facebook.com/v21.0"
 
 TEMPLATES = {
-    # key: (Meta template name, text). Meta's copy has {{1}} for the first name and the fixed URL https://ourway.gassit.io
+    # key: (Meta template name, text). Submitted to Meta (Gassit Energies WABA) on 19 Dec 2026 as Utility, English,
+    # with {{1}} = first name and the fixed URL https://ourway.gassit.io. Keep in step with WhatsApp Manager.
     "invite": ("gassit_invite", "Hi {name}, you have been added to The Gassit Way, the app the Gassit team uses to run the business. Sign in at {url}. Your welcome email has the details."),
     "session": ("gassit_session_booked", "Hi {name}, a Gassit Way session has been booked. Please see the date and what to prepare in the app: {url}"),
-    "input_due": ("gassit_input_due", "Hi {name}, your private input for the next Gassit Way session is due soon. Please add it in the app: {url}"),
-    "preread": ("gassit_preread_ready", "Hi {name}, the pre-read for the next Gassit Way session is ready. Please read it before the session: {url}"),
-    "numbers_due": ("gassit_numbers_due", "Hi {name}, your Scorecard numbers for this week are due. Please enter them in The Gassit Way app: {url}"),
-    "todo_due": ("gassit_todo_due", "Hi {name}, you have to-dos due this week. Please update them in The Gassit Way app: {url}"),
-    "l10_reminder": ("gassit_l10_reminder", "Hi {name}, the weekly L10 meeting starts soon. Open The Gassit Way app to join: {url}"),
-    "l10_summary": ("gassit_l10_summary", "Hi {name}, the summary of this week's L10 meeting is ready, with your to-dos. Read it in The Gassit Way app: {url}"),
-    "eos_step": ("gassit_eos_step", "Hi {name}, the Gassit leadership team has completed a step on The Gassit Way, and the next step is now open: {url}"),
-    "verify": ("gassit_verify_request", "Hi {name}, a data clean-up item is ready for you to verify. Please check it in The Gassit Way app: {url}"),
-    "cleanup": ("gassit_cleanup_due", "Hi {name}, a data clean-up item you own is due. Please update it in The Gassit Way app: {url}"),
+    "input_due": ("gassit_input_due", "Hi {name}, this is a reminder from your Gassit Way account: your private input for the next session is due soon. You can add it here: {url}"),
+    "preread": ("gassit_preread_ready", "Hi {name}, this is an update from your Gassit Way account: the pre-read for the next session is ready. You can read it here: {url}"),
+    "numbers_due": ("gassit_numbers_due", "Hi {name}, this is a reminder from your Gassit Way account: your Scorecard numbers for this week are due. You can enter them here: {url}"),
+    "todo_due": ("gassit_todo_due", "Hi {name}, this is a reminder from your Gassit Way account: you have to-dos due this week. You can update them here: {url}"),
+    "l10_reminder": ("gassit_l10_reminder", "Hi {name}, this is a reminder from your Gassit Way account: the weekly L10 meeting starts soon. You can join here: {url}"),
+    "l10_summary": ("gassit_l10_summary", "Hi {name}, this is an update from your Gassit Way account: the summary of this week's L10 meeting is ready, with your to-dos. You can read it here: {url}"),
+    "eos_step": ("gassit_eos_step", "Hi {name}, this is an update from your Gassit Way account: the leadership team has completed a step, and the next step is now open. You can see it here: {url}"),
+    "verify": ("gassit_verify_request", "Hi {name}, this is a reminder from your Gassit Way account: a data clean-up item is ready for you to verify. You can check it here: {url}"),
+    "cleanup": ("gassit_cleanup_due", "Hi {name}, this is a reminder from your Gassit Way account: a data clean-up item you own is due. You can update it here: {url}"),
 }
 
 CHANNELS = ("WhatsApp", "Email", "WhatsApp and email")
