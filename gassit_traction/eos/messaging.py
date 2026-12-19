@@ -235,10 +235,13 @@ def send_email(s, to, subject, text, extra=None):
     if not key:
         frappe.sendmail(recipients=[to], subject=subject, message=_email_html(text, extra), now=True)
         return None
-    payload = {"from": s.email_from or "The Gassit Way <way@mail.gassit.io>", "to": [to], "subject": subject,
+    import html
+    sender = html.unescape((s.email_from or "").strip()) or "The Gassit Way <way@mail.gassit.io>"  # desk saves escape < >
+    reply_to = html.unescape((s.email_reply_to or "").strip())
+    payload = {"from": sender, "to": [to], "subject": subject,
                "html": _email_html(text, extra), "text": text + ("\n\n" + extra if extra else "")}
-    if s.email_reply_to:
-        payload["reply_to"] = s.email_reply_to
+    if reply_to:
+        payload["reply_to"] = reply_to
     r = requests.post(RESEND, json=payload, headers={"Authorization": f"Bearer {key}"}, timeout=20)
     if r.status_code >= 300:
         raise Exception(r.text[:300])
