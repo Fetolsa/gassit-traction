@@ -17,7 +17,7 @@ def set_password_link(user):
     key = frappe.generate_hash()
     frappe.db.set_value("User", user, {"reset_password_key": hashlib.sha256(key.encode()).hexdigest(),
                                       "last_reset_password_key_generated_on": now_datetime()}, update_modified=False)
-    return f"{messaging.app_url()}/set-password?key={key}"
+    return messaging.app_path(f"/set-password?key={key}")
 
 
 def _update(new_password, key=None, old_password=None):

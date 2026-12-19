@@ -38,6 +38,15 @@ def app_url():
     return custom or get_url("/traction")
 
 
+def app_path(path):
+    """A deep link inside the app, e.g. /set-password. Works whether the app address is the bare domain
+    (https://ourway.gassit.io, whose root opens the app) or ends in /traction."""
+    base = app_url()
+    if not base.endswith("/traction"):
+        base += "/traction"
+    return base + path
+
+
 def _wa_number(raw):
     digits = "".join(ch for ch in (raw or "") if ch.isdigit())
     return digits or None
