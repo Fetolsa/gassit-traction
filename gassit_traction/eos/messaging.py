@@ -126,7 +126,9 @@ RESEND = "https://api.resend.com/emails"
 
 
 def _has_password(user):
-    return bool(user and frappe.db.exists("__Auth", {"doctype": "User", "name": user, "fieldname": "password"}))
+    # __Auth is a plain table, not a DocType, so query it directly
+    return bool(user and frappe.db.sql(
+        "select 1 from `__Auth` where doctype='User' and name=%s and fieldname='password' limit 1", user))
 
 
 def _set_password_link(mem):
