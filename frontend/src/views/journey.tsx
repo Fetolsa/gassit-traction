@@ -23,7 +23,7 @@ export const lastWeek = () => iso(addDays(monday(new Date()), -7))
 export function Journey() {
   const { st, nav, act, notify, busy } = useApp()
   return <>
-    <h2>EOS journey</h2>
+    <h2>Our journey</h2>
     <p className="sub">The Gassit Way follows EOS in the order the book Traction sets out. Each step must be finished and signed off before the next one opens. No step can be skipped.</p>
     <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} className={i < st.step ? 'd' : i === st.step ? 'c' : ''} />)}</div>
     <ol className="jr">{st.steps.map((s: any, i: number) => {
@@ -82,7 +82,7 @@ export function Home() {
       <button className="pri" onClick={openTour}>Take the tour</button></div>}
     <div className="hg">
       <div className="card next" style={{ gridColumn: '1/-1' }}>
-        <span className="m">EOS journey · step {s} of 8</span><b>{st.steps[s].title}</b>
+        <span className="m">The journey · step {s} of 8</span><b>{st.steps[s].title}</b>
         <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} style={{ background: i < st.step ? '#0a7a4c' : i === st.step ? '#06213b' : 'rgba(6,33,59,.2)' }} />)}</div>
         <span className="m">{st.step < 8 ? `${left} item${left === 1 ? '' : 's'} left before sign-off` : 'Core EOS tools in place'}</span><br />
         <button onClick={() => nav(st.step < 8 ? st.steps[st.step].tool : 'journey')}>{st.step < 8 ? 'Continue' : 'See the journey'}</button>

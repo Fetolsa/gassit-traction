@@ -15,8 +15,8 @@ const VIEWS: Record<string, () => JSX.Element> = {
   home: Home, journey: Journey, team: Team, ac: AC, rocks: Rocks, l10: L10, issues: Issues, todos: Todos,
   scorecard: Scorecard, vto: Vto, people: People, calendar: Calendar, messages: Messages, process: Process, more: More, settings: Settings,
 }
-const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'weekly meeting'],
-  ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['scorecard', 'Weekly numbers'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['calendar', 'Calendar'], ['messages', 'Messages'], ['process', 'Process']]
+const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'Weekly meeting'],
+  ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['scorecard', 'Weekly numbers'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['calendar', 'Calendar'], ['messages', 'Messages'], ['process', 'How we do things']]
 const LEADER_ONLY = ['team', 'ac', 'vto', 'people', 'process']
 const NAVB: [string, string, string][] = [
   ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
@@ -116,7 +116,7 @@ export default function App() {
     <C.Provider value={ctx}>
       <div className="shell" onClickCapture={prime}>
         <header className="tb">
-          <div><div className="br" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wordmark height={22} /><span>Way</span></div><div className="stp">EOS step {step} of 8 · {st.steps[step].title}</div></div>
+          <div><div className="br" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wordmark height={22} /><span>Way</span></div><div className="stp">Step {step} of 8 · {st.steps[step].title}</div></div>
           {!waiting && <nav className="tn">{NAVT.filter(([k]) => !member || !LEADER_ONLY.includes(k)).map(([k, l]) =>
             <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }} className={`${k === v ? 'on' : ''} ${unl(k) ? '' : 'lkd'}`}>{!unl(k) && <Lock />}{l}</a>)}</nav>}
           <button className="av" aria-label="Profile" onClick={() => setSheet({ k: 'prof' })}>{st.me.name.slice(0, 2)}</button>

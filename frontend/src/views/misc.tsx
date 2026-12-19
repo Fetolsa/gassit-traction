@@ -89,7 +89,7 @@ export function Messages() {
 }
 
 /* ---------------- More ---------------- */
-const MORE: [string, string][] = [['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'weekly meeting'], ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['messages', 'Messages'], ['process', 'Process']]
+const MORE: [string, string][] = [['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'Weekly meeting'], ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['messages', 'Messages'], ['process', 'How we do things']]
 export function More() {
   const { st, nav, setSheet } = useApp()
   const list = MORE.filter(([k]) => st.me.leader || !['team', 'ac', 'vto', 'people', 'process'].includes(k))
