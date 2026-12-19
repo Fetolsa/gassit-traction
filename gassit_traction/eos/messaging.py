@@ -95,7 +95,11 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
                     want_em = want_em or bool(mem.email)
         if want_em and mem.email:
             try:
-                email_id = send_email(s, mem.email, "The Gassit Way", text, extra_email_body)
+                if template == "invite":
+                    subj, etext = welcome(mem)
+                    email_id = send_email(s, mem.email, subj, etext, None)
+                else:
+                    email_id = send_email(s, mem.email, "The Gassit Way", text, extra_email_body)
                 if email_id:
                     ids[email_id] = m
                 sent += 1
@@ -107,6 +111,101 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
 
 
 RESEND = "https://api.resend.com/emails"
+
+
+def _set_password_link(mem):
+    if not mem.user:
+        return None
+    try:
+        return frappe.get_doc("User", mem.user).reset_password(send_email=False)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+# Seat-specific habits: matched on words in the member's seat or cadre.
+SEAT_GUIDE = [
+    (("visionary", "ceo"), ["Keep the vision clear and repeated: the V/TO is yours to champion.",
+                           "Bring new ideas to the issues list, not straight to the team, so they are worked in order."]),
+    (("integrator", "general manager"), ["Facilitate the Monday L10: start on time, keep to the agenda, end on time.",
+                                        "Hold each seat to its numbers and Rocks; remove obstacles fast.",
+                                        "Sign off each EOS step with the Visionary once its gate is met."]),
+    (("sales", "marketing", "business development"), ["Log every business visit and new account the same day.",
+                                                     "Tag each customer as a B2B type (hotel, restaurant, campus…) or reseller, so the B2B share is right."]),
+    (("finance", "accounts", "cashier"), ["Post every payment on the day it is received, and reconcile against the bank.",
+                                         "Cash collected and receivables are Scorecard numbers: they are only as good as the posting."]),
+    (("logistics", "fleet", "driver", "dispatch"), ["Record every delivery in OyaSync with its order time and delivered time.",
+                                                   "Report breakdowns and late deliveries as issues the same day."]),
+    (("hub",), ["Put the hub on every sale and record every stock transfer, so tonnes by hub and stock balance."]),
+    (("secretary", "compliance", "licens"), ["Own the licensing Rocks and milestones, and flag any risk to them early."]),
+    (("plant", "operations"), ["Keep plant stock right: count, post and report it every Sunday close."]),
+]
+
+
+def seat_habits(seat):
+    seat = (seat or "").lower()
+    out = []
+    for words, habits in SEAT_GUIDE:
+        if any(w in seat for w in words):
+            out += habits
+    return out
+
+
+def welcome(mem, with_link=True):
+    """The welcome email that goes with every invite: what The Gassit Way is, why, and a short
+    operations guide tailored to the person's role (Leader, Board, Member) and seat."""
+    url = app_url()
+    link = _set_password_link(mem) if with_link else None
+    role, first, seat = mem.member_role, mem.member_name, mem.seat or ""
+
+    if role in ("Leader", "Admin"):
+        you = [f"You are on the leadership team{(' as ' + seat) if seat else ''}. We set the system up together first, then roll it out to everyone.",
+               "Weekly: own your Scorecard numbers (in by Friday 16:00 WAT) and attend the Monday L10, 90 minutes, on time.",
+               "Every 90 days: own your Rocks, report each week on track or off track, and close each one done or not done.",
+               "Always: raise issues openly, solve them with IDS, and finish your to-dos within 7 days.",
+               "Next: the Focus Day. Vote for the date in the app as soon as you sign in."]
+    elif role == "Board":
+        you = ["You are joining as a member of the Board. You will see the whole picture: the vision, Rocks, Scorecard and the team.",
+               "You will receive the weekly L10 summary and the quarterly review.",
+               "You are not on the leadership team, so there are no votes, Rocks or sign-offs for you. Raise anything you see as an issue."]
+    else:
+        you = [f"You are joining{(' as ' + seat) if seat else ''}. Your department now runs on The Gassit Way.",
+               "Weekly: enter your number by Friday 16:00 WAT, tick off your to-dos within 7 days, and join your team's weekly meeting.",
+               "Always: if something is in the way, raise it as an issue in the app. That is how it gets fixed.",
+               "Your manager will walk you through it in your first week."]
+    habits = seat_habits(seat)
+
+    lines = [
+        f"Hi {first},", "",
+        "Welcome to The Gassit Way: the app, and the habits, that run how Gassit works, now and for many years to come.", "",
+        "WHY",
+        "Gassit exists to make clean cooking gas reliable and affordable for every kitchen and business we serve. "
+        "We are growing from about 50 tonnes a month today to 500 tonnes a month by December 2027, and to 100,000 tonnes a year by 2036. "
+        "To get there, everyone needs to see the same plan, own a few clear numbers, and solve problems quickly and honestly. "
+        "The Gassit Way is how we do that. It is built on EOS, the Entrepreneurial Operating System from the book Traction.", "",
+        "WHAT IT GIVES US",
+        "- One vision, written down and shared by all (the V/TO).",
+        "- Clear seats: one name in each seat, so everyone knows who owns what (the Accountability Chart).",
+        "- 3 to 7 priorities every 90 days, each done or not done (Rocks).",
+        "- A weekly pulse of numbers, so we spot problems early (the Scorecard).",
+        "- Meetings that solve real issues, and to-dos that get done.", "",
+        "YOUR OPERATIONS GUIDE", *[f"- {x}" for x in you],
+    ]
+    if habits:
+        lines += ["", "IN YOUR SEAT", *[f"- {x}" for x in habits]]
+    lines += [
+        "", "HOW WE ALL WORK",
+        "- If it is not in OyaSync, it did not happen. Post the same day. No back-dating.",
+        "- Be open and honest. Bad news early is good news: it gives us time to fix it.", "",
+        "GET STARTED (5 minutes)",
+        (f"1. Set your password: {link}" if link else f"1. Open {url} and use 'Forgot password' to set your password."),
+        f"2. Sign in at {url}",
+        "3. On your phone: Android, open the link in Chrome and tap Install app. iPhone, open it in Safari, tap Share, then Add to Home Screen.",
+        "4. In the app, tap your initials and turn on notifications, so reminders reach you with the Gassit name.",
+        "5. Check your details on the Team page and tell us if anything is wrong.", "",
+        "Questions? Reply to this email or message Lami or Tolu on WhatsApp.", "",
+        "Welcome aboard,", "Tolu Akeredolu, for the Gassit leadership team",
+    ]
+    return "Welcome to The Gassit Way", "\n".join(lines)
 
 
 def _email_html(text, extra=None):

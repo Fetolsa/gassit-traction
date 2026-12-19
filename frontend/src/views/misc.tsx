@@ -136,6 +136,7 @@ function MemberForm({ n }: { n: string | null }) {
   const [f, setF] = useState({ member_name: m?.name || '', seat: m?.seat || '', member_role: m?.member_role || 'Member', entity: m?.entity || 'Gassit Corporate',
     reports_to: m?.reports_to || '', email: m?.email || '', whatsapp: m?.whatsapp || '+234 ' })
   const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
+  const [pv, setPv] = useState<{ subject: string; text: string } | null>(null)
   return <>
     <div className="row sp"><h3 style={{ margin: 0 }}>{n ? `Edit ${n}` : 'Add a member'}</h3><button onClick={() => setSheet(null)}>Close</button></div>
     <label>Name<input value={f.member_name} readOnly={!!n} onChange={set('member_name')} /></label>
@@ -146,6 +147,8 @@ function MemberForm({ n }: { n: string | null }) {
     <label>Email<input type="email" value={f.email} onChange={set('email')} /></label>
     <label>WhatsApp number<input type="tel" value={f.whatsapp} onChange={set('whatsapp')} /></label>
     <p className="m">{st.step >= 8 ? 'The invite goes by WhatsApp and email.' : 'Leaders and Board are invited now. Members are captured now and invited at roll-out, after step 7.'} Board sees everything and gets summaries, but is not on the leadership team.</p>
+    {n && <div style={{ margin: '0 0 12px' }}><button className="lk" onClick={async () => setPv(pv ? null : await call('api.team.preview_welcome', { member: n }))}>{pv ? 'Hide' : 'Preview'} the welcome email {n} will get</button>
+      {pv && <div className="card" style={{ marginTop: 8, background: 'var(--pn2)' }}><b>{pv.subject}</b><pre style={{ whiteSpace: 'pre-wrap', font: 'inherit', fontSize: 14, margin: '8px 0 0' }}>{pv.text}</pre></div>}</div>}
     <div className="row"><button className="pri" style={{ flex: 1 }} onClick={async () => { if (await act('api.team.save_member', { ...f, existing: n || undefined }, n ? 'Saved.' : `${f.member_name} added.`)) setSheet(null) }}>{n ? 'Save' : 'Add member'}</button>
       {n && n !== st.me.name && <button onClick={async () => { if (await act('api.team.set_active', { member: n, active: m?.status === 'Deactivated' ? 1 : 0 })) setSheet(null) }}>{m?.status === 'Deactivated' ? 'Reactivate' : 'Deactivate'}</button>}</div>
   </>

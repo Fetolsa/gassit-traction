@@ -75,6 +75,14 @@ def invite(member):
     return True
 
 
+@frappe.whitelist()
+def preview_welcome(member):
+    """The welcome email this member would get, without creating a password link."""
+    require_admin()
+    subject, text = messaging.welcome(frappe.get_doc("Traction Member", member), with_link=False)
+    return {"subject": subject, "text": text}
+
+
 @frappe.whitelist(methods=["POST"])
 def set_active(member, active):
     require_admin()
