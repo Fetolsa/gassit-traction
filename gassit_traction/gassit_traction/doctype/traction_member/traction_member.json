@@ -14,6 +14,9 @@
   "email",
   "whatsapp",
   "status",
+  "tour_seen",
+  "committed",
+  "committed_on",
   "whatsapp_window_until",
   "notification_prefs"
  ],
@@ -91,17 +94,37 @@
    "idx": 9
   },
   {
+   "fieldname": "tour_seen",
+   "fieldtype": "Check",
+   "label": "Welcome tour seen",
+   "default": "0",
+   "idx": 10
+  },
+  {
+   "fieldname": "committed",
+   "fieldtype": "Check",
+   "label": "Committed (I'm in)",
+   "default": "0",
+   "idx": 11
+  },
+  {
+   "fieldname": "committed_on",
+   "fieldtype": "Datetime",
+   "label": "Committed on",
+   "idx": 12
+  },
+  {
    "fieldname": "whatsapp_window_until",
    "fieldtype": "Datetime",
    "label": "Whatsapp window until",
    "description": "24-hour customer-service window from their last message",
-   "idx": 10
+   "idx": 13
   },
   {
    "fieldname": "notification_prefs",
    "fieldtype": "JSON",
    "label": "Notification prefs",
-   "idx": 11
+   "idx": 14
   }
  ],
  "istable": 0,
@@ -142,7 +165,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 04:10:00.000000",
+ "modified": "2026-12-19 18:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

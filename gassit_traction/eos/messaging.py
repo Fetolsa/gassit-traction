@@ -172,7 +172,11 @@ def welcome(mem, with_link=True):
                "Once we agree them: own your Scorecard numbers each week and attend the weekly L10 meeting: same day, same time, 90 minutes, on time.",
                "Every 90 days, once Rocks are set: own yours, report each week on track or off track, and close each one done or not done.",
                "Always: raise issues openly, solve them with IDS, and finish your to-dos within 7 days.",
-               "Next: the Focus Day. Vote for the date in the app as soon as you sign in."]
+               "What it asks of your time: one full day for each of three sessions in the next 3 months (Focus Day, then two Vision Building days about a month apart), "
+               "a 90-minute meeting every week, and one day every quarter.",
+               "Your role today stays as it is. On the Focus Day we agree the structure first, then who sits in each seat, together.",
+               "When you sign in: take the 3-minute tour and say 'I'm in', vote for the Focus Day date, vote for who facilitates it, "
+               "read the pre-reading, and give your private preparation before the day."]
     elif role == "Board":
         you = ["You are joining as a member of the Board. As the leadership team builds the vision, Rocks and Scorecard, you will see it all.",
                "You will receive the weekly L10 summary and the quarterly review.",
@@ -204,13 +208,14 @@ def welcome(mem, with_link=True):
     lines += [
         "", "HOW WE ALL WORK",
         "- Be open and honest. Bad news early is good news: it gives us time to fix it.", "",
-        "GET STARTED (5 minutes)",
+        "GET STARTED (10 minutes)",
         (f"1. Create your password: {link}" if link else
          f"1. You already have a password for {mem.email}: use it. If you have forgotten it, tap 'Forgot your password?' on the sign-in screen."),
         f"2. Sign in at {url} with {mem.email}",
-        "3. On your phone: Android, open the link in Chrome and tap Install app. iPhone, open it in Safari, tap Share, then Add to Home Screen.",
-        "4. In the app, tap your initials and turn on notifications, so reminders reach you with the Gassit name.",
-        "5. Check your details on the Team page and tell us if anything is wrong.", "",
+        "3. Take the short welcome tour when you first sign in.",
+        "4. On your phone: Android, open the link in Chrome and tap Install app. iPhone, open it in Safari, tap Share, then Add to Home Screen.",
+        "5. In the app, tap your initials and turn on notifications, so reminders reach you with the Gassit name.",
+        "6. Check your details on the Team page and tell us if anything is wrong.", "",
         "Questions? Reply to this email or message Lami or Tolu on WhatsApp.", "",
         "Welcome aboard,", "Tolu Akeredolu, for the Gassit leadership team",
     ]
@@ -229,12 +234,22 @@ def _email_html(text, extra=None):
             f'<p style="font-size:13px;color:#5b6b7c;margin-top:24px">The Gassit Way</p></div>')
 
 
-def send_email(s, to, subject, text, extra=None):
+def sender_address():
+    """The bare email address the app sends from, e.g. way@mail.gassit.io."""
+    import html
+    import re as _re
+    raw = html.unescape((frappe.db.get_single_value("Traction Settings", "email_from") or "").strip())
+    m = _re.search(r"[^\s<>]+@[^\s<>]+", raw)
+    return m.group(0) if m else "way@mail.gassit.io"
+
+
+def send_email(s, to, subject, text, extra=None, attachments=None):
     """Send through Resend (API key in Traction Settings, or resend_api_key in the bench config).
     Falls back to Frappe's own email queue when no key is set. Returns the Resend email id."""
     key = s.get_password("resend_api_key", raise_exception=False) or frappe.conf.get("resend_api_key")
     if not key:
-        frappe.sendmail(recipients=[to], subject=subject, message=_email_html(text, extra), now=True)
+        frappe.sendmail(recipients=[to], subject=subject, message=_email_html(text, extra), now=True,
+                        attachments=[{"fname": a["filename"], "fcontent": a["content"]} for a in (attachments or [])])
         return None
     import html
     sender = html.unescape((s.email_from or "").strip()) or "The Gassit Way <way@mail.gassit.io>"  # desk saves escape < >
@@ -243,6 +258,11 @@ def send_email(s, to, subject, text, extra=None):
                "html": _email_html(text, extra), "text": text + ("\n\n" + extra if extra else "")}
     if reply_to:
         payload["reply_to"] = reply_to
+    if attachments:
+        import base64
+        payload["attachments"] = [{"filename": a["filename"], "content_type": a.get("content_type"),
+                                   "content": base64.b64encode(a["content"].encode() if isinstance(a["content"], str) else a["content"]).decode()}
+                                  for a in attachments]
     r = requests.post(RESEND, json=payload, headers={"Authorization": f"Bearer {key}"}, timeout=20)
     if r.status_code >= 300:
         raise Exception(r.text[:300])

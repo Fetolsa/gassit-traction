@@ -40,6 +40,14 @@ def daily():
     for s in frappe.get_all("EOS Session", filters={"input_due": ["in", [add_days(d, 3), add_days(d, 1)]], "status": ["in", ["Booked", "Input"]]}, pluck="name"):
         missing = [m for m in leaders() if not frappe.db.get_value("EOS Session Input", {"session": s, "member": m}, "submitted")]
         _send_each(missing, "input_due")
+    # EOS session tomorrow: push and email to every leader (once)
+    for s in frappe.get_all("EOS Session", filters={"session_date": add_days(d, 1), "reminder_sent": 0, "held": 0},
+                            fields=["name", "session_type"]):
+        from gassit_traction.eos import messaging
+        messaging.send(leaders(), "Email", "custom", sent_by=None,
+                       body=f"Hi {{name}}, a reminder: the {s.session_type} is tomorrow, 09:00 to 17:00 Lagos time. "
+                            "Have your preparation in, read the pre-read, and come ready to decide. Open the app: {url}")
+        frappe.db.set_value("EOS Session", s.name, "reminder_sent", 1)
     # To-dos due tomorrow
     owners = frappe.get_all("EOS Todo", filters={"status": "Open", "due_date": add_days(d, 1)}, pluck="owner_member")
     _send_each(sorted(set(owners)), "todo_due")

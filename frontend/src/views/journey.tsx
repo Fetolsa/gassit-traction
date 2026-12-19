@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react'
+import { SessionPanel } from './vision'
+import { openTour } from './tour'
 import { can, useApp } from '../ctx'
 import { addDays, fd, fmt, goalText, iso, monday, pd, status } from '../util'
 import { Flame, GateList, Lock, StepBox } from './common'
@@ -75,6 +77,9 @@ export function Home() {
   const left = st.gates.filter((g: any) => !g.ok).length
   return <>
     <h2>Hello, {me}</h2><p className="sub">{st.me.seat}</p>
+    {!st.me.committed && !st.me.board && !st.me.is_administrator && <div className="card" style={{ borderColor: 'var(--am)' }}><h3>You haven't said “I'm in” yet</h3>
+      <p className="m">Every leader's commitment is needed before the first step can be signed off. It takes 3 minutes.</p>
+      <button className="pri" onClick={openTour}>Take the tour</button></div>}
     <div className="hg">
       <div className="card next" style={{ gridColumn: '1/-1' }}>
         <span className="m">EOS journey · step {s} of 8</span><b>{st.steps[s].title}</b>
@@ -129,16 +134,16 @@ export function Team() {
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
     <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Seats come later, from the Accountability Chart. Invite the leaders and the Board now and agree the Focus Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
-    {st.step === 0 && <><PollCard k="fd" /><SessionDocs k="fd" /></>}
+    {st.step === 0 && <SessionPanel k="fd" />}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
       <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
     <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Seat / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
       <tbody>{L.map((x: any) => <tr key={x.name} className={['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : ''}>
         <th>{x.name}</th><td>{x.seat}</td><td>{x.member_role}</td><td>{x.entity}</td><td>{x.reports_to}</td>
         {st.me.leader && <><td>{x.email}</td><td>{wa(x)}</td></>}
-        <td><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span>{missing(x) && <span className="tag wt" style={{ marginLeft: 6 }}>Missing {missing(x)}</span>}</td>{adm && <td>{actions(x)}</td>}</tr>)}</tbody></table></div>
+        <td><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span>{x.committed ? <span className="tag ok" style={{ marginLeft: 6 }}>I'm in</span> : null}{missing(x) && <span className="tag wt" style={{ marginLeft: 6 }}>Missing {missing(x)}</span>}</td>{adm && <td>{actions(x)}</td>}</tr>)}</tbody></table></div>
     <div className="narrow mcs">{L.map((x: any) => <div key={x.name} className={'card ' + (['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : '')} style={{ margin: 0 }}>
-      <div className="hd"><div><div className="t">{x.name}</div><div className="m">{x.seat} · {x.member_role}</div></div><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></div>{missing(x) && <span className="tag wt">Missing {missing(x)}</span>}
+      <div className="hd"><div><div className="t">{x.name}</div><div className="m">{x.seat} · {x.member_role}</div></div><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></div>{x.committed ? <span className="tag ok">I'm in</span> : null}{missing(x) && <span className="tag wt">Missing {missing(x)}</span>}
       <p className="m" style={{ margin: '8px 0' }}>{x.entity}{x.reports_to ? ` · reports to ${x.reports_to}` : ''}{st.me.leader && <><br />{x.email}<br />{wa(x)}</>}</p>{actions(x)}</div>)}</div>
   </>
 }

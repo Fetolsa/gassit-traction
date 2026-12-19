@@ -12,8 +12,10 @@ const Q: Record<string, [string, string, boolean][]> = {
     ['y1', '1-year plan: date, revenue, profit, measurables', true], ['goals', 'Goals for the year (3 to 7, one per line)', true], ['lti', 'Long-term issues (one per line)', true]],
 }
 const STAGES = ['Agree the date', 'Everyone\u2019s input', 'Bring it together', 'Session', 'Everyone in']
+const FD_STAGES = ['Agree the date', 'Everyone\u2019s preparation', 'Bring it together', 'Focus Day']
+const FD_DRAFT: [string, string][] = [['ceiling', 'What is holding Gassit back'], ['issues', 'Issues (added to the Leadership Issues List)'], ['roles', 'On the staff roles document'], ['numbers', 'Weekly numbers to consider for the Scorecard'], ['q1', 'Q1 priorities to consider as Rocks']]
 
-function SessionPanel({ k }: { k: 'v5' | 'v6' }) {
+export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
   const { st, act, notify, busy } = useApp()
   const s = st.sessions.find((x: any) => x.key === k)
   const [a, setA] = useState<Record<string, string>>(s?.my_input || {})
@@ -21,18 +23,23 @@ function SessionPanel({ k }: { k: 'v5' | 'v6' }) {
   useEffect(() => { setA(s?.my_input || {}) }, [s?.key, s?.my_submitted])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null
   const L: string[] = st.leaders, all = s.submitted.length === L.length, ap = can.approver(st), me = st.me.name
+  const isFd = k === 'fd', stages = isFd ? FD_STAGES : STAGES, leader = can.leader(st)
+  const QS: [string, string, boolean][] = (s.questions || []).map((q: any) => [q.key, q.label, true]) as [string, string, boolean][]
+  const QQ = QS.length ? QS : Q[k]
   const stg = !s.date ? 1 : !all ? 2 : !s.synthesis ? 3 : !s.held ? 4 : 5
   const saveDraft = () => act('api.sessions.save_input', { session: k, answers: a, submit: 0 })
   return <>
     <div className="card" style={{ borderColor: 'var(--sky)' }}><h3>{SN[k]}</h3>
-      <div className="pd">{STAGES.map((_, i) => <i key={i} className={i + 1 < stg ? 'd' : i + 1 === stg ? 'c' : ''} />)}</div>
-      <p className="m" style={{ margin: 0 }}>Stage {stg} of 5: {STAGES[stg - 1]}</p></div>
+      <div className="pd">{stages.map((_, i) => <i key={i} className={i + 1 < stg ? 'd' : i + 1 === stg ? 'c' : ''} />)}</div>
+      <p className="m" style={{ margin: 0 }}>Stage {Math.min(stg, stages.length)} of {stages.length}: {stages[Math.min(stg, stages.length) - 1]}{s.date ? ` · ${fd(s.date)}, 09:00 to 17:00 Lagos time` : ''}</p>
+      {s.date && ap && <button className="lk" style={{ marginTop: 6 }} onClick={() => act('api.sessions.resend_calendar_invites', { session: k }, 'Calendar invites sent again.')}>Send the calendar invites again</button>}</div>
     <PollCard k={k} />
     <SessionDocs k={k} />
-    {s.date && <div className="card fm">
-      <div className="hd"><h3 style={{ margin: 0 }}>Your input, {me}</h3><span className={'tag ' + (s.my_submitted ? 'ok' : '')}>{s.my_submitted ? 'Submitted' : `Due ${fd(s.input_due)}`}</span></div>
+    {isFd && <FacilitatorCard />}
+    {s.date && leader && <div className="card fm">
+      <div className="hd"><h3 style={{ margin: 0 }}>{isFd ? 'Your preparation' : 'Your input'}, {me}</h3><span className={'tag ' + (s.my_submitted ? 'ok' : '')}>{s.my_submitted ? 'Submitted' : `Due ${fd(s.input_due)}`}</span></div>
       <p className="m">Private until all {L.length} have submitted, so nobody anchors on anyone else. Drafts save when you leave a box.</p>
-      {Q[k].map(([key, label, ta]) => <label key={key}>{label}{ta
+      {QQ.map(([key, label, ta]) => <label key={key}>{label}{ta
         ? <textarea style={{ minHeight: 70 }} readOnly={s.my_submitted} value={a[key] || ''} onChange={e => setA({ ...a, [key]: e.target.value })} onBlur={() => !s.my_submitted && saveDraft()} />
         : <input readOnly={s.my_submitted} value={a[key] || ''} onChange={e => setA({ ...a, [key]: e.target.value })} onBlur={() => !s.my_submitted && saveDraft()} />}</label>)}
       {!s.my_submitted && <button className="pri" disabled={busy} onClick={() => act('api.sessions.save_input', { session: k, answers: a, submit: 1 }, 'Input submitted. It stays private until everyone is in.')}>Submit my input</button>}
@@ -47,18 +54,22 @@ function SessionPanel({ k }: { k: 'v5' | 'v6' }) {
       }}>{working ? <><span className="spin" /> Claude is reading all {L.length} answers…</> : 'Bring it together'}</button> : <p className="m">The Visionary or Integrator runs this.</p>}
     </div>}
     {s.all_inputs && <details className="card"><summary className="t">Everyone's answers</summary>
-      {L.map(x => <div key={x} style={{ marginTop: 12 }}><b>{x}</b>{Q[k].map(([key, label]) => <p key={key} className="m" style={{ margin: '4px 0' }}>{label.split(' (')[0]}: {s.all_inputs[x]?.[key] || '—'}</p>)}</div>)}</details>}
+      {L.map(x => <div key={x} style={{ marginTop: 12 }}><b>{x}</b>{QQ.map(([key, label]) => <p key={key} className="m" style={{ margin: '4px 0' }}>{label.split(' (')[0]}: {s.all_inputs[x]?.[key] || '—'}</p>)}</div>)}</details>}
     {s.synthesis && <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>Pre-read: answers brought together</h3><span className="tag">By Claude</span></div>
       <h3 style={{ margin: '14px 0 6px', fontSize: 16, color: 'var(--gr)' }}>Where you agree</h3>
       <ul className="lst">{(s.synthesis.agree || []).map((x: any, i: number) => <li key={i}><span className="tag">{x.area}</span> {x.text}</li>)}</ul>
       <h3 style={{ margin: '14px 0 6px', fontSize: 16, color: 'var(--am)' }}>Where you differ: on the session agenda</h3>
       <ul className="lst">{(s.synthesis.differ || []).map((x: any, i: number) => <li key={i}><div className="t">{x.area}: {x.question}</div>
         {(x.views || []).map((v: any, j: number) => <div key={j} className="m">{v.who}: {v.view}</div>)}</li>)}</ul>
-      <p className="m" style={{ margin: '12px 0 0' }}>The first draft is in the V/TO below. Claude drafts and groups; the team decides.</p></div>}
-    {s.synthesis && !s.held && <div className="card"><h3>The session: {fd(s.date)}</h3>
+      {isFd ? FD_DRAFT.map(([key, label]) => (s.synthesis.draft?.[key] || []).length ? <div key={key}>
+        <h3 style={{ margin: '14px 0 6px', fontSize: 16 }}>{label}</h3>
+        <ul className="lst">{(s.synthesis.draft[key] as string[]).map((t, i) => <li key={i}>{t}</li>)}</ul></div> : null)
+        : <p className="m" style={{ margin: '12px 0 0' }}>The first draft is in the V/TO below. Claude drafts and groups; the team decides.</p>}
+      {isFd && <p className="m" style={{ margin: '12px 0 0' }}>Claude groups; the team decides on the day.</p>}</div>}
+    {!isFd && s.synthesis && !s.held && <div className="card"><h3>The session: {fd(s.date)}</h3>
       <p className="m">Skip what you agree on. Work each difference with IDS and type the decisions straight into the V/TO below.</p>
       {ap && <button className="pri" onClick={() => act('api.sessions.mark_held', { session: k }, 'Session held. Each leader now confirms.')}>Mark the session held</button>}</div>}
-    {s.held && (() => {
+    {!isFd && s.held && (() => {
       const c = L.filter(x => s.confirmations[x] === 'In').length
       return <div className="card"><h3>Everyone in? {c} of {L.length}</h3>
         <p className="m">Each leader confirms the V/TO as it now stands. Any change to it asks everyone again.</p>
@@ -69,6 +80,31 @@ function SessionPanel({ k }: { k: 'v5' | 'v6' }) {
       </div>
     })()}
   </>
+}
+
+/* ---------------- Facilitator vote (Focus Day) ---------------- */
+export function FacilitatorCard() {
+  const { st, act, busy } = useApp()
+  const s = st.sessions.find((x: any) => x.key === 'fd'), f = s?.facilitator
+  if (!f || !(st.me.leader || st.me.board)) return null
+  const me = st.me.name, P: string[] = f.people
+  if (f.facilitator) return <div className="card"><h3>Focus Day facilitator: {f.facilitator}</h3>
+    <p className="m">Chosen by the leadership team{f.tally ? ` (${f.tally[f.facilitator] || 0} of ${P.length} votes${f.tied?.length ? ', then agreed after a tie' : ''})` : ''}. The facilitator keeps the day on time and on the agenda; the Visionary takes part like everyone else.</p></div>
+  return <div className="card"><h3>Who facilitates the Focus Day?</h3>
+    <p className="m">{P.join(', ')} choose{P.length === 1 ? 's' : ''}, one tick each. Votes stay hidden until everyone has voted. The most ticks wins; a tie goes to the tied names, who agree on one.</p>
+    {f.can_vote && !f.done && <div className="row" style={{ flexWrap: 'wrap' }}>{P.map(c => <button key={c} className={f.my_vote === c ? 'pri' : ''} disabled={busy}
+      onClick={() => act('api.sessions.facilitator_vote', { session: 'fd', candidate: c }, `You voted for ${c}.`)}>{f.my_vote === c ? '✓ ' : ''}{c}{c === me ? ' (me)' : ''}</button>)}</div>}
+    {!f.can_vote && <p className="m">{st.me.board ? 'The leadership team chooses.' : 'You are the Visionary, so the rest of the team chooses.'}</p>}
+    <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>{P.map(x => <span key={x} className={'tag ' + (f.voted.includes(x) ? 'ok' : '')}>{x} {f.voted.includes(x) ? 'voted' : 'not yet'}</span>)}</div>
+    {f.done && f.tied.length > 0 && <div style={{ marginTop: 12 }}>
+      <p><b>A tie:</b> {f.tied.map((t: string) => `${t} (${f.tally[t]})`).join(', ')}. Talk it through, then one of you records the name you agreed and the others confirm.</p>
+      {f.can_vote && !f.agree?.proposed && <div className="row" style={{ flexWrap: 'wrap' }}>{f.tied.map((t: string) => <button key={t} disabled={busy}
+        onClick={() => act('api.sessions.facilitator_agree', { session: 'fd', candidate: t }, `Recorded ${t}. The others now confirm.`)}>We agreed on {t}</button>)}</div>}
+      {f.agree?.proposed && <><p className="m">{f.agree.by} recorded <b>{f.agree.proposed}</b>. Confirmed by {f.agree.confirmed.join(', ')}.</p>
+        {f.can_vote && !f.agree.confirmed.includes(me) && <div className="row"><button className="pri" disabled={busy} onClick={() => act('api.sessions.facilitator_agree', { session: 'fd', confirm: 1 }, 'Confirmed.')}>Confirm {f.agree.proposed}</button>
+          {f.tied.filter((t: string) => t !== f.agree.proposed).map((t: string) => <button key={t} disabled={busy} onClick={() => act('api.sessions.facilitator_agree', { session: 'fd', candidate: t }, `Changed to ${t}. The others confirm again.`)}>We agreed on {t} instead</button>)}</div>}</>}
+    </div>}
+  </div>
 }
 
 function VField({ f, label, area, editable }: { f: string; label: string; area?: boolean; editable: boolean }) {

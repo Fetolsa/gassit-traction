@@ -25,12 +25,16 @@ def run():
     sent = []
     orig_send = messaging.send
     messaging.send = lambda members, channel, template="custom", body=None, **kw: sent.append((tuple(members), channel, template)) or "stub"
+    orig_email = messaging.send_email
+    messaging.send_email = lambda st_, to, subject, text, extra=None, attachments=None: sent.append(((to,), "Email", subject)) or "stub"
     import gassit_traction.api.sessions as sessions
     orig_syn = sessions.synthesise
     sessions.synthesise = lambda key: {
         "agree": [{"area": "Proven process", "text": "All five agree."}],
         "differ": [{"area": "Target market", "question": "60/40 which way?", "views": [{"who": "Tolu", "view": "60% B2B"}]}],
-        "draft": ({"cv": ["Safety first", "Integrity", "Customer first"], "purpose": "Clean gas", "niche": "Last-mile LPG", "t10": "100,000 t a year",
+        "draft": ({"ceiling": ["Cash tied up in receivables"], "issues": ["Receivables are overstated", "No NMDPRA licence yet"],
+                   "roles": ["No owner per department"], "numbers": ["Tonnes sold"], "q1": ["Licence stage 1"]} if key == "fd" else
+                  {"cv": ["Safety first", "Integrity", "Customer first"], "purpose": "Clean gas", "niche": "Last-mile LPG", "t10": "100,000 t a year",
                    "tm": "", "u3": ["Plant", "Hubs", "Platform"], "pp": "Source, Fill, Dispatch, Deliver, Reorder", "guar": ""} if key == "v5" else
                   {"y3": {"date": "2030", "rev": "", "profit": "", "meas": "25,000 t a year", "look": ["3 plants", "10 hubs", "60% B2B"]},
                    "y1": {"date": "31 Dec 2027", "rev": "", "profit": "", "meas": "500 t a month", "goals": ["Licence", "Quokit hubs", "Lekki hubs"]}, "lti": ["HR"]}),
@@ -54,11 +58,31 @@ def run():
             team.invite(m)
         for m in L:
             _as(m); state.get_state()
+            team.tour_done(commit=1)  # the welcome tour ends with "I'm in"
         for m in L:
             _as(m)
             for o in ["2026-12-22", "2026-12-23", "2026-12-29", "2026-12-30"]:
                 sessions.vote("fd", o, "Works" if o == "2026-12-29" else "Could")
         _as("Tolu"); sessions.confirm_date("fd", "2026-12-29")
+        log.append(f"calendar invites emailed: {sum(1 for x in sent if x[1] == 'Email' and 'Focus Day' in str(x[2]))}")
+        # Facilitator: everyone but Tolu votes; force a tie, then the tied pair is agreed and confirmed
+        P = sessions.facilitator_people()
+        picks = {P[0]: P[1], P[1]: P[2], P[2]: P[1], P[3]: P[2]} if len(P) >= 4 else {m: P[0] for m in P}
+        log.append(f"step 0 gates before facilitator: {[ok for _, ok in gates(0)]}")
+        for m, c in picks.items():
+            _as(m); st_ = sessions.facilitator_vote("fd", c)
+        log.append(f"facilitator vote: tally {st_['tally']}, tied {st_['tied']}")
+        if st_["tied"]:
+            _as(P[0]); sessions.facilitator_agree("fd", candidate=st_["tied"][0])
+            for m in P[1:]:
+                _as(m); st_ = sessions.facilitator_agree("fd", confirm=1)
+        log.append(f"facilitator: {frappe.db.get_value('EOS Session', 'fd', 'facilitator')}")
+        # Focus Day preparation: private input, then brought together; issues seed the Leadership list
+        from gassit_traction.eos.claude import QUESTIONS
+        for m in L:
+            _as(m); sessions.save_input("fd", frappe.as_json({k: f"{m} prep {k}" for k, _ in QUESTIONS["fd"]}), 1)
+        _as("Tolu"); sessions.bring_together("fd")
+        log.append(f"Focus Day issues seeded: {frappe.db.count('EOS Issue', {'source': 'Focus Day'})}")
         log.append(f"step 0 gates: {[ok for _, ok in gates(0)]}"); log.append(f"-> {_sign()}")
 
         # Step 1: structure, agree, names, GWC, questions
@@ -158,6 +182,7 @@ def run():
     finally:
         messaging.send = orig_send
         sessions.synthesise = orig_syn
+        messaging.send_email = orig_email
         frappe.set_user("Administrator")
         frappe.db.rollback()
     print("\n".join(log))

@@ -9,6 +9,7 @@ import { Scorecard } from './views/scorecard'
 import { People, Process, Vto } from './views/vision'
 import { Calendar, Messages, More, SheetView } from './views/misc'
 import { Forgot, SetPassword, Settings } from './views/account'
+import { Tour } from './views/tour'
 
 const VIEWS: Record<string, () => JSX.Element> = {
   home: Home, journey: Journey, team: Team, ac: AC, rocks: Rocks, l10: L10, issues: Issues, todos: Todos,
@@ -128,6 +129,7 @@ export default function App() {
           <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }} className={`${k === bv ? 'on' : ''} ${k !== 'more' && !unl(k) ? 'lkd' : ''}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{l}</a>)}</nav>}
       </div>
+      <Tour />
       {sheet && <><div className="scrim" onClick={() => setSheet(null)} /><div className="sheet" role="dialog" aria-modal="true"><SheetView /></div></>}
       {t && <div className={'toast' + (t.err ? ' err' : '')} role="status"><Flame /><div><b>{t.sub}</b><br />{t.text}</div></div>}
     </C.Provider>

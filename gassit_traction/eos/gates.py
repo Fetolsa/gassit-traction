@@ -51,10 +51,12 @@ def gates(step: int):
         out = [(f"Everyone's details captured: WhatsApp for all, email for leaders and board ({len(people) - len(missing)} of {len(people)})"
                 + (f"; missing: {', '.join(missing[:6])}" if missing else ""), not missing)]
         for m in L:
-            st = frappe.db.get_value("Traction Member", m, "status")
-            out.append((f"{m} has signed in", st not in ("Invited", "Held until roll-out")))
+            st, committed = frappe.db.get_value("Traction Member", m, ["status", "committed"])
+            out.append((f"{m} has signed in and said 'I'm in'", st not in ("Invited", "Held until roll-out") and bool(committed)))
         fd = _session("fd")
-        out.append(("Focus Day date agreed and invites sent", bool(fd and fd.session_date and fd.status != "Polling")))
+        out.append(("Focus Day date agreed and calendar invites sent", bool(fd and fd.session_date and fd.status != "Polling")))
+        out.append(("Focus Day facilitator chosen by the leadership team" + (f": {fd.facilitator}" if fd and fd.facilitator else ""),
+                    bool(fd and fd.facilitator)))
         return out
 
     if step == 1:

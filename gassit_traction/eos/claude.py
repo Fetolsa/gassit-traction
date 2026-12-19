@@ -11,6 +11,14 @@ from gassit_traction.eos.common import leaders
 API = "https://api.anthropic.com/v1/messages"
 
 QUESTIONS = {
+    "fd": [
+        ("ceiling", "What is holding Gassit back right now? What stops us growing faster?"),
+        ("issues", "Your top issues for the leadership team to solve (one per line)"),
+        ("roles", "Lami's staff roles document: what is wrong, missing or unclear?"),
+        ("value", "Where do you add the most value to Gassit today?"),
+        ("numbers", "3 to 5 numbers you would look at every week to know Gassit is on track (one per line)"),
+        ("q1", "What must get done in the first 90 days of 2027? (one per line)"),
+    ],
     "v5": [
         ("clone", "Name 3 people at Gassit you would clone, and what makes them great"),
         ("cv", "Core values you propose (3 to 7, one per line)"),
@@ -32,6 +40,7 @@ QUESTIONS = {
 }
 
 SHAPES = {
+    "fd": '{"ceiling":["themes in their words"],"issues":["one clear issue per line, duplicates merged"],"roles":["points on the roles document"],"numbers":["candidate weekly measurables, one per line"],"q1":["candidate priorities for Q1"]}',
     "v5": '{"cv":["3 to 7 short core values"],"purpose":"","niche":"","t10":"","tm":"","u3":["","",""],"pp":"","guar":""}',
     "v6": '{"y3":{"date":"","rev":"","profit":"","meas":"","look":["3 to 7 lines"]},"y1":{"date":"","rev":"","profit":"","meas":"","goals":["3 to 7 goals"]},"lti":["long-term issues"]}',
 }
@@ -44,8 +53,9 @@ def build_prompt(session_key):
         a = frappe.parse_json(inp) if inp else {}
         seat = frappe.db.get_value("Traction Member", m, "seat")
         answers.append({"leader": m, "seat": seat, "answers": {label: a.get(k, "") for k, label in QUESTIONS[session_key]}})
-    what = ("Vision Building Day 1 questions (core values, core focus, 10-year target, marketing strategy)"
-            if session_key == "v5" else "Vision Building Day 2 questions (3-year picture, 1-year plan, long-term issues)")
+    what = {"fd": "Focus Day preparation questions (what holds Gassit back, top issues, the staff roles draft, where each adds value, weekly numbers, Q1 priorities)",
+            "v5": "Vision Building Day 1 questions (core values, core focus, 10-year target, marketing strategy)",
+            "v6": "Vision Building Day 2 questions (3-year picture, 1-year plan, long-term issues)"}[session_key]
     return (
         "You are helping the leadership team of Gassit, a Lagos LPG distributor, run EOS from the book Traction by Gino Wickman. "
         f"Each leader answered the {what} privately. Bring their answers together as a pre-read for their session. "

@@ -16,6 +16,11 @@
   "synthesis",
   "synthesis_source",
   "held",
+  "facilitator",
+  "facilitator_votes",
+  "facilitator_agree",
+  "invites_sent",
+  "reminder_sent",
   "confirmations"
  ],
  "fields": [
@@ -99,11 +104,43 @@
    "idx": 11
   },
   {
+   "fieldname": "facilitator",
+   "fieldtype": "Data",
+   "label": "Facilitator",
+   "idx": 12
+  },
+  {
+   "fieldname": "facilitator_votes",
+   "fieldtype": "Long Text",
+   "label": "Facilitator votes (JSON)",
+   "idx": 13
+  },
+  {
+   "fieldname": "facilitator_agree",
+   "fieldtype": "Long Text",
+   "label": "Facilitator tie agreement (JSON)",
+   "idx": 14
+  },
+  {
+   "fieldname": "invites_sent",
+   "fieldtype": "Check",
+   "label": "Calendar invites sent",
+   "default": "0",
+   "idx": 15
+  },
+  {
+   "fieldname": "reminder_sent",
+   "fieldtype": "Check",
+   "label": "Day-before reminder sent",
+   "default": "0",
+   "idx": 16
+  },
+  {
    "fieldname": "confirmations",
    "fieldtype": "Table",
    "label": "Confirmations",
    "options": "EOS Session Confirmation",
-   "idx": 12
+   "idx": 17
   }
  ],
  "istable": 0,
@@ -144,7 +181,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 00:00:00.000000",
+ "modified": "2026-12-19 18:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

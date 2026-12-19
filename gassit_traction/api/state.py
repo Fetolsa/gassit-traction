@@ -26,6 +26,7 @@ def get_state():
     out = {
         "me": {"name": me, "seat": mdoc.seat, "role": mdoc.member_role, "leader": leader, "admin": is_admin(me), "is_administrator": frappe.session.user == "Administrator",
                "approver": is_approver(me), "board": is_board(me), "status": mdoc.status,
+               "tour_seen": int(mdoc.tour_seen or 0), "committed": int(mdoc.committed or 0), "email": mdoc.email,
                "prefs": frappe.parse_json(mdoc.notification_prefs or "{}") or {}},
         "step": step,
         "steps": STEPS,
@@ -45,7 +46,7 @@ def get_state():
 
     out["team"] = frappe.get_all(
         "Traction Member",
-        fields=["name", "seat", "member_role", "entity", "reports_to", "status"] + (["email", "whatsapp"] if leader or is_board(me) else []),
+        fields=["name", "seat", "member_role", "entity", "reports_to", "status", "committed"] + (["email", "whatsapp"] if leader or is_board(me) else []),
         order_by="creation asc")
 
     if step >= 1:
@@ -129,6 +130,8 @@ def session_docs(key):
 
 
 def _session(key, me):
+    from gassit_traction.api.sessions import facilitator_state
+    from gassit_traction.eos.claude import QUESTIONS
     s = frappe.get_doc("EOS Session", key)
     L = leaders()
     inputs = {i.member: i for i in frappe.get_all("EOS Session Input", filters={"session": key}, fields=["member", "answers", "submitted"])}
@@ -148,6 +151,9 @@ def _session(key, me):
         "synthesis": frappe.parse_json(s.synthesis) if s.synthesis else None,
         "synthesis_source": s.synthesis_source,
         "confirmations": {c.member: c.answer for c in s.confirmations},
+        "facilitator": facilitator_state(s, me) if key == "fd" else None,
+        "questions": [{"key": k, "label": lbl} for k, lbl in QUESTIONS.get(key, [])],
+        "invites_sent": s.invites_sent,
     }
 
 

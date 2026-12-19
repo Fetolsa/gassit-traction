@@ -125,6 +125,18 @@ def save_prefs(prefs):
 
 
 @frappe.whitelist(methods=["POST"])
+def tour_done(commit=0):
+    """The welcome tour was read. Leaders end it with 'I'm in': their commitment to running Gassit on EOS."""
+    from frappe.utils import now_datetime
+    me = current_member()
+    m = frappe.get_doc("Traction Member", me)
+    m.db_set("tour_seen", 1)
+    if int(commit) and not m.committed:
+        m.db_set({"committed": 1, "committed_on": now_datetime()})
+    return {"tour_seen": 1, "committed": int(m.committed or int(commit))}
+
+
+@frappe.whitelist(methods=["POST"])
 def push_subscribe(subscription, user_agent=None):
     me = current_member()
     sub = frappe.parse_json(subscription)

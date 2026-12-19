@@ -1,4 +1,5 @@
 import { ChangePassword } from './account'
+import { openTour } from './tour'
 import { useEffect, useState } from 'react'
 import { call, logout } from '../api'
 import { can, useApp } from '../ctx'
@@ -94,6 +95,7 @@ export function More() {
   const list = MORE.filter(([k]) => st.me.leader || !['team', 'ac', 'vto', 'people', 'process'].includes(k))
   return <><h2>More</h2><div className="mo">
     {list.map(([k, l]) => <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }}>{l}<span>{can.unlocked(st, k) ? '' : `Opens at step ${st.unlock[k]}`}</span></a>)}
+    <a href="#" onClick={e => { e.preventDefault(); openTour() }}>About The Gassit Way<span>The tour, the road ahead, your part</span></a>
     {st.me.admin && <a href="#settings" onClick={e => { e.preventDefault(); nav('settings') }}>Settings<span>WhatsApp, email, Claude</span></a>}
     <button onClick={() => setSheet({ k: 'prof' })}>{st.me.name}<span>{st.me.seat}</span></button>
     <button onClick={async () => { await logout(); location.reload() }}>Sign out<span>›</span></button></div></>

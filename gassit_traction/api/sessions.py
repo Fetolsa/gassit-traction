@@ -4,22 +4,24 @@ from frappe.utils import add_days, getdate, now_datetime
 
 from gassit_traction.eos import messaging
 from gassit_traction.eos.claude import QUESTIONS, synthesise
-from gassit_traction.eos.common import (current_member, current_step, integrator, is_board, is_leader, leaders, require_approver,
-                                        require_leader)
+from gassit_traction.eos.common import (current_member, current_step, integrator, is_admin, is_board, is_leader, leaders,
+                                        require_approver, require_leader)
 
-STEP_FOR = {"fd": 0, "v5": 5, "v6": 6}
+# The Focus Day is agreed in step 0 and covers steps 1 to 4 (chart, Rocks, meeting pulse, Scorecard)
+STEPS_FOR = {"fd": (0, 1, 2, 3, 4), "v5": (5,), "v6": (6,)}
+SESSION_HOURS = {"fd": ("09:00", "17:00"), "v5": ("09:00", "17:00"), "v6": ("09:00", "17:00")}
 
 
-def _require_session_step(key):
-    need = STEP_FOR.get(key)
-    if need is not None and current_step() != need:
+def _require_session_step(key, steps=None):
+    allowed = steps or STEPS_FOR.get(key)
+    if allowed is not None and current_step() not in allowed:
         frappe.throw("This session is not the current EOS step.")
 
 
 @frappe.whitelist(methods=["POST"])
 def vote(session, option_date, answer):
     me = require_leader()
-    _require_session_step(session)
+    _require_session_step(session, (STEPS_FOR[session][0],))
     if answer not in ("Works", "Could", "Can't"):
         frappe.throw("Choose Works, Could or Can't.")
     s = frappe.get_doc("EOS Session", session)
@@ -41,7 +43,7 @@ def vote(session, option_date, answer):
 def set_options(session, dates):
     """The Visionary or Integrator proposes the dates the leaders vote on."""
     require_approver()
-    _require_session_step(session)
+    _require_session_step(session, (STEPS_FOR[session][0],))
     s = frappe.get_doc("EOS Session", session)
     if s.session_date:
         frappe.throw("The date is already agreed.")
@@ -57,19 +59,158 @@ def set_options(session, dates):
 @frappe.whitelist(methods=["POST"])
 def confirm_date(session, session_date):
     me = require_approver()
-    _require_session_step(session)
+    _require_session_step(session, (STEPS_FOR[session][0],))
     s = frappe.get_doc("EOS Session", session)
     L = leaders()
     voted = {v.member for v in s.votes}
     if not all(m in voted for m in L):
         frappe.throw("Every leader must vote first.")
     d = getdate(session_date)
-    s.session_date, s.status = d, "Booked" if session == "fd" else "Input"
-    if session != "fd":
-        s.input_due, s.preread_date = add_days(d, -5), add_days(d, -3)
+    s.session_date, s.status = d, "Input"
+    # Private preparation is due before the day, then Claude brings it together as the pre-read
+    days = (2, 1) if session == "fd" else (5, 3)
+    s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
     s.save(ignore_permissions=True)
     messaging.send(L, "WhatsApp and email", "session", sent_by=me)
+    send_calendar_invites(session)
     return True
+
+
+# ---------------- Calendar invites ----------------
+def _ics(s, start, end, uid, attendees):
+    from datetime import datetime, timedelta
+    def utc(t):  # Lagos is UTC+1 all year
+        h, m = map(int, t.split(":"))
+        return (datetime.combine(getdate(s.session_date), datetime.min.time()) + timedelta(hours=h - 1, minutes=m)).strftime("%Y%m%dT%H%M%SZ")
+    url = messaging.app_url()
+    desc = (f"The Gassit Way: {s.session_type}.\\n\\nPrepare in the app before the day: {url}\\n"
+            "Start and end on time. Phones away, full attention.")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gassit//The Gassit Way//EN", "METHOD:REQUEST", "BEGIN:VEVENT",
+             f"UID:{uid}", f"DTSTAMP:{now_datetime().strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART:{utc(start)}", f"DTEND:{utc(end)}",
+             f"SUMMARY:The Gassit Way: {s.session_type}", f"DESCRIPTION:{desc}", f"URL:{url}",
+             "ORGANIZER;CN=The Gassit Way:mailto:" + messaging.sender_address()]
+    lines += [f"ATTENDEE;CN={n};ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:{e}" for n, e in attendees]
+    lines += ["BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:Tomorrow: The Gassit Way session", "END:VALARM",
+              "END:VEVENT", "END:VCALENDAR"]
+    return "\r\n".join(lines) + "\r\n"
+
+
+def send_calendar_invites(session):
+    """Email every leader a calendar invite (.ics) for the agreed date, in Lagos and Houston time."""
+    s = frappe.get_doc("EOS Session", session)
+    if not s.session_date:
+        return 0
+    start, end = SESSION_HOURS.get(session, ("09:00", "17:00"))
+    people = [(m, frappe.db.get_value("Traction Member", m, "email")) for m in leaders()]
+    people = [(m, e) for m, e in people if e]
+    ics = _ics(s, start, end, f"gassit-way-{session}-{s.session_date}@ourway.gassit.io", people)
+    when = frappe.utils.formatdate(s.session_date, "EEEE d MMMM yyyy")
+    hou = lambda t: f"{(int(t[:2]) - 7) % 24:02d}:{t[3:]}"  # noqa: E731  Houston is 7 hours behind Lagos in winter
+    st = frappe.get_single("Traction Settings")
+    sent = 0
+    for m, e in people:
+        text = "\n".join([
+            f"Hi {m},", "",
+            f"The {s.session_type} is agreed: {when}, {start} to {end} Lagos time ({hou(start)} to {hou(end)} in Houston).", "",
+            "The invite is attached: open it to add it to your calendar.", "",
+            "Before the day:",
+            f"- Give your private preparation in the app by {frappe.utils.formatdate(s.input_due, 'EEEE d MMMM')}. Nobody sees anyone's answers until everyone has submitted.",
+            "- Read the pre-reading on the session card.",
+            "- Vote for the facilitator, if you have not yet." if session == "fd" else "- Read the pre-read when it is ready.",
+            "", f"Open the app: {messaging.app_url()}", "", "The Gassit Way",
+        ])
+        try:
+            messaging.send_email(st, e, f"{s.session_type}: {when}", text,
+                                 attachments=[{"filename": "gassit-way.ics", "content": ics, "content_type": "text/calendar; method=REQUEST"}])
+            sent += 1
+        except Exception:  # noqa: BLE001
+            frappe.log_error(title=f"Gassit Way: calendar invite to {m} failed")
+    s.db_set("invites_sent", 1)
+    return sent
+
+
+@frappe.whitelist(methods=["POST"])
+def resend_calendar_invites(session):
+    require_approver()
+    return send_calendar_invites(session)
+
+
+# ---------------- Facilitator vote ----------------
+def facilitator_people():
+    """Candidates and voters: the leadership team except the Visionary/Admin (Tolu)."""
+    return [m for m in leaders() if not is_admin(m)]
+
+
+def _fac(s):
+    votes = frappe.parse_json(s.facilitator_votes) if s.facilitator_votes else {}
+    agree = frappe.parse_json(s.facilitator_agree) if s.facilitator_agree else {}
+    return votes, agree
+
+
+def facilitator_state(s, me):
+    P = facilitator_people()
+    votes, agree = _fac(s)
+    votes = {k: v for k, v in votes.items() if k in P and v in P}
+    done = bool(P) and all(m in votes for m in P)
+    tally, tied = {}, []
+    if done:
+        for v in votes.values():
+            tally[v] = tally.get(v, 0) + 1
+        top = max(tally.values())
+        tied = sorted(k for k, n in tally.items() if n == top)
+    return {"people": P, "can_vote": me in P, "my_vote": votes.get(me), "voted": sorted(votes), "done": done,
+            "tally": tally if done else None, "tied": tied if len(tied) > 1 else [], "agree": agree if len(tied) > 1 else {},
+            "facilitator": s.facilitator}
+
+
+@frappe.whitelist(methods=["POST"])
+def facilitator_vote(session, candidate):
+    me = require_leader()
+    s = frappe.get_doc("EOS Session", session)
+    if s.facilitator:
+        frappe.throw(f"{s.facilitator} is already the facilitator.")
+    P = facilitator_people()
+    if me not in P:
+        frappe.throw("The facilitator is chosen by the rest of the leadership team.")
+    if candidate not in P:
+        frappe.throw("Choose someone from the list.")
+    votes, _ = _fac(s)
+    votes[me] = candidate
+    s.facilitator_votes = frappe.as_json(votes)
+    st = facilitator_state(s, me)
+    if st["done"] and not st["tied"]:
+        s.facilitator = max(st["tally"], key=st["tally"].get)
+    elif st["done"]:
+        s.facilitator_agree = frappe.as_json({})
+    s.save(ignore_permissions=True)
+    return facilitator_state(s, me)
+
+
+@frappe.whitelist(methods=["POST"])
+def facilitator_agree(session, candidate=None, confirm=0):
+    """After a tie: someone records the name the voters agreed between the tied names; everyone else confirms."""
+    me = require_leader()
+    s = frappe.get_doc("EOS Session", session)
+    st = facilitator_state(s, me)
+    if s.facilitator or not st["tied"]:
+        frappe.throw("There is no tie to settle.")
+    if me not in st["people"]:
+        frappe.throw("Only the voters settle a tie.")
+    _, agree = _fac(s)
+    if candidate:
+        if candidate not in st["tied"]:
+            frappe.throw("Choose one of the tied names.")
+        agree = {"proposed": candidate, "by": me, "confirmed": [me]}
+    elif int(confirm):
+        if not agree.get("proposed"):
+            frappe.throw("Nobody has recorded an agreed name yet.")
+        if me not in agree["confirmed"]:
+            agree["confirmed"].append(me)
+    s.facilitator_agree = frappe.as_json(agree)
+    if agree.get("proposed") and all(m in agree.get("confirmed", []) for m in st["people"]):
+        s.facilitator = agree["proposed"]
+    s.save(ignore_permissions=True)
+    return facilitator_state(s, me)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -112,10 +253,18 @@ def bring_together(session):
     s = frappe.get_doc("EOS Session", session)
     s.synthesis, s.synthesis_source, s.status = frappe.as_json(out), "Claude", "Pre-read"
     s.save(ignore_permissions=True)
-    _apply_draft(session, out.get("draft") or {})
+    if session == "fd":
+        # The leaders' combined issues start the Leadership Issues List; the rest is the pre-read
+        for t in (out.get("draft") or {}).get("issues") or []:
+            if str(t).strip():
+                frappe.get_doc({"doctype": "EOS Issue", "title": str(t)[:140], "owner_member": me, "raised_by": me,
+                                "source": "Focus Day", "list_type": "Leadership", "source_doctype": "EOS Session",
+                                "source_name": session}).insert(ignore_permissions=True)
+    else:
+        _apply_draft(session, out.get("draft") or {})
     for d in out.get("differ", []):
         frappe.get_doc({"doctype": "EOS Issue", "title": f"{s.session_type}: {str(d.get('area', ''))[:60]}: {str(d.get('question', ''))[:160]}",
-                        "owner_member": integrator(), "raised_by": me, "source": "Vision", "list_type": "Leadership",
+                        "owner_member": integrator() or me, "raised_by": me, "source": "Focus Day" if session == "fd" else "Vision", "list_type": "Leadership",
                         "source_doctype": "EOS Session", "source_name": session}).insert(ignore_permissions=True)
     messaging.send(L, "WhatsApp and email", "preread", sent_by=me)
     return out
