@@ -54,6 +54,10 @@ def get_state():
                                       order_by="level asc, sort_order asc, creation asc")
         out["ac"] = {"agreed": s.ac_structure_agreed, "q": [s.ac_q_structure, s.ac_q_seats, s.ac_q_time]}
 
+    if step >= 1:
+        out["issues"] = frappe.get_all("EOS Issue", fields=["name", "title", "owner_member", "raised_by", "source", "top_three", "status", "list_type", "about_member"],
+                                       order_by="top_three desc, creation asc")
+
     if step >= 2:
         rocks = frappe.get_all("Rock", filters={"quarter": s.quarter},
                                fields=["name", "title", "owner_member", "rock_type", "due_date", "status", "raised_as_issue"],
@@ -70,8 +74,6 @@ def get_state():
         out["meeting"] = _meeting(open_m[0]) if open_m else None
         closed = frappe.get_all("L10 Meeting", filters={"status": "Closed"}, fields=["name", "meeting_date", "average_rating", "practice_run"], order_by="meeting_date desc")
         out["meetings_held"] = closed
-        out["issues"] = frappe.get_all("EOS Issue", fields=["name", "title", "owner_member", "raised_by", "source", "top_three", "status", "list_type", "about_member"],
-                                       order_by="top_three desc, creation asc")
         out["todos"] = frappe.get_all("EOS Todo", fields=["name", "title", "owner_member", "due_date", "status", "from_meeting"], order_by="due_date asc")
 
     if step >= 4:

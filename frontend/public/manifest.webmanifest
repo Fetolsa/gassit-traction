@@ -1,0 +1,14 @@
+{
+  "name": "Gassit Traction",
+  "short_name": "Gassit",
+  "description": "Run Gassit on EOS: Rocks, Scorecard, L10 and the V/TO.",
+  "start_url": "/traction",
+  "scope": "/traction",
+  "display": "standalone",
+  "background_color": "#0a2540",
+  "theme_color": "#0a2540",
+  "icons": [
+    { "src": "/assets/gassit_traction/frontend/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/assets/gassit_traction/frontend/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

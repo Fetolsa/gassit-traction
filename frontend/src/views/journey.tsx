@@ -1,0 +1,179 @@
+import { useState } from 'react'
+import { can, useApp } from '../ctx'
+import { addDays, fd, fmt, goalText, iso, monday, pd, status } from '../util'
+import { Flame, GateList, Lock, StepBox } from './common'
+
+const TOOL_LABEL: Record<string, string> = { team: 'Team', ac: 'Accountability Chart', rocks: 'Rocks', l10: 'L10', scorecard: 'Scorecard', vto: 'V/TO', process: 'Process' }
+const RULES = [
+  'EOS starts with the leadership team and rolls out tier by tier. Only the five leaders join now; everyone else joins at roll-out in step 7. The leaders also agree the Focus Day date.',
+  'Structure first, names second. Agree the functions and the five roles of each, with no names in the boxes. Then put one name in each seat and check Get it, Want it, Capacity to do it. One name can hold two seats; one seat never has two names.',
+  '3 to 7 company Rocks for the next 90 days, each owned by one leader and done or not done by quarter end.',
+  'The weekly Level 10 Meeting: same day, same time, same agenda, 90 minutes, started and ended on time. Everyone understands IDS: Identify, Discuss, Solve.',
+  '5 to 15 weekly numbers that give the leadership team an absolute pulse on the business, each with one owner and a goal. A number is only tracked once its data is clean and verified.',
+  'Core values, core focus, 10-year target and marketing strategy. Agree the date, each leader answers privately, Claude brings the answers together, the team settles the differences in the session, then everyone confirms they are in.',
+  '3-year picture, 1-year plan, Rocks checked against the plan, and the long-term issues list, worked the same way as Day 1. The V/TO is then complete.',
+  'Master the weekly L10 as a leadership team (about 3 months), hold the quarterly session, and run the People Analyzer. Then roll out to each department.',
+  'Document the core processes so they are Followed By All, and give every person one meaningful, manageable number.',
+]
+
+export const lastWeek = () => iso(addDays(monday(new Date()), -7))
+
+export function Journey() {
+  const { st, nav, act, notify, busy } = useApp()
+  return <>
+    <h2>EOS journey</h2>
+    <p className="sub">Gassit runs on EOS in the order Traction sets out. Each step must be finished and signed off before the next one opens. No step can be skipped.</p>
+    <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} className={i < st.step ? 'd' : i === st.step ? 'c' : ''} />)}</div>
+    <ol className="jr">{st.steps.map((s: any, i: number) => {
+      const cls = i < st.step ? 'dn' : i === st.step ? 'cu' : 'lo'
+      const so = st.signoffs.find((x: any) => x.step === i)
+      return <li key={i} className={cls}>
+        <div className="n">{i < st.step ? '✓' : i}</div>
+        <div>
+          <div className="ph">{s.phase}</div>
+          <div className="hd"><b style={{ fontSize: 18 }}>{s.title}</b><span className={`tag ${i < st.step ? 'ok' : ''}`}>{i < st.step ? 'Signed off' : i === st.step ? 'Now' : 'Locked'}</span></div>
+          {i === st.step ? <>
+            <p className="rule">{RULES[i]}</p>
+            {i < 8 && <GateList gates={st.gates} />}
+            <div className="row">
+              <button className="pri" onClick={() => nav(s.tool)}>Open {TOOL_LABEL[s.tool] || s.tool}</button>
+              {i < 8 && st.gates_ok && can.approver(st) && <button disabled={busy} onClick={async () => {
+                if (await act('api.state.sign_off')) notify(`Step ${i} signed off.`)
+              }}>Sign off and unlock step {i + 1}</button>}
+            </div>
+          </> : i < st.step ? <p className="m" style={{ margin: '4px 0 0' }}>Signed off{so ? ` by ${so.signed_by} on ${fd(so.signed_on)}` : ''}.</p>
+            : <p className="m" style={{ margin: '4px 0 0' }}>Opens after step {i - 1} is signed off.</p>}
+        </div>
+      </li>
+    })}</ol>
+  </>
+}
+
+export function LockedView({ v }: { v: string }) {
+  const { st, nav } = useApp()
+  const s = st.unlock[v] ?? 0
+  return <div className="lockv"><Lock /><h2>Not open yet</h2>
+    <p className="sub" style={{ margin: '0 auto 16px' }}>This opens at step {s}: {st.steps[s].title}. Gassit is on step {Math.min(st.step, 8)}: {st.steps[Math.min(st.step, 8)].title}.</p>
+    <button className="pri" onClick={() => nav('journey')}>See the journey</button></div>
+}
+
+export function Waiting() {
+  const { st } = useApp()
+  return <div className="lockv"><Flame className="flame" /><h2>Welcome, {st.me.name}</h2>
+    <p className="sub" style={{ margin: '0 auto' }}>Gassit is setting up EOS with the leadership team first. You'll get access when your department starts, at roll-out. You'll get a WhatsApp message when it opens.</p></div>
+}
+
+export function Home() {
+  const { st, nav, act } = useApp()
+  const me = st.me.name, s = Math.min(st.step, 8), lw = lastWeek()
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const ms = st.measurables || []
+  const todo = ms.filter((m: any) => m.owner_member === me && m.source === 'Manual' && m.ready && !m.entries.some((e: any) => e.week_start === lw && e.value !== null))
+  const rocks = (st.rocks || []).filter((r: any) => r.owner_member === me)
+  const todos = (st.todos || []).filter((d: any) => d.owner_member === me)
+  const myc = (st.cleanup || []).filter((x: any) => (x.owner_member === me && !['Done', 'Verified'].includes(x.status)) || (x.verifier === me && x.status === 'Done'))
+  const left = st.gates.filter((g: any) => !g.ok).length
+  return <>
+    <h2>Hello, {me}</h2><p className="sub">{st.me.seat}</p>
+    <div className="hg">
+      <div className="card next" style={{ gridColumn: '1/-1' }}>
+        <span className="m">EOS journey · step {s} of 8</span><b>{st.steps[s].title}</b>
+        <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} style={{ background: i < st.step ? '#0a7a4c' : i === st.step ? '#06213b' : 'rgba(6,33,59,.2)' }} />)}</div>
+        <span className="m">{st.step < 8 ? `${left} item${left === 1 ? '' : 's'} left before sign-off` : 'Core EOS tools in place'}</span><br />
+        <button onClick={() => nav(st.step < 8 ? st.steps[st.step].tool : 'journey')}>{st.step < 8 ? 'Continue' : 'See the journey'}</button>
+      </div>
+      {st.step >= 5 && <div className="card"><h3>Numbers to enter</h3>
+        {todo.length ? <div className="lst">{todo.map((m: any) => <div className="ni" key={m.name}>
+          <div><div className="t">{m.title}</div><div className="m">{goalText(m)} · week of {fd(lw)}</div></div>
+          <input type="number" step="any" inputMode="decimal" aria-label={m.title} value={vals[m.name] || ''} onChange={e => setVals({ ...vals, [m.name]: e.target.value })} />
+          <button className="pri" onClick={() => vals[m.name] !== undefined && vals[m.name] !== '' && act('api.tools.set_entry', { measurable: m.name, week: lw, value: vals[m.name] }, 'Saved.')}>Save</button>
+        </div>)}</div> : <p className="ok" style={{ margin: 0 }}>All your numbers are in.</p>}</div>}
+      {st.step >= 2 && <div className="card"><h3>My Rocks</h3>
+        {rocks.length ? <ul className="lst">{rocks.map((r: any) => { const d = r.milestones.filter((x: any) => x.done).length; return <li key={r.name}>
+          <div className="t">{r.title}</div><div className="m">{d}/{r.milestones.length} milestones · due {fd(r.due_date)}</div>
+          {st.step >= 3 && <div className="seg" style={{ marginTop: 8 }}>{['On track', 'Off track'].map(k => <button key={k} className={r.status === k ? 'on' : ''} onClick={() => act('api.tools.set_rock_status', { rock: r.name, status: k })}>{k}</button>)}</div>}
+        </li> })}</ul> : <p className="m" style={{ margin: 0 }}>No Rocks yet.</p>}</div>}
+      {st.step >= 3 && <div className="card"><h3>My to-dos</h3>
+        {todos.length ? <ul className="lst">{todos.map((d: any) => <li key={d.name} className={d.status === 'Done' ? 'done' : ''}>
+          <label className="ck"><input type="checkbox" checked={d.status === 'Done'} onChange={() => act('api.tools.set_todo_status', { todo: d.name, status: d.status === 'Done' ? 'Open' : 'Done' })} />
+            <span><span className="t">{d.title}</span><br /><span className="m">due {fd(d.due_date)}</span></span></label></li>)}</ul> : <p className="m" style={{ margin: 0 }}>Nothing due.</p>}</div>}
+      {st.step >= 4 && st.me.leader && <div className="card"><h3>Data clean-up</h3>
+        <p className="m">{ms.filter((m: any) => m.ready).length} of {ms.length} measurables tracking.</p>
+        {myc.length ? <ul className="lst">{myc.map((x: any) => <li key={x.name}><div className="t">{x.title}</div>
+          <div className="m">{x.verifier === me && x.status === 'Done' ? 'Waiting for you to verify' : `Yours · ${x.status}`} · due {fd(x.due_date)}</div></li>)}</ul>
+          : <p className="ok" style={{ margin: 0 }}>Nothing waiting on you.</p>}</div>}
+      {st.step >= 5 && st.me.leader && <>
+        <div className="card dk"><h3>Off goal last week</h3><ul className="lst">{ms.filter((m: any) => status(m, m.entries.find((e: any) => e.week_start === lw)?.value) === 'r').map((m: any) =>
+          <li key={m.name}><div className="t">{m.title}</div><div className="m">{m.owner_member} · {fmt(m, m.entries.find((e: any) => e.week_start === lw)?.value)} vs {goalText(m)}</div></li>)}</ul></div>
+        <div className="card dk"><h3>Open issues: {(st.issues || []).filter((x: any) => x.status === 'Open').length}</h3><ul className="lst">{(st.issues || []).filter((x: any) => x.status === 'Open').slice(0, 4).map((x: any) =>
+          <li key={x.name}><div className="t">{x.title}</div><div className="m">{x.owner_member}</div></li>)}</ul></div>
+      </>}
+    </div>
+  </>
+}
+
+/* ---------------- Team ---------------- */
+const STATUS_CLASS: Record<string, string> = { 'Held until roll-out': 'st-hold', Invited: 'st-inv', 'Signed in': 'st-active', 'App installed': 'st-app', 'Notifications on': 'st-push', Deactivated: 'st-off' }
+
+export function Team() {
+  const { st, setSheet, act } = useApp()
+  const adm = can.admin(st), L = st.team, on = L.filter((x: any) => !['Deactivated', 'Held until roll-out'].includes(x.status))
+  const c = (k: string) => on.filter((x: any) => x.status === k).length
+  const wa = (x: any) => x.whatsapp ? <a href={`https://wa.me/${String(x.whatsapp).replace(/\D/g, '')}`} style={{ color: 'var(--sky)' }}>{x.whatsapp}</a> : null
+  const actions = (x: any) => adm && <div className="row">
+    <button onClick={() => setSheet({ k: 'mem', n: x.name })}>Edit</button>
+    {x.status === 'Invited' && <button onClick={() => act('api.team.invite', { member: x.name }, `Invite sent to ${x.name}.`)}>Send invite</button>}
+  </div>
+  return <>
+    <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
+    <p className="sub">{st.step === 0 ? 'Step 0: check the five leaders\u2019 details, send their invites and agree the Focus Day date. Staff are added now but invited only at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
+    <StepBox step={0} />
+    {st.step === 0 && <PollCard k="fd" />}
+    <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
+      <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
+    <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Seat</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
+      <tbody>{L.map((x: any) => <tr key={x.name} className={['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : ''}>
+        <th>{x.name}</th><td>{x.seat}</td><td>{x.member_role}</td><td>{x.entity}</td><td>{x.reports_to}</td>
+        {st.me.leader && <><td>{x.email}</td><td>{wa(x)}</td></>}
+        <td><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></td>{adm && <td>{actions(x)}</td>}</tr>)}</tbody></table></div>
+    <div className="narrow mcs">{L.map((x: any) => <div key={x.name} className={'card ' + (['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : '')} style={{ margin: 0 }}>
+      <div className="hd"><div><div className="t">{x.name}</div><div className="m">{x.seat} · {x.member_role}</div></div><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></div>
+      <p className="m" style={{ margin: '8px 0' }}>{x.entity}{x.reports_to ? ` · reports to ${x.reports_to}` : ''}{st.me.leader && <><br />{x.email}<br />{wa(x)}</>}</p>{actions(x)}</div>)}</div>
+  </>
+}
+
+/* ---------------- Date poll ---------------- */
+const SN: Record<string, string> = { fd: 'Focus Day', v5: 'Vision Building Day 1', v6: 'Vision Building Day 2' }
+const TOPIC: Record<string, string> = { fd: 'Accountability Chart, Rocks, Meeting Pulse, Scorecard', v5: 'Core values, core focus, 10-year target, marketing strategy', v6: '3-year picture, 1-year plan, Rocks, issues' }
+
+export function PollCard({ k }: { k: string }) {
+  const { st, act, notify, busy } = useApp()
+  const s = st.sessions.find((x: any) => x.key === k)
+  const [pick, setPick] = useState('')
+  if (!s) return null
+  if (s.date) return <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>{SN[k]}</h3><span className="tag ok">Booked</span></div>
+    <p style={{ margin: '8px 0 0' }}><b>{fd(s.date)}</b> · full day · {TOPIC[k]}</p>
+    <p className="m" style={{ margin: '4px 0 0' }}>Invites sent by WhatsApp and email.{s.input_due ? ` Private input due ${fd(s.input_due)}; pre-read ${fd(s.preread_date)}.` : ''}</p></div>
+  const L: string[] = st.leaders
+  const vote = (m: string, o: string) => s.votes.find((v: any) => v.member === m && v.date === o)?.answer
+  const sc = (o: string) => L.reduce((a, m) => a + (({ Works: 2, Could: 1 } as any)[vote(m, o) || ''] || 0), 0)
+  const voted = L.filter(m => s.options.every((o: string) => vote(m, o))).length
+  const best = [...s.options].sort((a, b) => sc(b) - sc(a))[0]
+  const next = (a?: string) => a === 'Works' ? 'Could' : a === 'Could' ? "Can't" : 'Works'
+  return <div className="card"><h3>Agree the date: {SN[k]}</h3>
+    <p className="m">{TOPIC[k]}. Mark each date for yourself. Lagos is 7 hours ahead of Houston.</p>
+    <div className="scroll"><table className="gw"><thead><tr><th>Leader</th>{s.options.map((o: string) => <th key={o}>{fd(o)}</th>)}</tr></thead>
+      <tbody>{L.map(m => <tr key={m}><th>{m}</th>{s.options.map((o: string) => { const a = vote(m, o); return <td key={o}>
+        <button className={`yn ${a === 'Works' ? 'y' : a === "Can't" ? 'n' : ''}`} disabled={m !== st.me.name || busy}
+          onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) })}>{a || '—'}</button></td> })}</tr>)}
+        <tr><th>Score</th>{s.options.map((o: string) => <td key={o}><b>{sc(o)}</b></td>)}</tr></tbody></table></div>
+    <p className="m">{voted} of {L.length} have voted.</p>
+    {can.approver(st) && <div className="row"><select style={{ width: 'auto' }} aria-label="Date" value={pick || best} onChange={e => setPick(e.target.value)}>
+      {s.options.map((o: string) => <option key={o} value={o}>{fd(o)}</option>)}</select>
+      <button className="pri" disabled={voted < L.length || busy} onClick={async () => {
+        const d = pick || best
+        if (await act('api.sessions.confirm_date', { session: k, session_date: d })) notify(`${SN[k]} booked for ${fd(d)}. Invites sent.`)
+      }}>Confirm and send invites</button></div>}
+  </div>
+}
+export { SN, pd }
