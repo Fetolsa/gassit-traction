@@ -33,7 +33,8 @@ CHANNELS = ("WhatsApp", "Email", "WhatsApp and email")
 
 
 def app_url():
-    return get_url("/traction")
+    custom = (frappe.db.get_single_value("Traction Settings", "public_url") or "").strip().rstrip("/")
+    return custom or get_url("/traction")
 
 
 def _wa_number(raw):

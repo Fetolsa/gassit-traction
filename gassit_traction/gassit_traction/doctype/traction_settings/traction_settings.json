@@ -23,6 +23,8 @@
   "l10_facilitator",
   "ids_walked_through",
   "quarterly_session_held",
+  "sb_url",
+  "public_url",
   "sb_wa",
   "whatsapp_enabled",
   "whatsapp_phone_number_id",
@@ -160,55 +162,68 @@
    "idx": 18
   },
   {
+   "fieldname": "sb_url",
+   "fieldtype": "Section Break",
+   "label": "Address",
+   "idx": 19
+  },
+  {
+   "fieldname": "public_url",
+   "fieldtype": "Data",
+   "label": "App address",
+   "description": "Used in invites and messages, e.g. https://ourway.gassit.io. Blank uses this site's address + /traction",
+   "idx": 20
+  },
+  {
    "fieldname": "sb_wa",
    "fieldtype": "Section Break",
    "label": "WhatsApp (WABA)",
-   "idx": 19
+   "idx": 21
   },
   {
    "fieldname": "whatsapp_enabled",
    "fieldtype": "Check",
    "label": "Whatsapp enabled",
-   "idx": 20
+   "idx": 22
   },
   {
    "fieldname": "whatsapp_phone_number_id",
    "fieldtype": "Data",
    "label": "Whatsapp phone number id",
-   "idx": 21
+   "idx": 23
   },
   {
    "fieldname": "whatsapp_token",
    "fieldtype": "Password",
    "label": "Whatsapp token",
-   "idx": 22
+   "idx": 24
   },
   {
    "fieldname": "whatsapp_verify_token",
    "fieldtype": "Data",
    "label": "Whatsapp verify token",
    "description": "For the webhook handshake",
-   "idx": 23
+   "idx": 25
   },
   {
    "fieldname": "whatsapp_template_language",
    "fieldtype": "Data",
    "label": "Whatsapp template language",
    "default": "en",
-   "idx": 24
+   "idx": 26
   },
   {
    "fieldname": "sb_email",
    "fieldtype": "Section Break",
    "label": "Email (Resend)",
-   "idx": 25
+   "idx": 27
   },
   {
    "fieldname": "resend_api_key",
    "fieldtype": "Password",
    "label": "Resend API key",
    "description": "Leave blank to use resend_api_key from the bench's common_site_config",
-   "idx": 26
+   "idx": 28
   },
   {
    "fieldname": "email_from",
@@ -216,57 +231,57 @@
    "label": "From address",
    "default": "The Gassit Way <way@gassit.ng>",
    "description": "Must be on a domain verified in Resend",
-   "idx": 27
+   "idx": 29
   },
   {
    "fieldname": "email_reply_to",
    "fieldtype": "Data",
    "label": "Reply-to",
-   "idx": 28
+   "idx": 30
   },
   {
    "fieldname": "sb_claude",
    "fieldtype": "Section Break",
    "label": "Claude",
-   "idx": 29
+   "idx": 31
   },
   {
    "fieldname": "anthropic_api_key",
    "fieldtype": "Password",
    "label": "Anthropic api key",
-   "idx": 30
+   "idx": 32
   },
   {
    "fieldname": "claude_model",
    "fieldtype": "Data",
    "label": "Claude model",
    "default": "claude-sonnet-5-5",
-   "idx": 31
+   "idx": 33
   },
   {
    "fieldname": "sb_push",
    "fieldtype": "Section Break",
    "label": "Web push",
-   "idx": 32
+   "idx": 34
   },
   {
    "fieldname": "vapid_public_key",
    "fieldtype": "Small Text",
    "label": "Vapid public key",
-   "idx": 33
+   "idx": 35
   },
   {
    "fieldname": "vapid_private_key",
    "fieldtype": "Password",
    "label": "Vapid private key",
-   "idx": 34
+   "idx": 36
   },
   {
    "fieldname": "vapid_subject",
    "fieldtype": "Data",
    "label": "Vapid subject",
    "default": "mailto:tolu@gassit.ng",
-   "idx": 35
+   "idx": 37
   }
  ],
  "istable": 0,
@@ -300,7 +315,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 04:10:00.000000",
+ "modified": "2026-12-19 04:20:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",
