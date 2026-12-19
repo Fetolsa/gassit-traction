@@ -189,13 +189,7 @@ def run_empty():
         log.append(f"chart from EOS default: {frappe.get_all('Accountability Seat', fields=['seat_name', 'parent_seat'], order_by='sort_order')}")
         import base64
         from gassit_traction.api.state import session_docs
-        import io
-        from pypdf import PdfWriter
-        w = PdfWriter()
-        w.add_blank_page(width=200, height=200)
-        buf = io.BytesIO()
-        w.write(buf)
-        pdf = buf.getvalue()
+        pdf = base64.b64decode("JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgKHB5cGRmKQo+PgplbmRvYmoKMiAwIG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWyA0IDAgUiBdCj4+CmVuZG9iagozIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAyIDAgUgo+PgplbmRvYmoKNCAwIG9iago8PAovVHlwZSAvUGFnZQovUmVzb3VyY2VzIDw8Cj4+Ci9NZWRpYUJveCBbIDAuMCAwLjAgMjAwIDIwMCBdCi9QYXJlbnQgMiAwIFIKPj4KZW5kb2JqCnhyZWYKMCA1CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMTMgMDAwMDAgbiAKMDAwMDAwMDE2MiAwMDAwMCBuIAp0cmFpbGVyCjw8Ci9TaXplIDUKL1Jvb3QgMyAwIFIKL0luZm8gMSAwIFIKPj4Kc3RhcnR4cmVmCjI1NgolJUVPRgo=")  # a one-page blank PDF
         fid = sessions.add_document("fd", "smoke test.pdf", "data:application/pdf;base64," + base64.b64encode(pdf).decode())
         docs = session_docs("fd")
         sessions.document(fid)
