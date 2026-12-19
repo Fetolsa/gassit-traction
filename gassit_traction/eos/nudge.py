@@ -93,14 +93,16 @@ def _kind(key):
 
 # ---------------- Time ----------------
 def _local_now(member):
-    """Now, in the person's own time zone (Lagos if unknown). The site runs on Lagos time."""
+    """Now, in the person's own time zone (Lagos if unknown)."""
     from zoneinfo import ZoneInfo
+
+    from frappe.utils import get_system_timezone
     tz = frappe.db.get_value("Traction Member", member, "time_zone") or "Africa/Lagos"
     try:
         z = ZoneInfo(tz)
     except Exception:  # noqa: BLE001
         z = ZoneInfo("Africa/Lagos")
-    return now_datetime().replace(tzinfo=ZoneInfo("Africa/Lagos")).astimezone(z)
+    return now_datetime().replace(tzinfo=ZoneInfo(get_system_timezone() or "Africa/Lagos")).astimezone(z)
 
 
 def _daytime(member):
@@ -262,7 +264,11 @@ def _one(member, now):
     if sent and now - get_datetime(sent[0].sent_on) < GAP:
         return
     today = _local_now(member).date()
-    lag = _local_now(member).utcoffset() - timedelta(hours=1)  # person's offset relative to Lagos (site time)
+    from zoneinfo import ZoneInfo
+
+    from frappe.utils import get_system_timezone
+    site_off = now.replace(tzinfo=ZoneInfo(get_system_timezone() or "Africa/Lagos")).utcoffset()
+    lag = _local_now(member).utcoffset() - site_off  # person's clock relative to the site's
     if sum(1 for x in sent if (get_datetime(x.sent_on) + lag).date() == today) >= PER_DAY:
         return
     key, text = acts[0]
