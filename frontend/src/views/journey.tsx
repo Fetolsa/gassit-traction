@@ -5,7 +5,7 @@ import { Flame, GateList, Lock, StepBox } from './common'
 
 const TOOL_LABEL: Record<string, string> = { team: 'Team', ac: 'Accountability Chart', rocks: 'Rocks', l10: 'L10', scorecard: 'Scorecard', vto: 'V/TO', process: 'Process' }
 const RULES = [
-  'EOS starts with the leadership team and rolls out tier by tier. Only the five leaders join now; everyone else joins at roll-out in step 7. The leaders also agree the Focus Day date.',
+  'Onboard everyone once: seat, entity, reports-to, WhatsApp and email. EOS rolls out tier by tier, so the leadership team (and the Board) are invited now; staff are captured now and invited at roll-out after step 7. The leaders also agree the Focus Day date.',
   'Structure first, names second. Agree the functions and the five roles of each, with no names in the boxes. Then put one name in each seat and check Get it, Want it, Capacity to do it. One name can hold two seats; one seat never has two names.',
   '3 to 7 company Rocks for the next 90 days, each owned by one leader and done or not done by quarter end.',
   'The weekly Level 10 Meeting: same day, same time, same agenda, 90 minutes, started and ended on time. Everyone understands IDS: Identify, Discuss, Solve.',
@@ -120,13 +120,14 @@ export function Team() {
   const adm = can.admin(st), L = st.team, on = L.filter((x: any) => !['Deactivated', 'Held until roll-out'].includes(x.status))
   const c = (k: string) => on.filter((x: any) => x.status === k).length
   const wa = (x: any) => x.whatsapp ? <a href={`https://wa.me/${String(x.whatsapp).replace(/\D/g, '')}`} style={{ color: 'var(--sky)' }}>{x.whatsapp}</a> : null
+  const missing = (x: any) => { if (!st.me.leader && !st.me.board) return ''; const m = [!x.seat && 'seat', !/^\+\d[\d\s]{7,}$/.test(x.whatsapp || '') && 'WhatsApp', !x.email && x.member_role !== 'Member' && 'email'].filter(Boolean); return m.join(', ') }
   const actions = (x: any) => adm && <div className="row">
     <button onClick={() => setSheet({ k: 'mem', n: x.name })}>Edit</button>
-    {x.status === 'Invited' && <button onClick={() => act('api.team.invite', { member: x.name }, `Invite sent to ${x.name}.`)}>Send invite</button>}
+    {x.status === 'Invited' && <button disabled={!x.whatsapp && !x.email} onClick={() => act('api.team.invite', { member: x.name }, `Invite sent to ${x.name}.`)}>Send invite</button>}
   </div>
   return <>
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
-    <p className="sub">{st.step === 0 ? 'Step 0: check the five leaders\u2019 details, send their invites and agree the Focus Day date. Staff are added now but invited only at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
+    <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their seat, WhatsApp and email. Invite the leaders and the Board now and agree the Focus Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
     {st.step === 0 && <PollCard k="fd" />}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
@@ -135,9 +136,9 @@ export function Team() {
       <tbody>{L.map((x: any) => <tr key={x.name} className={['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : ''}>
         <th>{x.name}</th><td>{x.seat}</td><td>{x.member_role}</td><td>{x.entity}</td><td>{x.reports_to}</td>
         {st.me.leader && <><td>{x.email}</td><td>{wa(x)}</td></>}
-        <td><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></td>{adm && <td>{actions(x)}</td>}</tr>)}</tbody></table></div>
+        <td><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span>{missing(x) && <span className="tag wt" style={{ marginLeft: 6 }}>Missing {missing(x)}</span>}</td>{adm && <td>{actions(x)}</td>}</tr>)}</tbody></table></div>
     <div className="narrow mcs">{L.map((x: any) => <div key={x.name} className={'card ' + (['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : '')} style={{ margin: 0 }}>
-      <div className="hd"><div><div className="t">{x.name}</div><div className="m">{x.seat} · {x.member_role}</div></div><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></div>
+      <div className="hd"><div><div className="t">{x.name}</div><div className="m">{x.seat} · {x.member_role}</div></div><span className={'tag ' + STATUS_CLASS[x.status]}>{x.status}</span></div>{missing(x) && <span className="tag wt">Missing {missing(x)}</span>}
       <p className="m" style={{ margin: '8px 0' }}>{x.entity}{x.reports_to ? ` · reports to ${x.reports_to}` : ''}{st.me.leader && <><br />{x.email}<br />{wa(x)}</>}</p>{actions(x)}</div>)}</div>
   </>
 }

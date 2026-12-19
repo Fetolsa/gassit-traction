@@ -3,7 +3,7 @@ import frappe
 from frappe import _
 
 STEPS = [
-    {"title": "Leadership team on the platform", "phase": "Set-up", "tool": "team"},
+    {"title": "Onboard the team", "phase": "Set-up", "tool": "team"},
     {"title": "Accountability Chart", "phase": "Focus Day", "tool": "ac"},
     {"title": "Rocks", "phase": "Focus Day", "tool": "rocks"},
     {"title": "Meeting Pulse", "phase": "Focus Day", "tool": "l10"},
@@ -49,6 +49,11 @@ def member_role(member: str) -> str:
 def is_leader(member=None) -> bool:
     member = member or current_member(required=False)
     return bool(member) and member_role(member) in LEADER_ROLES
+
+
+def is_board(member=None) -> bool:
+    member = member or current_member(required=False)
+    return bool(member) and member_role(member) == "Board"
 
 
 def is_admin(member=None) -> bool:
@@ -123,4 +128,5 @@ def require_unlocked(tool: str):
 
 def require_rolled_out_or_leader():
     if not is_leader() and current_step() < 8:
-        frappe.throw(_("You'll get access when your department starts, at roll-out."), frappe.PermissionError)
+        if not is_board():
+            frappe.throw(_("You'll get access when your department starts, at roll-out."), frappe.PermissionError)

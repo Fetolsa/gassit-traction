@@ -4,7 +4,7 @@ from frappe.utils import add_days, getdate, now_datetime, today
 
 from gassit_traction.eos import messaging
 from gassit_traction.eos.common import (STEPS, UNLOCK, current_member, current_step, integrator, is_admin,
-                                        is_approver, is_leader, leaders, require_approver, settings, visionary)
+                                        is_approver, is_board, is_leader, leaders, require_approver, settings, visionary)
 from gassit_traction.eos.gates import gates, gates_ok
 from gassit_traction.eos.scorecard import is_ready, week_start
 
@@ -25,7 +25,7 @@ def get_state():
 
     out = {
         "me": {"name": me, "seat": mdoc.seat, "role": mdoc.member_role, "leader": leader, "admin": is_admin(me),
-               "approver": is_approver(me), "status": mdoc.status,
+               "approver": is_approver(me), "board": is_board(me), "status": mdoc.status,
                "prefs": frappe.parse_json(mdoc.notification_prefs or "{}") or {}},
         "step": step,
         "steps": STEPS,
@@ -39,13 +39,13 @@ def get_state():
         "visionary": visionary(),
         "integrator": integrator(),
     }
-    if not leader and step < 8:
+    if not leader and not is_board(me) and step < 8:
         out["waiting"] = True
         return out
 
     out["team"] = frappe.get_all(
         "Traction Member",
-        fields=["name", "seat", "member_role", "entity", "reports_to", "status"] + (["email", "whatsapp"] if leader else []),
+        fields=["name", "seat", "member_role", "entity", "reports_to", "status"] + (["email", "whatsapp"] if leader or is_board(me) else []),
         order_by="creation asc")
 
     if step >= 1:

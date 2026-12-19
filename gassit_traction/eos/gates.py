@@ -43,7 +43,13 @@ def gates(step: int):
     L = leaders()
 
     if step == 0:
-        out = []
+        import re
+        people = frappe.get_all("Traction Member", filters={"status": ["!=", "Deactivated"]},
+                                fields=["name", "seat", "whatsapp", "email", "member_role"])
+        ok_wa = lambda w: bool(re.match(r"^\+\d[\d\s]{7,}$", w or ""))  # noqa: E731
+        missing = [p.name for p in people if not ((p.seat or "").strip() and ok_wa(p.whatsapp) and (p.email or p.member_role == "Member"))]
+        out = [(f"Everyone's details captured: seat and WhatsApp for all, email for leaders and board ({len(people) - len(missing)} of {len(people)})"
+                + (f"; missing: {', '.join(missing[:6])}" if missing else ""), not missing)]
         for m in L:
             st = frappe.db.get_value("Traction Member", m, "status")
             out.append((f"{m} has signed in", st not in ("Invited", "Held until roll-out")))

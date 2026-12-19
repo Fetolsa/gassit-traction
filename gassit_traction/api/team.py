@@ -6,7 +6,7 @@ import frappe
 from gassit_traction.eos import messaging
 from gassit_traction.eos.common import current_member, current_step, require_admin
 
-ROLE_MAP = {"Admin": "Traction Admin", "Leader": "Traction Leader", "Member": "Traction Member"}
+ROLE_MAP = {"Admin": "Traction Admin", "Leader": "Traction Leader", "Member": "Traction Member", "Board": "Traction Member"}
 
 
 def _ensure_user(member):
@@ -67,8 +67,10 @@ def save_member(member_name, seat, member_role, entity, reports_to, email, whats
 @frappe.whitelist(methods=["POST"])
 def invite(member):
     me = require_admin()
-    _ensure_user(member)
     m = frappe.get_doc("Traction Member", member)
+    if not (m.whatsapp or m.email):
+        frappe.throw(f"Add {member}'s WhatsApp number or email first.")
+    _ensure_user(member)
     messaging.send([member], "WhatsApp and email" if m.email else "WhatsApp", "invite", sent_by=me)
     return True
 

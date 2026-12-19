@@ -7,17 +7,18 @@ ROLES = ("Traction Admin", "Traction Leader", "Traction Member")
 
 MEMBERS = [
     # name, seat, role, entity, reports_to, email, status
-    ("Tolu", "Visionary and CEO", "Admin", "Gassit Corporate", None, "tolu@gassit.ng", "Invited"),
-    ("Lami", "General Manager", "Leader", "Gassit Corporate", "Tolu", "lami@gassit.ng", "Invited"),
-    ("Austyne", "Director, Sales and Marketing", "Leader", "Gassit B2B", "Tolu", "austyne@gassit.ng", "Invited"),
-    ("Deolu", "Finance and strategy", "Leader", "Gassit Corporate", "Tolu", "deolu@gassit.ng", "Invited"),
-    ("Omar", "Company Secretary", "Leader", "Gassit Corporate", "Tolu", "omar@gassit.ng", "Invited"),
-    ("Ezekiel", "Hubs manager", "Member", "Gassit Logistics", "Lami", "ezekiel@gassit.ng", "Held until roll-out"),
-    ("Makinde", "Logistics and fleet", "Member", "Gassit Logistics", "Lami", "makinde@gassit.ng", "Held until roll-out"),
-    ("Josephine", "Business development and marketing", "Member", "Gassit B2B", "Austyne", "josephine@gassit.ng", "Held until roll-out"),
-    ("Zainab", "Accounts", "Member", "Gassit Corporate", "Lami", "zainab@gassit.ng", "Held until roll-out"),
-    ("Subomi", "Cashier", "Member", "Gassit Epe", "Zainab", "subomi@gassit.ng", "Held until roll-out"),
-    ("Mirabelle", "Cashier", "Member", "Gassit Epe", "Zainab", "mirabelle@gassit.ng", "Held until roll-out"),
+    ("Tolu", "Visionary and CEO", "Admin", "Gassit Corporate", None, "", "Invited"),
+    ("Lami", "General Manager", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
+    ("Austyne", "Director, Sales and Marketing", "Leader", "Gassit B2B", "Tolu", "", "Invited"),
+    ("Deolu", "Finance and strategy", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
+    ("Omar", "Company Secretary", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
+    ("Femi", "Director", "Board", "Gassit Corporate", None, "", "Invited"),
+    ("Ezekiel", "Hubs manager", "Member", "Gassit Logistics", "Lami", "", "Held until roll-out"),
+    ("Makinde", "Logistics and fleet", "Member", "Gassit Logistics", "Lami", "", "Held until roll-out"),
+    ("Josephine", "Business development and marketing", "Member", "Gassit B2B", "Austyne", "", "Held until roll-out"),
+    ("Zainab", "Accounts", "Member", "Gassit Corporate", "Lami", "", "Held until roll-out"),
+    ("Subomi", "Cashier", "Member", "Gassit Epe", "Zainab", "", "Held until roll-out"),
+    ("Mirabelle", "Cashier", "Member", "Gassit Epe", "Zainab", "", "Held until roll-out"),
 ]
 
 # EOS default structure from Traction. No names until the structure is agreed.

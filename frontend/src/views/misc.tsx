@@ -140,12 +140,12 @@ function MemberForm({ n }: { n: string | null }) {
     <div className="row sp"><h3 style={{ margin: 0 }}>{n ? `Edit ${n}` : 'Add a member'}</h3><button onClick={() => setSheet(null)}>Close</button></div>
     <label>Name<input value={f.member_name} readOnly={!!n} onChange={set('member_name')} /></label>
     <label>Seat or cadre<input value={f.seat} onChange={set('seat')} /></label>
-    <div className="two"><label>Role<select value={f.member_role} onChange={set('member_role')}><Opts list={['Member', 'Leader', 'Admin']} /></select></label>
+    <div className="two"><label>Role<select value={f.member_role} onChange={set('member_role')}><Opts list={['Member', 'Leader', 'Admin', 'Board']} /></select></label>
       <label>Entity<select value={f.entity} onChange={set('entity')}><Opts list={['Gassit Epe', 'Gassit Logistics', 'Gassit B2B', 'Gassit Corporate']} /></select></label></div>
     <label>Reports to<select value={f.reports_to} onChange={set('reports_to')}><Opts list={st.team.map((x: any) => x.name).filter((x: string) => x !== n)} blank="Board" /></select></label>
     <label>Email<input type="email" value={f.email} onChange={set('email')} /></label>
     <label>WhatsApp number<input type="tel" value={f.whatsapp} onChange={set('whatsapp')} /></label>
-    <p className="m">{st.step >= 8 ? 'The invite goes by WhatsApp and email.' : 'Leaders are invited now. Members are held until roll-out at step 7.'}</p>
+    <p className="m">{st.step >= 8 ? 'The invite goes by WhatsApp and email.' : 'Leaders and Board are invited now. Members are captured now and invited at roll-out, after step 7.'} Board sees everything and gets summaries, but is not on the leadership team.</p>
     <div className="row"><button className="pri" style={{ flex: 1 }} onClick={async () => { if (await act('api.team.save_member', { ...f, existing: n || undefined }, n ? 'Saved.' : `${f.member_name} added.`)) setSheet(null) }}>{n ? 'Save' : 'Add member'}</button>
       {n && n !== st.me.name && <button onClick={async () => { if (await act('api.team.set_active', { member: n, active: m?.status === 'Deactivated' ? 1 : 0 })) setSheet(null) }}>{m?.status === 'Deactivated' ? 'Reactivate' : 'Deactivate'}</button>}</div>
   </>

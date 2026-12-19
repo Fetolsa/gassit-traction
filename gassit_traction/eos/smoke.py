@@ -44,7 +44,10 @@ def run():
         L = leaders()
         log.append(f"leaders: {L}")
 
-        # Step 0: invite leaders (creates users), everyone signs in, Focus Day poll
+        # Step 0: onboard everyone (details), invite leaders (creates users), they sign in, Focus Day poll
+        for i, p in enumerate(frappe.get_all("Traction Member", fields=["name", "member_role"])):
+            frappe.db.set_value("Traction Member", p.name, {"whatsapp": f"+234 800 000 {1000 + i}",
+                                "email": f"smoke{i}@example.com" if p.member_role != "Member" else None})
         for m in L:
             team.invite(m)
         for m in L:

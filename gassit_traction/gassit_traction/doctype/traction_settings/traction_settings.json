@@ -29,6 +29,10 @@
   "whatsapp_token",
   "whatsapp_verify_token",
   "whatsapp_template_language",
+  "sb_email",
+  "resend_api_key",
+  "email_from",
+  "email_reply_to",
   "sb_claude",
   "anthropic_api_key",
   "claude_model",
@@ -194,48 +198,75 @@
    "idx": 24
   },
   {
+   "fieldname": "sb_email",
+   "fieldtype": "Section Break",
+   "label": "Email (Resend)",
+   "idx": 25
+  },
+  {
+   "fieldname": "resend_api_key",
+   "fieldtype": "Password",
+   "label": "Resend API key",
+   "description": "Leave blank to use resend_api_key from the bench's common_site_config",
+   "idx": 26
+  },
+  {
+   "fieldname": "email_from",
+   "fieldtype": "Data",
+   "label": "From address",
+   "default": "The Gassit Way <way@gassit.ng>",
+   "description": "Must be on a domain verified in Resend",
+   "idx": 27
+  },
+  {
+   "fieldname": "email_reply_to",
+   "fieldtype": "Data",
+   "label": "Reply-to",
+   "idx": 28
+  },
+  {
    "fieldname": "sb_claude",
    "fieldtype": "Section Break",
    "label": "Claude",
-   "idx": 25
+   "idx": 29
   },
   {
    "fieldname": "anthropic_api_key",
    "fieldtype": "Password",
    "label": "Anthropic api key",
-   "idx": 26
+   "idx": 30
   },
   {
    "fieldname": "claude_model",
    "fieldtype": "Data",
    "label": "Claude model",
    "default": "claude-sonnet-5-5",
-   "idx": 27
+   "idx": 31
   },
   {
    "fieldname": "sb_push",
    "fieldtype": "Section Break",
    "label": "Web push",
-   "idx": 28
+   "idx": 32
   },
   {
    "fieldname": "vapid_public_key",
    "fieldtype": "Small Text",
    "label": "Vapid public key",
-   "idx": 29
+   "idx": 33
   },
   {
    "fieldname": "vapid_private_key",
    "fieldtype": "Password",
    "label": "Vapid private key",
-   "idx": 30
+   "idx": 34
   },
   {
    "fieldname": "vapid_subject",
    "fieldtype": "Data",
    "label": "Vapid subject",
    "default": "mailto:tolu@gassit.ng",
-   "idx": 31
+   "idx": 35
   }
  ],
  "istable": 0,
@@ -269,7 +300,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 00:00:00.000000",
+ "modified": "2026-12-19 04:10:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

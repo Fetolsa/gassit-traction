@@ -95,15 +95,47 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
                     want_em = want_em or bool(mem.email)
         if want_em and mem.email:
             try:
-                frappe.sendmail(recipients=[mem.email], subject="The Gassit Way",
-                                message=(text + ("<br><br>" + extra_email_body if extra_email_body else "")).replace("\n", "<br>"),
-                                now=True)
+                email_id = send_email(s, mem.email, "The Gassit Way", text, extra_email_body)
+                if email_id:
+                    ids[email_id] = m
                 sent += 1
             except Exception as e:  # noqa: BLE001
                 failed += 1
                 errors.append(f"{m} email: {e}")
         _push(m, "Gassit", text)
     msg.db_set({"sent_count": sent, "failed_count": failed, "wa_message_ids": json.dumps(ids), "error": "\n".join(errors)[:2000]})
+
+
+RESEND = "https://api.resend.com/emails"
+
+
+def _email_html(text, extra=None):
+    esc = frappe.utils.escape_html
+    body = esc(text).replace("\n", "<br>")
+    if extra:
+        body += "<br><br><div style=\"background:#f3f6fa;border-radius:8px;padding:12px;font-size:14px\">" + esc(extra).replace("\n", "<br>") + "</div>"
+    logo = get_url("/assets/gassit_traction/frontend/logo-mark.png")
+    return (f'<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;color:#0a2540">'
+            f'<img src="{logo}" alt="Gassit" width="72" style="display:block;margin:0 0 16px">'
+            f'<p style="font-size:16px;line-height:1.5">{body}</p>'
+            f'<p style="font-size:13px;color:#5b6b7c;margin-top:24px">The Gassit Way</p></div>')
+
+
+def send_email(s, to, subject, text, extra=None):
+    """Send through Resend (API key in Traction Settings, or resend_api_key in the bench config).
+    Falls back to Frappe's own email queue when no key is set. Returns the Resend email id."""
+    key = s.get_password("resend_api_key", raise_exception=False) or frappe.conf.get("resend_api_key")
+    if not key:
+        frappe.sendmail(recipients=[to], subject=subject, message=_email_html(text, extra), now=True)
+        return None
+    payload = {"from": s.email_from or "The Gassit Way <way@gassit.ng>", "to": [to], "subject": subject,
+               "html": _email_html(text, extra), "text": text + ("\n\n" + extra if extra else "")}
+    if s.email_reply_to:
+        payload["reply_to"] = s.email_reply_to
+    r = requests.post(RESEND, json=payload, headers={"Authorization": f"Bearer {key}"}, timeout=20)
+    if r.status_code >= 300:
+        raise Exception(r.text[:300])
+    return r.json().get("id")
 
 
 def _send_whatsapp(s, number, template, name, text):
@@ -153,6 +185,16 @@ def whatsapp_webhook():
                 _status(st.get("id"), st.get("status"))
             for m in val.get("messages", []):
                 _incoming(m.get("from"))
+    frappe.db.commit()
+    return "ok"
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def resend_webhook():
+    """Resend delivery events. Set the webhook URL to /api/method/gassit_traction.eos.messaging.resend_webhook"""
+    data = frappe.request.get_json(silent=True) or {}
+    status = {"email.delivered": "delivered", "email.opened": "read", "email.bounced": "failed"}.get(data.get("type", ""))
+    _status((data.get("data") or {}).get("email_id"), status)
     frappe.db.commit()
     return "ok"
 

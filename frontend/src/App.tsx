@@ -102,7 +102,7 @@ export default function App() {
   if (!st) return <div className="boot">{err ? <div style={{ textAlign: 'center', padding: 24 }}><p>{err}</p><button onClick={async () => { await logout(); location.reload() }}>Sign out</button></div> : 'Loading the Gassit Way…'}</div>
 
   const ctx: Ctx = { st, view, nav, refresh, act, toast, notify, sheet, setSheet, scope, setScope, busy }
-  const member = !st.me.leader
+  const member = !st.me.leader && !st.me.board
   const waiting = !!st.waiting
   const v = VIEWS[view] ? view : 'home'
   const bv = ['home', 'journey', 'scorecard', 'calendar'].includes(v) ? v : 'more'
