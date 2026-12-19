@@ -103,14 +103,15 @@ export function More() {
 }
 
 /* ---------------- Sheets ---------------- */
-const NT = ['Numbers due', 'To-dos due', 'Verify requests', 'L10 starting', 'EOS steps', 'Team messages']
+const NT0 = ['Numbers due', 'To-dos due', 'Verify requests', 'L10 starting', 'EOS steps', 'Team messages']
 // Stored keys stay as they are; these are the words people see
-const NTL: Record<string, string> = { 'Numbers due': 'Weekly numbers due', 'To-dos due': '7-day actions due', 'Verify requests': 'Checks to verify', 'L10 starting': 'Weekly meeting starting', 'EOS steps': 'Steps and sessions', 'Team messages': 'Team messages' }
+const NTL: Record<string, string> = { 'Numbers due': 'Weekly numbers due', 'To-dos due': '7-day actions due', 'Verify requests': 'Checks to verify', 'L10 starting': 'Weekly meeting starting', 'EOS steps': 'Steps and sessions', 'Team messages': 'Team messages', 'Team activity': 'Team activity (who signed in, voted, handed in)' }
 const b64 = (s: string) => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))) }
 
 function Profile() {
   const { st, setSheet, act, notify, toast, nav } = useApp()
-  const [prefs, setPrefs] = useState<Record<string, any>>(() => Object.fromEntries(NT.map(t => [t, st.me.prefs?.[t] || { p: true, w: ['Numbers due', 'L10 starting', 'EOS steps', 'Team messages'].includes(t), e: false }])))
+  const NT = st.me.admin ? [...NT0, 'Team activity'] : NT0
+  const [prefs, setPrefs] = useState<Record<string, any>>(() => Object.fromEntries(NT.map(t => [t, st.me.prefs?.[t] || { p: true, w: t !== 'Team activity' && ['Numbers due', 'L10 starting', 'EOS steps', 'Team messages'].includes(t), e: false }])))
   const setP = (t: string, k: string) => { const n = { ...prefs, [t]: { ...prefs[t], [k]: !prefs[t][k] } }; setPrefs(n); call('api.team.save_prefs', { prefs: n }).catch(() => toast('Could not save.', 'Not done', true)) }
   const turnOn = async () => {
     try {
@@ -128,7 +129,7 @@ function Profile() {
     <p className="m">{st.me.seat} · {st.me.role}</p>
     <h3 style={{ marginTop: 16 }}>Notifications</h3>
     <div className="scroll"><table className="nt"><thead><tr><th /><th>Push</th><th>WhatsApp</th><th>Email</th></tr></thead>
-      <tbody>{NT.map(t => <tr key={t}><th>{NTL[t]}</th>{['p', 'w', 'e'].map(k => <td key={k}><input type="checkbox" aria-label={`${t} ${k}`} checked={!!prefs[t][k]} onChange={() => setP(t, k)} /></td>)}</tr>)}</tbody></table></div>
+      <tbody>{NT.map(t => <tr key={t}><th>{NTL[t]}</th>{['p', 'w', 'e'].map(k => <td key={k}><input type="checkbox" aria-label={`${t} ${k}`} checked={!!prefs[t][k]} disabled={t === 'Team activity' && k !== 'p'} title={t === 'Team activity' && k !== 'p' ? 'Phone notification only' : undefined} onChange={() => setP(t, k)} /></td>)}</tr>)}</tbody></table></div>
     <div className="row" style={{ margin: '12px 0' }}><button className="pri" onClick={turnOn}>Turn on notifications on this device</button><button onClick={async () => {
         try { const r = await call('api.team.test_push', {}); toast(r.sent ? `Test sent to ${r.sent} of ${r.devices} device${r.devices > 1 ? 's' : ''}. It should arrive in a few seconds.` : `Not sent: ${r.failed.join('; ')}`, 'Notifications', !r.sent) }
         catch (e: any) { toast(e.message || 'Could not send the test.', 'Notifications', true) } }}>Send a test notification</button>

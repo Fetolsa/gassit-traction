@@ -22,6 +22,8 @@ def get_state():
     mdoc = frappe.get_doc("Traction Member", me)
     if mdoc.status == "Invited":
         mdoc.db_set("status", "Signed in")
+        from gassit_traction.eos import activity
+        activity.tell(f"{me} signed in to The Gassit Way for the first time.", actor=me)
 
     out = {
         "me": {"name": me, "seat": mdoc.seat, "role": mdoc.member_role, "leader": leader, "admin": is_admin(me), "is_administrator": frappe.session.user == "Administrator",
@@ -142,6 +144,8 @@ def _session(key, me):
         "key": key, "type": session_label(s.session_type), "status": s.status, "date": s.session_date, "input_due": s.input_due,
         "preread_date": s.preread_date, "held": s.held,
         "options": [o.option_date for o in s.options],
+        "windows": {str(o.option_date): [o.start_time or "09:00", o.end_time or "17:00"] for o in s.options},
+        "window": list(__import__("gassit_traction.api.sessions", fromlist=["window"]).window(s)),
         "docs": session_docs(key),
         "votes": [{"member": v.member, "date": v.option_date, "answer": v.answer} for v in s.votes],
         "submitted": submitted,
@@ -187,5 +191,7 @@ def sign_off():
             _ensure_user(m)
         messaging.send(held, "WhatsApp and email", "invite", sent_by=me)
     messaging.send(leaders(), "WhatsApp", "eos_step", sent_by=me)
+    from gassit_traction.eos import activity
+    activity.tell(f"{me} signed off step {step}: {STEPS[step]['title']}. Next: {STEPS[step + 1]['title']}.", actor=me)
     frappe.clear_cache(doctype="Traction Settings")
     return get_state()

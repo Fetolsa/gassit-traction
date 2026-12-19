@@ -9,6 +9,8 @@
   "session_type",
   "status",
   "session_date",
+  "start_time",
+  "end_time",
   "input_due",
   "preread_date",
   "options",
@@ -59,88 +61,102 @@
    "idx": 4
   },
   {
+   "fieldname": "start_time",
+   "fieldtype": "Data",
+   "label": "Start (Lagos)",
+   "in_list_view": 1,
+   "idx": 5
+  },
+  {
+   "fieldname": "end_time",
+   "fieldtype": "Data",
+   "label": "End (Lagos)",
+   "in_list_view": 1,
+   "idx": 6
+  },
+  {
    "fieldname": "input_due",
    "fieldtype": "Date",
    "label": "Input due",
-   "idx": 5
+   "idx": 7
   },
   {
    "fieldname": "preread_date",
    "fieldtype": "Date",
    "label": "Preread date",
-   "idx": 6
+   "idx": 8
   },
   {
    "fieldname": "options",
    "fieldtype": "Table",
    "label": "Options",
    "options": "EOS Session Option",
-   "idx": 7
+   "idx": 9
   },
   {
    "fieldname": "votes",
    "fieldtype": "Table",
    "label": "Votes",
    "options": "EOS Session Vote",
-   "idx": 8
+   "idx": 10
   },
   {
    "fieldname": "synthesis",
    "fieldtype": "JSON",
    "label": "Synthesis",
-   "idx": 9
+   "idx": 11
   },
   {
    "fieldname": "synthesis_source",
    "fieldtype": "Select",
    "label": "Synthesis source",
    "options": "\nClaude\nManual",
-   "idx": 10
+   "idx": 12
   },
   {
    "fieldname": "held",
    "fieldtype": "Check",
    "label": "Held",
-   "idx": 11
+   "idx": 13
   },
   {
    "fieldname": "facilitator",
    "fieldtype": "Data",
    "label": "Facilitator",
-   "idx": 12
+   "idx": 14
   },
   {
    "fieldname": "facilitator_votes",
    "fieldtype": "Long Text",
    "label": "Facilitator votes (JSON)",
-   "idx": 13
+   "idx": 15
   },
   {
    "fieldname": "facilitator_agree",
    "fieldtype": "Long Text",
    "label": "Facilitator tie agreement (JSON)",
-   "idx": 14
+   "idx": 16
   },
   {
    "fieldname": "invites_sent",
    "fieldtype": "Check",
    "label": "Calendar invites sent",
    "default": "0",
-   "idx": 15
+   "idx": 17
   },
   {
    "fieldname": "reminder_sent",
    "fieldtype": "Check",
    "label": "Day-before reminder sent",
    "default": "0",
-   "idx": 16
+   "idx": 18
   },
   {
    "fieldname": "confirmations",
    "fieldtype": "Table",
    "label": "Confirmations",
    "options": "EOS Session Confirmation",
-   "idx": 17
+   "idx": 19
   }
  ],
  "istable": 0,
@@ -181,7 +197,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 18:00:00.000000",
+ "modified": "2026-12-19 19:30:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

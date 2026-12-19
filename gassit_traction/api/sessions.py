@@ -2,7 +2,7 @@
 import frappe
 from frappe.utils import add_days, getdate, now_datetime
 
-from gassit_traction.eos import messaging
+from gassit_traction.eos import activity, messaging
 from gassit_traction.eos.claude import QUESTIONS, synthesise
 from gassit_traction.eos.common import (current_member, session_label, current_step, integrator, is_admin, is_board, is_leader, leaders,
                                         require_approver, require_leader)
@@ -10,6 +10,25 @@ from gassit_traction.eos.common import (current_member, session_label, current_s
 # The Focus Day is agreed in step 0 and covers steps 1 to 4 (chart, Rocks, meeting pulse, Scorecard)
 STEPS_FOR = {"fd": (0, 1, 2, 3, 4), "v5": (5,), "v6": (6,)}
 SESSION_HOURS = {"fd": ("09:00", "17:00"), "v5": ("09:00", "17:00"), "v6": ("09:00", "17:00")}
+
+
+def window(s):
+    """The agreed time window (Lagos time) for a session, falling back to the standard day."""
+    d = SESSION_HOURS.get(s.name, ("09:00", "17:00"))
+    return (s.get("start_time") or d[0], s.get("end_time") or d[1])
+
+
+def houston(t):
+    """Lagos time to Houston time (7 hours behind in winter)."""
+    return f"{(int(t[:2]) - 7) % 24:02d}:{t[3:5]}"
+
+
+def _hhmm(t):
+    import re
+    t = (t or "").strip()[:5]
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+        frappe.throw("Give times as HH:MM, for example 09:00.")
+    return t
 
 
 def _require_session_step(key, steps=None):
@@ -29,6 +48,9 @@ def vote(session, option_date, answer):
         frappe.throw("The date is already agreed.")
     if str(getdate(option_date)) not in [str(o.option_date) for o in s.options]:
         frappe.throw("That date is not one of the options.")
+    opts = {str(o.option_date) for o in s.options}
+    mine = lambda: {str(v.option_date) for v in s.votes if v.member == me and str(v.option_date) in opts}  # noqa: E731
+    was_complete = mine() == opts
     for v in s.votes:
         if v.member == me and str(v.option_date) == str(getdate(option_date)):
             v.answer = answer
@@ -36,21 +58,41 @@ def vote(session, option_date, answer):
     else:
         s.append("votes", {"member": me, "option_date": option_date, "answer": answer})
     s.save(ignore_permissions=True)
+    if not was_complete and mine() == opts:
+        L = leaders()
+        n = sum(1 for m in L if opts <= {str(v.option_date) for v in s.votes if v.member == m})
+        activity.tell(f"{me} voted on the {session_label(s.session_type)} dates ({n} of {len(L)})."
+                      + (" Everyone has voted: you can confirm the date." if n == len(L) else ""), actor=me)
     return True
 
 
 @frappe.whitelist(methods=["POST"])
 def set_options(session, dates):
-    """The Visionary or Integrator proposes the dates the leaders vote on."""
+    """The Visionary or Integrator proposes two dates, each with a time window (Lagos time), for the leaders to vote on."""
     require_approver()
     _require_session_step(session, (STEPS_FOR[session][0],))
     s = frappe.get_doc("EOS Session", session)
     if s.session_date:
         frappe.throw("The date is already agreed.")
-    ds = sorted({str(getdate(x)) for x in (frappe.parse_json(dates) or []) if x})
-    if not 1 <= len(ds) <= 6:
-        frappe.throw("Propose 1 to 6 dates.")
-    s.set("options", [{"option_date": x} for x in ds])
+    rows = []
+    for x in frappe.parse_json(dates) or []:
+        if not x:
+            continue
+        if isinstance(x, str):
+            x = {"date": x}
+        if not x.get("date"):
+            continue
+        st, en = _hhmm(x.get("start") or "09:00"), _hhmm(x.get("end") or "17:00")
+        if en <= st:
+            frappe.throw("Each time window must end after it starts.")
+        rows.append({"option_date": str(getdate(x["date"])), "start_time": st, "end_time": en})
+    if len(rows) != 2:
+        frappe.throw("Propose 2 dates, each with a time window.")
+    if rows[0]["option_date"] == rows[1]["option_date"]:
+        frappe.throw("Choose two different dates.")
+    rows.sort(key=lambda r: r["option_date"])
+    ds = [r["option_date"] for r in rows]
+    s.set("options", rows)
     s.set("votes", [v for v in s.votes if str(v.option_date) in ds])
     s.save(ignore_permissions=True)
     return True
@@ -66,13 +108,19 @@ def confirm_date(session, session_date):
     if not all(m in voted for m in L):
         frappe.throw("Every leader must vote first.")
     d = getdate(session_date)
+    opt = next((o for o in s.options if str(o.option_date) == str(d)), None)
+    if not opt:
+        frappe.throw("That date is not one of the options.")
     s.session_date, s.status = d, "Input"
+    s.start_time, s.end_time = opt.start_time or "09:00", opt.end_time or "17:00"
     # Private preparation is due before the day, then Claude brings it together as the pre-read
     days = (2, 1) if session == "fd" else (5, 3)
     s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
     s.save(ignore_permissions=True)
     messaging.send(L, "WhatsApp and email", "session", sent_by=me)
     send_calendar_invites(session)
+    activity.tell(f"{me} booked the {session_label(s.session_type)} for {frappe.utils.formatdate(d, 'EEE d MMM')}, "
+                  f"{s.start_time} to {s.end_time} Lagos. Invites sent.", actor=me)
     return True
 
 
@@ -100,12 +148,12 @@ def send_calendar_invites(session):
     s = frappe.get_doc("EOS Session", session)
     if not s.session_date:
         return 0
-    start, end = SESSION_HOURS.get(session, ("09:00", "17:00"))
+    start, end = window(s)
     people = [(m, frappe.db.get_value("Traction Member", m, "email")) for m in leaders()]
     people = [(m, e) for m, e in people if e]
     ics = _ics(s, start, end, f"gassit-way-{session}-{s.session_date}@ourway.gassit.io", people)
     when = frappe.utils.formatdate(s.session_date, "EEEE d MMMM yyyy")
-    hou = lambda t: f"{(int(t[:2]) - 7) % 24:02d}:{t[3:]}"  # noqa: E731  Houston is 7 hours behind Lagos in winter
+    hou = houston
     st = frappe.get_single("Traction Settings")
     sent = 0
     for m, e in people:
@@ -175,6 +223,7 @@ def facilitator_vote(session, candidate):
     if candidate not in P:
         frappe.throw("Choose someone from the list.")
     votes, _ = _fac(s)
+    before_voted = me in votes
     votes[me] = candidate
     s.facilitator_votes = frappe.as_json(votes)
     st = facilitator_state(s, me)
@@ -183,7 +232,14 @@ def facilitator_vote(session, candidate):
     elif st["done"]:
         s.facilitator_agree = frappe.as_json({})
     s.save(ignore_permissions=True)
-    return facilitator_state(s, me)
+    after = facilitator_state(s, me)
+    if s.facilitator:
+        activity.tell(f"{s.facilitator} will facilitate the {session_label(s.session_type)}: everyone has voted.", actor=me)
+    elif after["done"]:
+        activity.tell(f"The facilitator vote is tied between {', '.join(after['tied'])}. They need to agree on one.", actor=me)
+    elif not before_voted:
+        activity.tell(f"{me} voted for the facilitator ({len(votes)} of {len(P)}).", actor=me)
+    return after
 
 
 @frappe.whitelist(methods=["POST"])
@@ -209,6 +265,7 @@ def facilitator_agree(session, candidate=None, confirm=0):
     s.facilitator_agree = frappe.as_json(agree)
     if agree.get("proposed") and all(m in agree.get("confirmed", []) for m in st["people"]):
         s.facilitator = agree["proposed"]
+        activity.tell(f"{s.facilitator} will facilitate the {session_label(s.session_type)}: the tie is settled.", actor=me)
     s.save(ignore_permissions=True)
     return facilitator_state(s, me)
 
@@ -231,6 +288,12 @@ def save_input(session, answers, submit=0):
             frappe.throw("Answer every question first: " + "; ".join(m.split(" (")[0] for m in missing))
         doc.submitted, doc.submitted_on = 1, now_datetime()
     doc.save(ignore_permissions=True) if name else doc.insert(ignore_permissions=True)
+    if int(submit):
+        L = leaders()
+        n = frappe.db.count("EOS Session Input", {"session": session, "submitted": 1, "member": ["in", L]})
+        label = session_label(frappe.db.get_value("EOS Session", session, "session_type"))
+        activity.tell(f"{me} handed in their {label} preparation ({n} of {len(L)})."
+                      + (" Everyone is in: you can bring it together." if n == len(L) else ""), actor=me)
     return True
 
 

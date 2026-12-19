@@ -24,6 +24,7 @@ def _sign():
 def run():
     sent = []
     orig_send = messaging.send
+    frappe.flags.gw_activity_log = []
     messaging.send = lambda members, channel, template="custom", body=None, **kw: sent.append((tuple(members), channel, template)) or "stub"
     orig_email = messaging.send_email
     messaging.send_email = lambda st_, to, subject, text, extra=None, attachments=None: sent.append(((to,), "Email", subject)) or "stub"
@@ -62,11 +63,22 @@ def run():
         for m in L:
             _as(m); state.get_state()
             team.tour_done(commit=1)  # the welcome tour ends with "I'm in"
+        # Two dates, each with a time window; anything else is refused
+        _as("Tolu")
+        for bad in ([{"date": "2026-12-29"}], [{"date": "2026-12-29", "start": "15:00", "end": "10:00"}, {"date": "2026-12-30"}]):
+            try:
+                sessions.set_options("fd", frappe.as_json(bad)); log.append("WRONG: bad options accepted")
+            except frappe.ValidationError:
+                frappe.clear_messages()
+        sessions.set_options("fd", frappe.as_json([{"date": "2026-12-29", "start": "10:00", "end": "15:00"}, {"date": "2026-12-30", "start": "09:00", "end": "14:00"}]))
         for m in L:
             _as(m)
-            for o in ["2026-12-22", "2026-12-23", "2026-12-29", "2026-12-30"]:
+            for o in ["2026-12-29", "2026-12-30"]:
                 sessions.vote("fd", o, "Works" if o == "2026-12-29" else "Could")
         _as("Tolu"); sessions.confirm_date("fd", "2026-12-29")
+        _fd = frappe.get_doc("EOS Session", "fd")
+        log.append(f"fd booked window: {_fd.session_date} {_fd.start_time}-{_fd.end_time}")
+        assert (_fd.start_time, _fd.end_time) == ("10:00", "15:00"), "window not carried to the booking"
         log.append(f"calendar invites emailed: {sum(1 for x in sent if x[1] == 'Email' and 'Focus Day' in str(x[2]))}")
         # Facilitator: everyone but Tolu votes; force a tie, then the tied pair is agreed and confirmed
         P = sessions.facilitator_people()
@@ -184,6 +196,10 @@ def run():
         log.append("RESULT: ERROR")
     finally:
         messaging.send = orig_send
+        acts = frappe.flags.gw_activity_log or []
+        log.append(f"activity alerts for Tolu: {len(acts)}, e.g. {acts[:3]} ... {acts[-2:]}")
+        assert any("for the first time" in a for a in acts) and any("I'm in" in a for a in acts), "activity alerts missing"
+        frappe.flags.gw_activity_log = None
         sessions.synthesise = orig_syn
         messaging.send_email = orig_email
         frappe.set_user("Administrator")
@@ -210,7 +226,7 @@ def run_empty():
         log.append(f"seats {frappe.db.count('Accountability Seat')}, clean-up {frappe.db.count('Data Cleanup Item')}, processes {frappe.db.count('Core Process')}")
         log.append(f"fd options: {len(frappe.get_doc('EOS Session', 'fd').options)}")
         from gassit_traction.api import sessions, tools
-        sessions.set_options("fd", frappe.as_json(["2026-12-29", "2026-12-30"]))
+        sessions.set_options("fd", frappe.as_json([{"date": "2026-12-29", "start": "10:00", "end": "15:00"}, {"date": "2026-12-30", "start": "09:00", "end": "14:00"}]))
         log.append(f"fd options after proposing: {[str(o.option_date) for o in frappe.get_doc('EOS Session', 'fd').options]}")
         frappe.db.set_single_value("Traction Settings", "current_step", 1)
         tools.start_chart("eos")

@@ -42,10 +42,12 @@ def daily():
         _send_each(missing, "input_due")
     # EOS session tomorrow: push and email to every leader (once)
     for s in frappe.get_all("EOS Session", filters={"session_date": add_days(d, 1), "reminder_sent": 0, "held": 0},
-                            fields=["name", "session_type"]):
+                            fields=["name", "session_type", "start_time", "end_time"]):
+        from gassit_traction.api.sessions import houston, window
+        st_, en_ = window(s)
         from gassit_traction.eos import messaging
         messaging.send(leaders(), "Email", "custom", sent_by=None,
-                       body=f"Hi {{name}}, a reminder: the {session_label(s.session_type)} is tomorrow, 09:00 to 17:00 Lagos time. "
+                       body=f"Hi {{name}}, a reminder: the {session_label(s.session_type)} is tomorrow, {st_} to {en_} Lagos time ({houston(st_)} to {houston(en_)} in Houston). "
                             "Have your preparation in, read the session reading, and come ready to decide. Open the app: {url}")
         frappe.db.set_value("EOS Session", s.name, "reminder_sent", 1)
     # To-dos due tomorrow

@@ -133,9 +133,14 @@ def tour_done(commit=0):
     from frappe.utils import now_datetime
     me = current_member()
     m = frappe.get_doc("Traction Member", me)
+    from gassit_traction.eos import activity
+    first_read = not m.tour_seen
     m.db_set("tour_seen", 1)
     if int(commit) and not m.committed:
         m.db_set({"committed": 1, "committed_on": now_datetime()})
+        activity.tell(f"{me} said “I'm in”. They have read the welcome tour and committed to The Gassit Way.", actor=me)
+    elif first_read:
+        activity.tell(f"{me} read the welcome tour.", actor=me)
     return {"tour_seen": 1, "committed": int(m.committed or int(commit))}
 
 

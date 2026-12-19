@@ -189,19 +189,36 @@ export function PollCard({ k }: { k: string }) {
   const s = st.sessions.find((x: any) => x.key === k)
   const [pick, setPick] = useState('')
   const [edit, setEdit] = useState(false)
-  const [ds, setDs] = useState<string[]>([])
+  const blank = () => [{ date: '', start: '09:00', end: '17:00' }, { date: '', start: '09:00', end: '17:00' }]
+  const [ds, setDs] = useState<{ date: string; start: string; end: string }[]>(blank)
   if (!s) return null
+  const W = (o: string) => (s.windows || {})[o] || ['09:00', '17:00']
+  const hou = (t: string) => `${String((+t.slice(0, 2) + 17) % 24).padStart(2, '0')}:${t.slice(3, 5)}`
+  const win = (a: string, b: string) => `${a}–${b} Lagos (${hou(a)}–${hou(b)} Houston)`
+  const ready = ds.every(d => d.date && d.start && d.end && d.end > d.start) && ds[0].date !== ds[1].date
   const propose = () => <div className="card"><h3>Propose dates: {SN[k]}</h3>
-    <p className="m">{TOPIC[k]}. Offer 2 to 4 dates; the leaders then mark each one Works, Could or Can't.</p>
-    {[0, 1, 2, 3].map(i => <input key={i} type="date" aria-label={`Date ${i + 1}`} value={ds[i] || ''} style={{ marginBottom: 6 }}
-      onChange={e => { const x = [...ds]; x[i] = e.target.value; setDs(x) }} />)}
-    <div className="row"><button className="pri" disabled={busy || ds.filter(Boolean).length < 1} onClick={async () => {
-      if (await act('api.sessions.set_options', { session: k, dates: ds.filter(Boolean) }, 'Dates proposed. Leaders can vote now.')) setEdit(false) }}>Offer these dates</button>
+    <p className="m">{TOPIC[k]}. Offer 2 dates, each with a time window in Lagos time. The leaders then mark each one Works, Could or Can't.</p>
+    {ds.map((d, i) => <div key={i} style={{ marginBottom: 10 }}>
+      <label className="m" style={{ display: 'block', marginBottom: 4 }}>Option {i + 1}</label>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+        <input type="date" aria-label={`Option ${i + 1} date`} value={d.date} style={{ flex: '2 1 150px' }}
+          onChange={e => { const x = [...ds]; x[i] = { ...d, date: e.target.value }; setDs(x) }} />
+        <input type="time" aria-label={`Option ${i + 1} start`} value={d.start} style={{ flex: '1 1 90px' }}
+          onChange={e => { const x = [...ds]; x[i] = { ...d, start: e.target.value }; setDs(x) }} />
+        <span className="m" style={{ alignSelf: 'center' }}>to</span>
+        <input type="time" aria-label={`Option ${i + 1} end`} value={d.end} style={{ flex: '1 1 90px' }}
+          onChange={e => { const x = [...ds]; x[i] = { ...d, end: e.target.value }; setDs(x) }} />
+      </div>
+      {d.start && d.end && <p className="m" style={{ margin: '4px 0 0' }}>{d.end > d.start ? `Houston: ${hou(d.start)} to ${hou(d.end)}` : 'The end must be after the start.'}</p>}
+    </div>)}
+    {ds[0].date && ds[0].date === ds[1].date && <p className="m">Choose two different dates.</p>}
+    <div className="row"><button className="pri" disabled={busy || !ready} onClick={async () => {
+      if (await act('api.sessions.set_options', { session: k, dates: ds }, 'Dates proposed. Leaders can vote now.')) setEdit(false) }}>Offer these dates</button>
       {s.options.length > 0 && <button className="lk" onClick={() => setEdit(false)}>Cancel</button>}</div></div>
   if (!s.date && can.approver(st) && (edit || !s.options.length)) return propose()
   if (!s.date && !s.options.length) return <div className="card"><h3>{SN[k]}</h3><p className="m">{TOPIC[k]}. Waiting for the Visionary or Integrator to propose dates.</p></div>
   if (s.date) return <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>{SN[k]}</h3><span className="tag ok">Booked</span></div>
-    <p style={{ margin: '8px 0 0' }}><b>{fd(s.date)}</b> · full day · {TOPIC[k]}</p>
+    <p style={{ margin: '8px 0 0' }}><b>{fd(s.date)}</b> · {win(s.window[0], s.window[1])} · {TOPIC[k]}</p>
     <p className="m" style={{ margin: '4px 0 0' }}>Invites sent by WhatsApp and email.{s.input_due ? ` Private input due ${fd(s.input_due)}; reading ${fd(s.preread_date)}.` : ''}</p></div>
   const L: string[] = st.leaders
   const vote = (m: string, o: string) => s.votes.find((v: any) => v.member === m && v.date === o)?.answer
@@ -210,20 +227,20 @@ export function PollCard({ k }: { k: string }) {
   const best = [...s.options].sort((a, b) => sc(b) - sc(a))[0]
   const next = (a?: string) => a === 'Works' ? 'Could' : a === 'Could' ? "Can't" : 'Works'
   return <div className="card"><h3>Agree the date: {SN[k]}</h3>
-    <p className="m">{TOPIC[k]}. Mark each date for yourself. Lagos is 7 hours ahead of Houston.</p>
-    <div className="scroll"><table className="gw"><thead><tr><th>Leader</th>{s.options.map((o: string) => <th key={o}>{fd(o)}</th>)}</tr></thead>
+    <p className="m">{TOPIC[k]}. Mark each option for yourself.</p>
+    <div className="scroll"><table className="gw"><thead><tr><th>Leader</th>{s.options.map((o: string) => <th key={o}>{fd(o)}<div className="m" style={{ fontWeight: 400 }}>{W(o)[0]}–{W(o)[1]} Lagos<br />{hou(W(o)[0])}–{hou(W(o)[1])} Houston</div></th>)}</tr></thead>
       <tbody>{L.map(m => <tr key={m}><th>{m}</th>{s.options.map((o: string) => { const a = vote(m, o); return <td key={o}>
         <button className={`yn ${a === 'Works' ? 'y' : a === "Can't" ? 'n' : ''}`} disabled={m !== st.me.name || busy}
           onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) })}>{a || '—'}</button></td> })}</tr>)}
         <tr><th>Score</th>{s.options.map((o: string) => <td key={o}><b>{sc(o)}</b></td>)}</tr></tbody></table></div>
     <p className="m">{voted} of {L.length} have voted.</p>
     {can.approver(st) && <div className="row"><select style={{ width: 'auto' }} aria-label="Date" value={pick || best} onChange={e => setPick(e.target.value)}>
-      {s.options.map((o: string) => <option key={o} value={o}>{fd(o)}</option>)}</select>
+      {s.options.map((o: string) => <option key={o} value={o}>{fd(o)}, {W(o)[0]}–{W(o)[1]}</option>)}</select>
       <button className="pri" disabled={voted < L.length || busy} onClick={async () => {
         const d = pick || best
-        if (await act('api.sessions.confirm_date', { session: k, session_date: d })) notify(`${SN[k]} booked for ${fd(d)}. Invites sent.`)
+        if (await act('api.sessions.confirm_date', { session: k, session_date: d })) notify(`${SN[k]} booked for ${fd(d)}, ${W(d)[0]}–${W(d)[1]} Lagos. Invites sent.`)
       }}>Confirm and send invites</button>
-      <button className="lk" onClick={() => { setDs(s.options); setEdit(true) }}>Change the dates</button></div>}
+      <button className="lk" onClick={() => { setDs(s.options.slice(0, 2).map((o: string) => ({ date: o, start: W(o)[0], end: W(o)[1] })).concat(blank()).slice(0, 2)); setEdit(true) }}>Change the dates</button></div>}
   </div>
 }
 export { SN, pd }
