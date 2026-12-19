@@ -37,7 +37,7 @@ function Login() {
       <form className="lg" onSubmit={submit} noValidate>
         <Wordmark height={52} />
         <h1 style={{ marginTop: 18 }}>The Gassit Way</h1>
-        <p>How Gassit runs. Sign in with your OyaSync account.</p>
+        <p>How Gassit runs. Sign in with the email your invite was sent to.</p>
         <label htmlFor="em">Email<input id="em" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label htmlFor="pw">Password<input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
         <p className="err">{err}</p>
