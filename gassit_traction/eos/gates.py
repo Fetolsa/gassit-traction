@@ -14,7 +14,7 @@ def _lines(text):
 
 
 def _session(key):
-    return frappe.db.get_value("EOS Session", key, ["name", "session_date", "status", "held", "synthesis"], as_dict=True)
+    return frappe.db.get_value("EOS Session", key, ["name", "session_date", "status", "held", "synthesis", "facilitator"], as_dict=True)
 
 
 def _session_gates(key):
