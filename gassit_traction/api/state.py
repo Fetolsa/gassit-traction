@@ -159,6 +159,11 @@ def sign_off():
         # Lock in the Visionary and Integrator from the agreed chart
         frappe.db.set_single_value("Traction Settings", "visionary", frappe.db.get_value("Accountability Seat", {"seat_kind": "Visionary"}, "person"))
         frappe.db.set_single_value("Traction Settings", "integrator", frappe.db.get_value("Accountability Seat", {"seat_kind": "Integrator"}, "person"))
+        held = {}
+        for x in frappe.get_all("Accountability Seat", filters={"person": ["is", "set"]}, fields=["person", "seat_name"], order_by="sort_order"):
+            held.setdefault(x.person, []).append(x.seat_name)
+        for person, seats in held.items():
+            frappe.db.set_value("Traction Member", person, "seat", " and ".join(seats))
     if step == 7:
         # Roll-out: invite everyone held back
         from gassit_traction.api.team import _ensure_user

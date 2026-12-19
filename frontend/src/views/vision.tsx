@@ -139,12 +139,22 @@ export function People() {
 
 export function Process() {
   const { st, act } = useApp()
+  const [t, setT] = useState(''), [o, setO] = useState('')
+  const L = st.processes || [], ed = can.leader(st)
   return <>
     <h2>Process and numbers</h2>
     <p className="sub">Document each core process (identify it, document the 20% that gets 80% of results, package it), then make sure it is Followed By All. Then give every person one meaningful, manageable number.</p>
-    <div className="card"><h3>Core processes: Gassit's proven process</h3><ul className="lst">{(st.processes || []).map((p: any) => <li key={p.name}><div className="hd">
-      <div><div className="t">{p.title}</div><div className="m">Owner {p.owner_member}</div></div>
-      <div className="seg">{['Not documented', 'Documented', 'Followed by all'].map(s => <button key={s} className={p.status === s ? 'on' : ''}
-        onClick={() => act('api.tools.set_process_status', { process: p.name, status: s })}>{s}</button>)}</div></div></li>)}</ul></div>
+    <div className="card"><h3>Core processes</h3>
+      {ed && !L.length && <div className="row" style={{ marginBottom: 10 }}><button onClick={() => act('api.tools.processes_from_vto', {}, 'Listed from the proven process in the V/TO.')}>Start from our agreed proven process</button>
+        <span className="m">or add them one by one below.</span></div>}
+      <ul className="lst">{L.length ? L.map((p: any) => <li key={p.name}><div className="hd">
+      <div><div className="t">{p.title}</div><div className="m">{p.owner_member ? `Owner ${p.owner_member}` : 'No owner yet'}</div></div>
+      <div className="seg">{['Not documented', 'Documented', 'Followed by all'].map(s => <button key={s} className={p.status === s ? 'on' : ''} disabled={!ed}
+        onClick={() => act('api.tools.set_process_status', { process: p.name, status: s })}>{s}</button>)}</div></div>
+        {ed && <button className="lk" onClick={() => act('api.tools.delete_process', { process: p.name })}>Remove</button>}</li>) : <li className="m">No core processes listed yet.</li>}</ul>
+      {ed && <div className="row" style={{ marginTop: 10 }}><input value={t} onChange={e => setT(e.target.value)} placeholder="Process, e.g. HR, Sales, Delivery" aria-label="Process name" style={{ flex: 2 }} />
+        <select value={o} onChange={e => setO(e.target.value)} aria-label="Owner" style={{ flex: 1 }}><option value="">Owner</option>{st.leaders.map((x: string) => <option key={x}>{x}</option>)}</select>
+        <button className="pri" disabled={!t.trim()} onClick={async () => { if (await act('api.tools.add_process', { title: t, owner_member: o })) { setT(''); setO('') } }}>Add</button></div>}
+    </div>
   </>
 }

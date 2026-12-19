@@ -140,7 +140,7 @@ function MemberForm({ n }: { n: string | null }) {
   return <>
     <div className="row sp"><h3 style={{ margin: 0 }}>{n ? `Edit ${n}` : 'Add a member'}</h3><button onClick={() => setSheet(null)}>Close</button></div>
     <label>Name<input value={f.member_name} readOnly={!!n} onChange={set('member_name')} /></label>
-    <label>Seat or cadre<input value={f.seat} onChange={set('seat')} /></label>
+    <label>Job title today (optional; EOS seats come from the Accountability Chart)<input value={f.seat} onChange={set('seat')} /></label>
     <div className="two"><label>Role<select value={f.member_role} onChange={set('member_role')}><Opts list={['Member', 'Leader', 'Admin', 'Board']} /></select></label>
       <label>Entity<select value={f.entity} onChange={set('entity')}><Opts list={['Gassit Epe', 'Gassit Logistics', 'Gassit B2B', 'Gassit Corporate']} /></select></label></div>
     <label>Reports to<select value={f.reports_to} onChange={set('reports_to')}><Opts list={st.team.map((x: any) => x.name).filter((x: string) => x !== n)} blank="Board" /></select></label>

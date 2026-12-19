@@ -120,19 +120,19 @@ export function Team() {
   const adm = can.admin(st), L = st.team, on = L.filter((x: any) => !['Deactivated', 'Held until roll-out'].includes(x.status))
   const c = (k: string) => on.filter((x: any) => x.status === k).length
   const wa = (x: any) => x.whatsapp ? <a href={`https://wa.me/${String(x.whatsapp).replace(/\D/g, '')}`} style={{ color: 'var(--sky)' }}>{x.whatsapp}</a> : null
-  const missing = (x: any) => { if (!st.me.leader && !st.me.board) return ''; const m = [!x.seat && 'seat', !/^\+\d[\d\s]{7,}$/.test(x.whatsapp || '') && 'WhatsApp', !x.email && x.member_role !== 'Member' && 'email'].filter(Boolean); return m.join(', ') }
+  const missing = (x: any) => { if (!st.me.leader && !st.me.board) return ''; const m = [!/^\+\d[\d\s]{7,}$/.test(x.whatsapp || '') && 'WhatsApp', !x.email && x.member_role !== 'Member' && 'email'].filter(Boolean); return m.join(', ') }
   const actions = (x: any) => adm && <div className="row">
     <button onClick={() => setSheet({ k: 'mem', n: x.name })}>Edit</button>
     {!['Held until roll-out', 'Deactivated'].includes(x.status) && <button disabled={!x.whatsapp && !x.email} title={!x.whatsapp && !x.email ? 'Add WhatsApp or email first' : ''} onClick={() => act('api.team.invite', { member: x.name }, `Invite sent to ${x.name}.`)}>{x.status === 'Invited' ? 'Send invite' : 'Resend invite'}</button>}
   </div>
   return <>
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
-    <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their seat, WhatsApp and email. Invite the leaders and the Board now and agree the Focus Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
+    <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Seats come later, from the Accountability Chart. Invite the leaders and the Board now and agree the Focus Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
     {st.step === 0 && <PollCard k="fd" />}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
       <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
-    <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Seat</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
+    <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Seat / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
       <tbody>{L.map((x: any) => <tr key={x.name} className={['Deactivated', 'Held until roll-out'].includes(x.status) ? 'xo' : ''}>
         <th>{x.name}</th><td>{x.seat}</td><td>{x.member_role}</td><td>{x.entity}</td><td>{x.reports_to}</td>
         {st.me.leader && <><td>{x.email}</td><td>{wa(x)}</td></>}
@@ -151,7 +151,18 @@ export function PollCard({ k }: { k: string }) {
   const { st, act, notify, busy } = useApp()
   const s = st.sessions.find((x: any) => x.key === k)
   const [pick, setPick] = useState('')
+  const [edit, setEdit] = useState(false)
+  const [ds, setDs] = useState<string[]>([])
   if (!s) return null
+  const propose = () => <div className="card"><h3>Propose dates: {SN[k]}</h3>
+    <p className="m">{TOPIC[k]}. Offer 2 to 4 dates; the leaders then mark each one Works, Could or Can't.</p>
+    {[0, 1, 2, 3].map(i => <input key={i} type="date" aria-label={`Date ${i + 1}`} value={ds[i] || ''} style={{ marginBottom: 6 }}
+      onChange={e => { const x = [...ds]; x[i] = e.target.value; setDs(x) }} />)}
+    <div className="row"><button className="pri" disabled={busy || ds.filter(Boolean).length < 1} onClick={async () => {
+      if (await act('api.sessions.set_options', { session: k, dates: ds.filter(Boolean) }, 'Dates proposed. Leaders can vote now.')) setEdit(false) }}>Offer these dates</button>
+      {s.options.length > 0 && <button className="lk" onClick={() => setEdit(false)}>Cancel</button>}</div></div>
+  if (!s.date && can.approver(st) && (edit || !s.options.length)) return propose()
+  if (!s.date && !s.options.length) return <div className="card"><h3>{SN[k]}</h3><p className="m">{TOPIC[k]}. Waiting for the Visionary or Integrator to propose dates.</p></div>
   if (s.date) return <div className="card"><div className="hd"><h3 style={{ margin: 0 }}>{SN[k]}</h3><span className="tag ok">Booked</span></div>
     <p style={{ margin: '8px 0 0' }}><b>{fd(s.date)}</b> · full day · {TOPIC[k]}</p>
     <p className="m" style={{ margin: '4px 0 0' }}>Invites sent by WhatsApp and email.{s.input_due ? ` Private input due ${fd(s.input_due)}; pre-read ${fd(s.preread_date)}.` : ''}</p></div>
@@ -174,7 +185,8 @@ export function PollCard({ k }: { k: string }) {
       <button className="pri" disabled={voted < L.length || busy} onClick={async () => {
         const d = pick || best
         if (await act('api.sessions.confirm_date', { session: k, session_date: d })) notify(`${SN[k]} booked for ${fd(d)}. Invites sent.`)
-      }}>Confirm and send invites</button></div>}
+      }}>Confirm and send invites</button>
+      <button className="lk" onClick={() => { setDs(s.options); setEdit(true) }}>Change the dates</button></div>}
   </div>
 }
 export { SN, pd }

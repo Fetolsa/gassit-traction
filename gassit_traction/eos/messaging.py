@@ -159,18 +159,19 @@ def welcome(mem, with_link=True):
     role, first, seat = mem.member_role, mem.member_name, mem.seat or ""
 
     if role in ("Leader", "Admin"):
-        you = [f"You are on the leadership team{(' as ' + seat) if seat else ''}. We set the system up together first, then roll it out to everyone.",
-               "Weekly: own your Scorecard numbers (in by Friday 16:00 WAT) and attend the Monday L10, 90 minutes, on time.",
-               "Every 90 days: own your Rocks, report each week on track or off track, and close each one done or not done.",
+        you = [f"You are on the leadership team{(' as ' + seat) if seat else ''}. We set the system up together first, step by step, then roll it out to everyone.",
+               "Your input counts: before each session you give your views privately in the app; we bring them together and agree in the room.",
+               "Once we agree them: own your Scorecard numbers each week and attend the weekly L10 meeting: same day, same time, 90 minutes, on time.",
+               "Every 90 days, once Rocks are set: own yours, report each week on track or off track, and close each one done or not done.",
                "Always: raise issues openly, solve them with IDS, and finish your to-dos within 7 days.",
                "Next: the Focus Day. Vote for the date in the app as soon as you sign in."]
     elif role == "Board":
-        you = ["You are joining as a member of the Board. You will see the whole picture: the vision, Rocks, Scorecard and the team.",
+        you = ["You are joining as a member of the Board. As the leadership team builds the vision, Rocks and Scorecard, you will see it all.",
                "You will receive the weekly L10 summary and the quarterly review.",
                "You are not on the leadership team, so there are no votes, Rocks or sign-offs for you. Raise anything you see as an issue."]
     else:
-        you = [f"You are joining{(' as ' + seat) if seat else ''}. Your department now runs on The Gassit Way.",
-               "Weekly: enter your number by Friday 16:00 WAT, tick off your to-dos within 7 days, and join your team's weekly meeting.",
+        you = [f"You are joining{(' as ' + seat) if seat else ''}. The leadership team has agreed our vision and how we run; now your department runs on The Gassit Way too.",
+               "Weekly: enter your number by the weekly deadline, tick off your to-dos within 7 days, and join your team's weekly meeting.",
                "Always: if something is in the way, raise it as an issue in the app. That is how it gets fixed.",
                "Your manager will walk you through it in your first week."]
     habits = seat_habits(seat)
@@ -179,13 +180,12 @@ def welcome(mem, with_link=True):
         f"Hi {first},", "",
         "Welcome to The Gassit Way: the app, and the habits, that run how Gassit works, now and for many years to come.", "",
         "WHY",
-        "Gassit exists to make clean cooking gas reliable and affordable for every kitchen and business we serve. "
-        "We are growing from about 50 tonnes a month today to 500 tonnes a month by December 2027, and to 100,000 tonnes a year by 2036. "
-        "To get there, everyone needs to see the same plan, own a few clear numbers, and solve problems quickly and honestly. "
-        "The Gassit Way is how we do that. It is built on EOS, the Entrepreneurial Operating System from the book Traction.", "",
-        "WHAT IT GIVES US",
-        "- One vision, written down and shared by all (the V/TO).",
-        "- Clear seats: one name in each seat, so everyone knows who owns what (the Accountability Chart).",
+        "As Gassit grows, we need everyone to see the same plan, own a few clear numbers, and solve problems quickly and honestly. "
+        "The Gassit Way is how we will do that. It is built on EOS, the Entrepreneurial Operating System from the book Traction.", "",
+        "WHAT WE WILL BUILD TOGETHER",
+        "Nothing is decided in advance. The leadership team will build each of these together, in the app and in our sessions, and agree it before we move on:",
+        "- Our vision: core values, purpose, 10-year target and the plan to get there (the V/TO).",
+        "- The right structure, then the right people in each seat (the Accountability Chart).",
         "- 3 to 7 priorities every 90 days, each done or not done (Rocks).",
         "- A weekly pulse of numbers, so we spot problems early (the Scorecard).",
         "- Meetings that solve real issues, and to-dos that get done.", "",

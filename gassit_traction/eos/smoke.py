@@ -41,6 +41,8 @@ def run():
         from gassit_traction.eos.common import current_step, leaders
         from gassit_traction.eos.gates import gates
         frappe.set_user("Administrator")
+        from gassit_traction.eos import sample
+        sample.load(commit=False)
         L = leaders()
         log.append(f"leaders: {L}")
 
@@ -157,5 +159,40 @@ def run():
         messaging.send = orig_send
         sessions.synthesise = orig_syn
         frappe.set_user("Administrator")
+        frappe.db.rollback()
+    print("\n".join(log))
+
+
+def run_empty():
+    """Production start: wipe EOS data inside a transaction, seed, and check the team can build
+    everything from empty in the app. Rolls back; changes nothing."""
+    log = []
+    try:
+        frappe.set_user("Administrator")
+        for dt in ("Traction Member", "Accountability Seat", "Data Cleanup Item", "Core Process", "EOS Session"):
+            frappe.db.delete(dt)
+        from gassit_traction.install import seed
+        orig = frappe.db.commit
+        frappe.db.commit = lambda: None
+        try:
+            seed()
+        finally:
+            frappe.db.commit = orig
+        log.append(f"members after seed: {frappe.get_all('Traction Member', pluck='name')}")
+        log.append(f"seats {frappe.db.count('Accountability Seat')}, clean-up {frappe.db.count('Data Cleanup Item')}, processes {frappe.db.count('Core Process')}")
+        log.append(f"fd options: {len(frappe.get_doc('EOS Session', 'fd').options)}")
+        from gassit_traction.api import sessions, tools
+        sessions.set_options("fd", frappe.as_json(["2026-12-29", "2026-12-30"]))
+        log.append(f"fd options after proposing: {[str(o.option_date) for o in frappe.get_doc('EOS Session', 'fd').options]}")
+        frappe.db.set_single_value("Traction Settings", "current_step", 1)
+        tools.start_chart("eos")
+        log.append(f"chart from EOS default: {frappe.get_all('Accountability Seat', fields=['seat_name', 'parent_seat'], order_by='sort_order')}")
+        ok = frappe.db.count("Traction Member") == 1 and not frappe.db.count("Data Cleanup Item") and not frappe.db.count("Core Process")
+        log.append("RESULT: " + ("PASS" if ok else "FAIL"))
+    except Exception as e:  # noqa: BLE001
+        log.append(f"ERROR: {e!r}")
+        import traceback
+        log.append(traceback.format_exc())
+    finally:
         frappe.db.rollback()
     print("\n".join(log))

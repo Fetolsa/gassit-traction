@@ -37,6 +37,23 @@ def vote(session, option_date, answer):
 
 
 @frappe.whitelist(methods=["POST"])
+def set_options(session, dates):
+    """The Visionary or Integrator proposes the dates the leaders vote on."""
+    require_approver()
+    _require_session_step(session)
+    s = frappe.get_doc("EOS Session", session)
+    if s.session_date:
+        frappe.throw("The date is already agreed.")
+    ds = sorted({str(getdate(x)) for x in (frappe.parse_json(dates) or []) if x})
+    if not 1 <= len(ds) <= 6:
+        frappe.throw("Propose 1 to 6 dates.")
+    s.set("options", [{"option_date": x} for x in ds])
+    s.set("votes", [v for v in s.votes if str(v.option_date) in ds])
+    s.save(ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
 def confirm_date(session, session_date):
     me = require_approver()
     _require_session_step(session)

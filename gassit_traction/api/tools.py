@@ -44,6 +44,24 @@ def save_seat(seat_name, roles, name=None):
 
 
 @frappe.whitelist(methods=["POST"])
+def start_chart(template="eos"):
+    """Start an empty chart: the EOS default structure, or just the Visionary and Integrator seats."""
+    _ac_editable()
+    if frappe.db.count("Accountability Seat"):
+        frappe.throw("The chart has already been started.")
+    from gassit_traction.eos.sample import SEATS
+    rows = SEATS if template == "eos" else [(t, k, [""] * 5) for t, k, _ in SEATS[:2]]
+    names = {}
+    for i, (t, kind, roles) in enumerate(rows):
+        d = {"doctype": "Accountability Seat", "seat_name": t, "seat_kind": kind, "level": 1, "sort_order": i,
+             "parent_seat": names.get("Integrator") if kind == "Function" else names.get("Visionary") if kind == "Integrator" else None}
+        for j, r in enumerate(roles):
+            d[f"role_{j + 1}"] = r
+        names[kind if kind != "Function" else t] = frappe.get_doc(d).insert(ignore_permissions=True).name
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
 def delete_seat(name):
     _ac_editable()
     if settings().ac_structure_agreed:
@@ -382,6 +400,29 @@ def remind_missing():
 
 
 @frappe.whitelist(methods=["POST"])
+def add_cleanup(title, owner_member, verifier, due_date, done_by=None, is_proof_check=0):
+    require_unlocked("scorecard")
+    require_leader()
+    if not (title or "").strip():
+        frappe.throw("Say what needs cleaning up.")
+    if owner_member == verifier:
+        frappe.throw("Someone other than the owner verifies it.")
+    return frappe.get_doc({"doctype": "Data Cleanup Item", "title": title.strip(), "owner_member": owner_member,
+                           "done_by": done_by or owner_member, "verifier": verifier, "due_date": due_date,
+                           "is_proof_check": int(is_proof_check or 0)}).insert(ignore_permissions=True).name
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_cleanup(item):
+    require_unlocked("scorecard")
+    require_leader()
+    if frappe.db.get_value("Data Cleanup Item", item, "status") == "Verified":
+        frappe.throw("A verified item stays on the record.")
+    frappe.delete_doc("Data Cleanup Item", item, ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
 def set_cleanup_status(item, status):
     require_unlocked("scorecard")
     me = current_member()
@@ -429,6 +470,38 @@ def set_people_rating(member, value, rating):
         minus, pm = sum(1 for c in cv if r[c] == "−"), sum(1 for c in cv if r[c] == "±")
         d.result = "Above the bar" if not minus and pm <= 1 else "Below the bar"
     d.save(ignore_permissions=True) if name else d.insert(ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
+def add_process(title, owner_member):
+    require_unlocked("process")
+    require_leader()
+    n = frappe.db.count("Core Process")
+    return frappe.get_doc({"doctype": "Core Process", "title": (title or "").strip(), "owner_member": owner_member,
+                           "sort_order": n}).insert(ignore_permissions=True).name
+
+
+@frappe.whitelist(methods=["POST"])
+def processes_from_vto():
+    """Start the list from the proven process agreed in the V/TO (comma or line separated)."""
+    require_unlocked("process")
+    require_leader()
+    if frappe.db.count("Core Process"):
+        frappe.throw("Core processes are already listed.")
+    import re
+    pp = frappe.db.get_single_value("VTO", "proven_process") or ""
+    steps = [x.strip() for x in re.split(r"[,\n→>]+|\bthen\b", pp) if x.strip()]
+    for i, t in enumerate(steps):
+        frappe.get_doc({"doctype": "Core Process", "title": t, "sort_order": i}).insert(ignore_permissions=True)
+    return len(steps)
+
+
+@frappe.whitelist(methods=["POST"])
+def delete_process(process):
+    require_unlocked("process")
+    require_leader()
+    frappe.delete_doc("Core Process", process, ignore_permissions=True)
     return True
 
 

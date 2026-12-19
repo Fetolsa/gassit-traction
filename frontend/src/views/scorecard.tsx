@@ -7,6 +7,24 @@ import { lastWeek } from './journey'
 export const weeks = () => { const lw = addDays(monday(new Date()), -7); return Array.from({ length: 13 }, (_, i) => iso(addDays(lw, -7 * (12 - i)))) }
 export const val = (m: any, w: string) => { const e = m.entries.find((x: any) => x.week_start === w); return e ? e.value : null }
 
+function AddCleanup() {
+  const { st, act } = useApp()
+  const blank = { title: '', owner_member: '', verifier: '', due_date: '', done_by: '', is_proof_check: 0 }
+  const [f, setF] = useState<any>(blank)
+  const set = (k: string) => (e: any) => setF({ ...f, [k]: e.target.value })
+  if (!can.leader(st)) return null
+  return <div className="card"><h3>Add a clean-up item</h3>
+    <label>What needs to be put right<input value={f.title} onChange={set('title')} placeholder="e.g. Physical stock count at the plant; system adjusted" /></label>
+    <div className="two"><label>Owner<select value={f.owner_member} onChange={set('owner_member')}><Opts list={st.leaders} blank="Choose" /></select></label>
+      <label>Verified by<select value={f.verifier} onChange={set('verifier')}><Opts list={st.leaders.filter((x: string) => x !== f.owner_member)} blank="Choose" /></select></label></div>
+    <div className="two"><label>Done by (who does the work)<input value={f.done_by} onChange={set('done_by')} placeholder="Defaults to the owner" /></label>
+      <label>Due<input type="date" value={f.due_date} onChange={set('due_date')} /></label></div>
+    <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" style={{ width: 'auto' }} checked={!!f.is_proof_check} onChange={e => setF({ ...f, is_proof_check: e.target.checked ? 1 : 0 })} />
+      Proof check (auto numbers match the manual figures before we trust them)</label>
+    <button className="pri" disabled={!f.title.trim() || !f.owner_member || !f.verifier || !f.due_date}
+      onClick={async () => { if (await act('api.tools.add_cleanup', f, 'Clean-up item added.')) setF(blank) }}>Add item</button></div>
+}
+
 function CleanupRow({ x }: { x: any }) {
   const { st, act } = useApp()
   const me = st.me.name, adm = can.admin(st)
@@ -51,8 +69,9 @@ function Builder() {
       <div className="m">{m.owner_member} · {goalText(m)} · {m.source === 'Auto' ? 'auto from ERPNext' : 'entered by owner'}</div></div>
       {can.leader(st) && <button className="lk" onClick={() => act('api.tools.delete_measurable', { measurable: m.name })}>Remove</button>}</div></li>) : <li className="m">No measurables yet.</li>}</ul>
     <h3 style={{ marginTop: 22 }}>Data clean-up</h3>
-    <p className="m">Auto numbers start tracking only when the clean-up they depend on is verified. This runs alongside, and carries on after sign-off.</p>
-    <ul className="lst">{(st.cleanup || []).map((x: any) => <CleanupRow key={x.name} x={x} />)}</ul>
+    <p className="m">Agree what needs putting right in the data before the numbers can be trusted. Auto numbers start tracking only when the clean-up they depend on is verified. This runs alongside, and carries on after sign-off.</p>
+    <AddCleanup />
+    <ul className="lst">{(st.cleanup || []).length ? (st.cleanup || []).map((x: any) => <CleanupRow key={x.name} x={x} />) : <li className="m">No clean-up items yet.</li>}</ul>
   </>
 }
 

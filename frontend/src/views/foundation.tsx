@@ -44,6 +44,11 @@ export function AC() {
       <button onClick={() => act('api.tools.save_seat', { seat_name: 'New function', roles: ['', '', '', '', ''] })}>Add a function</button>
       <button className="pri" disabled={!ready} onClick={() => act('api.tools.agree_structure', {}, 'Structure agreed. Now put names in the seats.')}>Agree the structure</button>
       <span className="m">3 to 7 front-line functions, 5 roles each. Save each box first.</span></div>}
+    {edit && !seats.length && <div className="card"><h3>Start the chart</h3>
+      <p className="m">Structure first, names second. Start from the EOS default (Visionary, Integrator, and three functions: Sales and Marketing, Operations, Finance, each with 5 typical roles) and change it to fit Gassit, or start with just the Visionary and Integrator seats.</p>
+      <div className="row"><button className="pri" onClick={() => act('api.tools.start_chart', { template: 'eos' })}>Start from the EOS default</button>
+        <button onClick={() => act('api.tools.start_chart', { template: 'blank' })}>Start with Visionary and Integrator only</button></div></div>}
+    {!edit && !seats.length && <p className="m">The leadership team builds the chart on Focus Day.</p>}
     <div className="acw">
       {V && <SeatBox s={V} edit={edit} />}<div className="vl" />{I && <SeatBox s={I} edit={edit} />}<div className="vl" />
       <div className="fl">{front.map((s: any) => <SeatBox key={s.name} s={s} edit={edit} />)}</div>
