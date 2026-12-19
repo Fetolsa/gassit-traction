@@ -91,6 +91,26 @@ def _kind(key):
     return key.split(":")[0]
 
 
+# What each task is for, in a line, so a nudge makes sense on its own
+WHY = {
+    "signin": "The Gassit Way is the app Gassit's leaders will use to agree our plan, our roles and our weekly numbers for 2027, together",
+    "tour": "it explains in 3 minutes what The Gassit Way is and what it asks of you",
+    "vote": "the Set-up Day is our first working session as a leadership team, where we agree who does what, our 90-day priorities and our weekly numbers",
+    "facil": "Tolu doesn't vote, so the team chooses who runs the Set-up Day",
+    "agree": "the facilitator vote was a tie, so the voters need to agree on one",
+    "input": "your answers stay private until everyone has handed in, then they are brought together as the reading for the day",
+    "reading": "it brings everyone's preparation together, so we start the session ready to decide",
+    "propose": "the leaders then vote on them",
+    "confirm": "everyone has voted, and confirming sends the calendar invites",
+    "together": "everyone has handed in, so the reading can be prepared",
+}
+
+
+def explained(key, text):
+    why = WHY.get(_kind(key))
+    return f"{text} ({why})" if why else text
+
+
 # ---------------- Time ----------------
 # Until a person's phone reports its time zone, guess from the WhatsApp country code
 COUNTRY_TZ = {"+234": "Africa/Lagos", "+233": "Africa/Accra", "+44": "Europe/London", "+1": "America/Chicago",
@@ -193,7 +213,7 @@ def _send(member, channel, acts, token):
     line = text[0].upper() + text[1:]
     if channel == "App":
         from gassit_traction.eos.push import send_push
-        r = send_push(member, "Waiting for you", f"{line}{more}.", url=f"/traction/?n={token}")
+        r = send_push(member, "The Gassit Way: waiting for you", f"{explained(key, line)}{more}.", url=f"/traction/?n={token}")
         if not r.get("sent"):
             raise Exception("; ".join(r.get("failed") or ["no device"]))
         return
@@ -201,8 +221,11 @@ def _send(member, channel, acts, token):
     link = _link(token, key, member)
     if channel == "Email":
         mem = frappe.get_doc("Traction Member", member)
-        lines = [f"Hi {first},", "", "Something is waiting for you in The Gassit Way:", ""]
-        lines += [f"- {t[0].upper() + t[1:]}" for _, t in acts]
+        lines = [f"Hi {first},", "",
+                 "The Gassit Way is how Gassit's leadership team will run the company from 2027: one shared plan, "
+                 "clear roles, a few weekly numbers and a weekly meeting, all agreed together in the app.", "",
+                 "Something is waiting for you there:", ""]
+        lines += [f"- {explained(k, t[0].upper() + t[1:])}" for k, t in acts]
         lines += ["", ("Create your password and sign in here:" if _kind(key) == "signin" else "Open the app here:"), link, "",
                   "It takes a few minutes. Thank you.", "", "The Gassit Way"]
         messaging.send_email(s, mem.email, f"Waiting for you: {line}", "\n".join(lines))
@@ -214,7 +237,7 @@ def _send(member, channel, acts, token):
     if s.nudge_template_ready:
         suffix = link.split("/traction/", 1)[-1]
         tpl = {"name": NEW_TEMPLATE, "language": {"code": s.whatsapp_template_language or "en"},
-               "components": [{"type": "body", "parameters": [{"type": "text", "text": first}, {"type": "text", "text": f"{text}{more}"}]},
+               "components": [{"type": "body", "parameters": [{"type": "text", "text": first}, {"type": "text", "text": f"{explained(key, text)}{more}"}]},
                               {"type": "button", "sub_type": "url", "index": "0", "parameters": [{"type": "text", "text": suffix}]}]}
     else:
         tpl = {"name": messaging.TEMPLATES[WA_FALLBACK[_kind(key)]][0], "language": {"code": s.whatsapp_template_language or "en"},
