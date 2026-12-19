@@ -2,6 +2,20 @@ import { useEffect, useState } from 'react'
 import { call } from '../api'
 import { useApp } from '../ctx'
 
+/* ---------------- Password box with a show/hide eye ---------------- */
+export function PasswordInput({ id, value, onChange, autoComplete }: { id?: string; value: string; onChange: (v: string) => void; autoComplete: string }) {
+  const [show, setShow] = useState(false)
+  return <span className="pwbox">
+    <input id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} autoCapitalize="off" autoCorrect="off" spellCheck={false}
+      value={value} onChange={e => onChange(e.target.value)} />
+    <button type="button" className="eye" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">{show
+        ? <><path d="M3 3l18 18" /><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" /></>
+        : <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>}</svg>
+    </button>
+  </span>
+}
+
 /* ---------------- Shared layout for sign-in, forgot and set-password ---------------- */
 export function AuthShell({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
@@ -47,8 +61,8 @@ export function SetPassword() {
     <AuthShell title="Set your password" sub="Choose a password. You will be signed in straight away.">
       <form onSubmit={submit} noValidate>
         {!key ? <p className="err">This link is incomplete. Use 'Forgot your password?' on the sign-in screen to get a new one.</p> : <>
-          <label htmlFor="np">New password<input id="np" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
-          <label htmlFor="np2">Type it again<input id="np2" type="password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} /></label>
+          <label htmlFor="np">New password<PasswordInput id="np" autoComplete="new-password" value={pw} onChange={setPw} /></label>
+          <label htmlFor="np2">Type it again<PasswordInput id="np2" autoComplete="new-password" value={pw2} onChange={setPw2} /></label>
           <p className="m">At least 8 characters. A short phrase is easier to remember and harder to guess.</p>
           <p className="err">{err}</p>
           <button className="pri big" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Set password and sign in'}</button></>}
@@ -95,9 +109,9 @@ export function ChangePassword() {
     catch (e: any) { toast(e.message, 'Not changed', true) } finally { setBusy(false) }
   }
   return <div className="card" style={{ marginTop: 8 }}><h3>Change password</h3>
-    <label>Current password<input type="password" autoComplete="current-password" value={o} onChange={e => setO(e.target.value)} /></label>
-    <label>New password<input type="password" autoComplete="new-password" value={n} onChange={e => setN(e.target.value)} /></label>
-    <label>Type the new one again<input type="password" autoComplete="new-password" value={n2} onChange={e => setN2(e.target.value)} /></label>
+    <label>Current password<PasswordInput autoComplete="current-password" value={o} onChange={setO} /></label>
+    <label>New password<PasswordInput autoComplete="new-password" value={n} onChange={setN} /></label>
+    <label>Type the new one again<PasswordInput autoComplete="new-password" value={n2} onChange={setN2} /></label>
     <div className="row"><button className="pri" disabled={busy || !o || !n} onClick={save}>{busy ? 'Saving…' : 'Change password'}</button><button className="lk" onClick={() => setOpen(false)}>Cancel</button></div>
   </div>
 }

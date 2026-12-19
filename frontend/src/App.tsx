@@ -8,7 +8,7 @@ import { Issues, L10, Todos } from './views/meeting'
 import { Scorecard } from './views/scorecard'
 import { People, Process, Vto } from './views/vision'
 import { Calendar, Messages, More, SheetView } from './views/misc'
-import { AuthShell, Forgot, SetPassword, Settings } from './views/account'
+import { AuthShell, Forgot, PasswordInput, SetPassword, Settings } from './views/account'
 import { Tour } from './views/tour'
 
 const VIEWS: Record<string, () => JSX.Element> = {
@@ -40,7 +40,7 @@ function Login() {
     <AuthShell title="Sign in" sub="Use the email your invite was sent to.">
       <form onSubmit={submit} noValidate>
         <label htmlFor="em">Email<input id="em" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
-        <label htmlFor="pw">Password<input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
+        <label htmlFor="pw">Password<PasswordInput id="pw" autoComplete="current-password" value={pw} onChange={setPw} /></label>
         <p className="err">{err}</p>
         <button className="pri big" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="auth-alt"><a href="#" onClick={e => { e.preventDefault(); setErr(''); setForgot(true) }}>Forgot your password?</a></p>
