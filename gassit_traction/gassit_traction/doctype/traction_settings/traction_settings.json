@@ -288,7 +288,7 @@
    "fieldname": "vapid_subject",
    "fieldtype": "Data",
    "label": "Vapid subject",
-   "default": "mailto:tolu@gassit.ng",
+   "default": "mailto:tolu.akeredolu@gassit.io",
    "idx": 38
   }
  ],

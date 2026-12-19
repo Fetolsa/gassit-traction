@@ -18,7 +18,7 @@ def send_push(member, title, body, url="/traction"):
                 subscription_info={"endpoint": sub.endpoint, "keys": frappe.parse_json(sub["keys"])},
                 data=json.dumps({"title": title, "body": body[:240], "url": url}),
                 vapid_private_key=s.get_password("vapid_private_key"),
-                vapid_claims={"sub": s.vapid_subject or "mailto:tolu@gassit.ng"},
+                vapid_claims={"sub": s.vapid_subject or "mailto:tolu.akeredolu@gassit.io"},
                 ttl=3600,
             )
             sent += 1
