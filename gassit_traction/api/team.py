@@ -22,12 +22,15 @@ def _ensure_user(member):
         user = u.name
     u = frappe.get_doc("User", user)
     wanted = ROLE_MAP[m.member_role]
+    ours = set(ROLE_MAP.values())
     have = {r.role for r in u.roles}
-    for r in ROLE_MAP.values():
-        if r in have and r != wanted:
-            u.remove_roles(r)
-    if wanted not in have:
-        u.add_roles(wanted)
+    if have & ours != {wanted}:
+        # Change only The Gassit Way's roles; anything else the person has (e.g. ERPNext roles) stays.
+        # Saved with ignore_permissions: the app's Admin is not a Frappe System Manager.
+        u.set("roles", [r for r in u.roles if r.role not in ours or r.role == wanted])
+        if wanted not in have:
+            u.append("roles", {"role": wanted})
+        u.save(ignore_permissions=True)
     if m.user != user:
         m.db_set("user", user)
     return user

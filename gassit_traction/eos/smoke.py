@@ -56,6 +56,9 @@ def run():
                                 "email": f"smoke{i}@example.com" if p.member_role != "Member" else None})
         for m in L:
             team.invite(m)
+        # The Admin, signed in as their own (non-System Manager) user, adds someone: roles must save
+        _as("Tolu"); team.save_member("Smoke Newcomer", "", "Board", "Gassit Corporate", None, "newcomer@example.com", "+234 800 999 0000", send_invite=0)
+        log.append(f"added by Tolu's own user: {frappe.db.get_value('Traction Member', 'Smoke Newcomer', 'user')} as {frappe.session.user}")
         for m in L:
             _as(m); state.get_state()
             team.tour_done(commit=1)  # the welcome tour ends with "I'm in"
