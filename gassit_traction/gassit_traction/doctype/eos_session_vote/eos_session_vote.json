@@ -1,0 +1,54 @@
+{
+ "doctype": "DocType",
+ "name": "EOS Session Vote",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "member",
+  "option_date",
+  "answer"
+ ],
+ "fields": [
+  {
+   "fieldname": "member",
+   "fieldtype": "Link",
+   "label": "Member",
+   "options": "Traction Member",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "option_date",
+   "fieldtype": "Date",
+   "label": "Option date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "answer",
+   "fieldtype": "Select",
+   "label": "Answer",
+   "options": "Works\nCould\nCan't",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 3
+  }
+ ],
+ "istable": 1,
+ "issingle": 0,
+ "editable_grid": 1,
+ "track_changes": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random"
+}

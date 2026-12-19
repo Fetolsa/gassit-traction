@@ -1,0 +1,168 @@
+{
+ "doctype": "DocType",
+ "name": "Accountability Seat",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "seat_name",
+  "seat_kind",
+  "parent_seat",
+  "level",
+  "sort_order",
+  "role_1",
+  "role_2",
+  "role_3",
+  "role_4",
+  "role_5",
+  "person",
+  "gwc_get",
+  "gwc_want",
+  "gwc_capacity"
+ ],
+ "fields": [
+  {
+   "fieldname": "seat_name",
+   "fieldtype": "Data",
+   "label": "Seat name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "seat_kind",
+   "fieldtype": "Select",
+   "label": "Seat kind",
+   "options": "Function\nVisionary\nIntegrator",
+   "default": "Function",
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "parent_seat",
+   "fieldtype": "Link",
+   "label": "Parent seat",
+   "options": "Accountability Seat",
+   "idx": 3
+  },
+  {
+   "fieldname": "level",
+   "fieldtype": "Int",
+   "label": "Level",
+   "default": "1",
+   "description": "1 = leadership front line, 2 = departmental",
+   "idx": 4
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort order",
+   "idx": 5
+  },
+  {
+   "fieldname": "role_1",
+   "fieldtype": "Data",
+   "label": "Role 1",
+   "idx": 6
+  },
+  {
+   "fieldname": "role_2",
+   "fieldtype": "Data",
+   "label": "Role 2",
+   "idx": 7
+  },
+  {
+   "fieldname": "role_3",
+   "fieldtype": "Data",
+   "label": "Role 3",
+   "idx": 8
+  },
+  {
+   "fieldname": "role_4",
+   "fieldtype": "Data",
+   "label": "Role 4",
+   "idx": 9
+  },
+  {
+   "fieldname": "role_5",
+   "fieldtype": "Data",
+   "label": "Role 5",
+   "idx": 10
+  },
+  {
+   "fieldname": "person",
+   "fieldtype": "Link",
+   "label": "Person",
+   "options": "Traction Member",
+   "in_list_view": 1,
+   "idx": 11
+  },
+  {
+   "fieldname": "gwc_get",
+   "fieldtype": "Select",
+   "label": "Get it",
+   "options": "\nYes\nNo",
+   "idx": 12
+  },
+  {
+   "fieldname": "gwc_want",
+   "fieldtype": "Select",
+   "label": "Want it",
+   "options": "\nYes\nNo",
+   "idx": 13
+  },
+  {
+   "fieldname": "gwc_capacity",
+   "fieldtype": "Select",
+   "label": "Capacity to do it",
+   "options": "\nYes\nNo",
+   "idx": 14
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "seat_name",
+ "show_title_field_in_link": 1
+}

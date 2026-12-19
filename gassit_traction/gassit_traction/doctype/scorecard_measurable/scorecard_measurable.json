@@ -1,0 +1,153 @@
+{
+ "doctype": "DocType",
+ "name": "Scorecard Measurable",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "owner_member",
+  "unit",
+  "goal",
+  "goal_type",
+  "source",
+  "aggregate",
+  "auto_method",
+  "active",
+  "sort_order",
+  "depends_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "owner_member",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "Traction Member",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Select",
+   "label": "Unit",
+   "options": "Count\nTonnes\nPercent\nNaira million\nNaira thousand",
+   "default": "Count",
+   "idx": 3
+  },
+  {
+   "fieldname": "goal",
+   "fieldtype": "Float",
+   "label": "Goal",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 4
+  },
+  {
+   "fieldname": "goal_type",
+   "fieldtype": "Select",
+   "label": "Goal type",
+   "options": "At least\nAt most",
+   "default": "At least",
+   "idx": 5
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Auto\nManual",
+   "default": "Manual",
+   "in_list_view": 1,
+   "idx": 6
+  },
+  {
+   "fieldname": "aggregate",
+   "fieldtype": "Select",
+   "label": "Aggregate",
+   "options": "Sum\nAverage\nLast",
+   "default": "Sum",
+   "idx": 7
+  },
+  {
+   "fieldname": "auto_method",
+   "fieldtype": "Data",
+   "label": "Auto method",
+   "description": "Python path called as fn(week_start, week_end)",
+   "idx": 8
+  },
+  {
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1",
+   "idx": 9
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort order",
+   "idx": 10
+  },
+  {
+   "fieldname": "depends_on",
+   "fieldtype": "Table",
+   "label": "Depends on",
+   "options": "Measurable Dependency",
+   "idx": 11
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "title_field": "title",
+ "show_title_field_in_link": 1
+}

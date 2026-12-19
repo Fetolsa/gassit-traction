@@ -1,0 +1,153 @@
+{
+ "doctype": "DocType",
+ "name": "EOS Session",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "session_key",
+  "session_type",
+  "status",
+  "session_date",
+  "input_due",
+  "preread_date",
+  "options",
+  "votes",
+  "synthesis",
+  "synthesis_source",
+  "held",
+  "confirmations"
+ ],
+ "fields": [
+  {
+   "fieldname": "session_key",
+   "fieldtype": "Data",
+   "label": "Session key",
+   "reqd": 1,
+   "unique": 1,
+   "description": "fd, v5, v6, q-2027Q2 \u2026",
+   "idx": 1
+  },
+  {
+   "fieldname": "session_type",
+   "fieldtype": "Select",
+   "label": "Session type",
+   "options": "Focus Day\nVision Building Day 1\nVision Building Day 2\nQuarterly\nAnnual",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Polling\nBooked\nInput\nPre-read\nHeld\nClosed",
+   "default": "Polling",
+   "in_list_view": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "session_date",
+   "fieldtype": "Date",
+   "label": "Session date",
+   "in_list_view": 1,
+   "idx": 4
+  },
+  {
+   "fieldname": "input_due",
+   "fieldtype": "Date",
+   "label": "Input due",
+   "idx": 5
+  },
+  {
+   "fieldname": "preread_date",
+   "fieldtype": "Date",
+   "label": "Preread date",
+   "idx": 6
+  },
+  {
+   "fieldname": "options",
+   "fieldtype": "Table",
+   "label": "Options",
+   "options": "EOS Session Option",
+   "idx": 7
+  },
+  {
+   "fieldname": "votes",
+   "fieldtype": "Table",
+   "label": "Votes",
+   "options": "EOS Session Vote",
+   "idx": 8
+  },
+  {
+   "fieldname": "synthesis",
+   "fieldtype": "JSON",
+   "label": "Synthesis",
+   "idx": 9
+  },
+  {
+   "fieldname": "synthesis_source",
+   "fieldtype": "Select",
+   "label": "Synthesis source",
+   "options": "\nClaude\nManual",
+   "idx": 10
+  },
+  {
+   "fieldname": "held",
+   "fieldtype": "Check",
+   "label": "Held",
+   "idx": 11
+  },
+  {
+   "fieldname": "confirmations",
+   "fieldtype": "Table",
+   "label": "Confirmations",
+   "options": "EOS Session Confirmation",
+   "idx": 12
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "field:session_key",
+ "naming_rule": "By fieldname"
+}

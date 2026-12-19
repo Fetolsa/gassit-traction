@@ -1,0 +1,152 @@
+{
+ "doctype": "DocType",
+ "name": "Traction Member",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "member_name",
+  "user",
+  "seat",
+  "member_role",
+  "entity",
+  "reports_to",
+  "email",
+  "whatsapp",
+  "status",
+  "whatsapp_window_until",
+  "notification_prefs"
+ ],
+ "fields": [
+  {
+   "fieldname": "member_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "unique": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "seat",
+   "fieldtype": "Data",
+   "label": "Seat or cadre",
+   "in_list_view": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "member_role",
+   "fieldtype": "Select",
+   "label": "Role",
+   "options": "Member\nLeader\nAdmin",
+   "default": "Member",
+   "in_list_view": 1,
+   "idx": 4
+  },
+  {
+   "fieldname": "entity",
+   "fieldtype": "Select",
+   "label": "Entity",
+   "options": "Gassit Epe\nGassit Logistics\nGassit B2B\nGassit Corporate",
+   "default": "Gassit Corporate",
+   "idx": 5
+  },
+  {
+   "fieldname": "reports_to",
+   "fieldtype": "Link",
+   "label": "Reports to",
+   "options": "Traction Member",
+   "idx": 6
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email",
+   "idx": 7
+  },
+  {
+   "fieldname": "whatsapp",
+   "fieldtype": "Data",
+   "label": "WhatsApp number",
+   "description": "With country code, e.g. +234 801 234 5678",
+   "idx": 8
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Held until roll-out\nInvited\nSigned in\nApp installed\nNotifications on\nDeactivated",
+   "default": "Invited",
+   "in_list_view": 1,
+   "idx": 9
+  },
+  {
+   "fieldname": "whatsapp_window_until",
+   "fieldtype": "Datetime",
+   "label": "Whatsapp window until",
+   "description": "24-hour customer-service window from their last message",
+   "idx": 10
+  },
+  {
+   "fieldname": "notification_prefs",
+   "fieldtype": "JSON",
+   "label": "Notification prefs",
+   "idx": 11
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "field:member_name",
+ "naming_rule": "By fieldname",
+ "title_field": "member_name",
+ "show_title_field_in_link": 1
+}

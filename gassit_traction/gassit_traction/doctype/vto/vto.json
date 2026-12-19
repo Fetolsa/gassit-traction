@@ -1,0 +1,221 @@
+{
+ "doctype": "DocType",
+ "name": "VTO",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_v",
+  "core_values",
+  "purpose",
+  "niche",
+  "ten_year_target",
+  "target_market",
+  "unique_1",
+  "unique_2",
+  "unique_3",
+  "proven_process",
+  "guarantee",
+  "sb_t",
+  "y3_date",
+  "y3_revenue",
+  "y3_profit",
+  "y3_measurables",
+  "y3_looks_like",
+  "y1_date",
+  "y1_revenue",
+  "y1_profit",
+  "y1_measurables",
+  "y1_goals",
+  "rocks_aligned",
+  "long_term_issues"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_v",
+   "fieldtype": "Section Break",
+   "label": "Vision",
+   "idx": 1
+  },
+  {
+   "fieldname": "core_values",
+   "fieldtype": "Small Text",
+   "label": "Core values",
+   "description": "One per line, 3 to 7",
+   "idx": 2
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Small Text",
+   "label": "Purpose, cause, passion",
+   "idx": 3
+  },
+  {
+   "fieldname": "niche",
+   "fieldtype": "Small Text",
+   "label": "Niche",
+   "idx": 4
+  },
+  {
+   "fieldname": "ten_year_target",
+   "fieldtype": "Small Text",
+   "label": "Ten year target",
+   "idx": 5
+  },
+  {
+   "fieldname": "target_market",
+   "fieldtype": "Small Text",
+   "label": "Target market",
+   "idx": 6
+  },
+  {
+   "fieldname": "unique_1",
+   "fieldtype": "Data",
+   "label": "Unique 1",
+   "idx": 7
+  },
+  {
+   "fieldname": "unique_2",
+   "fieldtype": "Data",
+   "label": "Unique 2",
+   "idx": 8
+  },
+  {
+   "fieldname": "unique_3",
+   "fieldtype": "Data",
+   "label": "Unique 3",
+   "idx": 9
+  },
+  {
+   "fieldname": "proven_process",
+   "fieldtype": "Data",
+   "label": "Proven process",
+   "idx": 10
+  },
+  {
+   "fieldname": "guarantee",
+   "fieldtype": "Data",
+   "label": "Guarantee",
+   "idx": 11
+  },
+  {
+   "fieldname": "sb_t",
+   "fieldtype": "Section Break",
+   "label": "Traction",
+   "idx": 12
+  },
+  {
+   "fieldname": "y3_date",
+   "fieldtype": "Data",
+   "label": "3-year picture: date",
+   "idx": 13
+  },
+  {
+   "fieldname": "y3_revenue",
+   "fieldtype": "Data",
+   "label": "Y3 revenue",
+   "idx": 14
+  },
+  {
+   "fieldname": "y3_profit",
+   "fieldtype": "Data",
+   "label": "Y3 profit",
+   "idx": 15
+  },
+  {
+   "fieldname": "y3_measurables",
+   "fieldtype": "Data",
+   "label": "Y3 measurables",
+   "idx": 16
+  },
+  {
+   "fieldname": "y3_looks_like",
+   "fieldtype": "Small Text",
+   "label": "Y3 looks like",
+   "description": "One per line",
+   "idx": 17
+  },
+  {
+   "fieldname": "y1_date",
+   "fieldtype": "Data",
+   "label": "1-year plan: date",
+   "idx": 18
+  },
+  {
+   "fieldname": "y1_revenue",
+   "fieldtype": "Data",
+   "label": "Y1 revenue",
+   "idx": 19
+  },
+  {
+   "fieldname": "y1_profit",
+   "fieldtype": "Data",
+   "label": "Y1 profit",
+   "idx": 20
+  },
+  {
+   "fieldname": "y1_measurables",
+   "fieldtype": "Data",
+   "label": "Y1 measurables",
+   "idx": 21
+  },
+  {
+   "fieldname": "y1_goals",
+   "fieldtype": "Small Text",
+   "label": "Y1 goals",
+   "description": "One per line, 3 to 7",
+   "idx": 22
+  },
+  {
+   "fieldname": "rocks_aligned",
+   "fieldtype": "Check",
+   "label": "Rocks checked against the 1-year plan",
+   "idx": 23
+  },
+  {
+   "fieldname": "long_term_issues",
+   "fieldtype": "Small Text",
+   "label": "Long term issues",
+   "description": "One per line",
+   "idx": 24
+  }
+ ],
+ "istable": 0,
+ "issingle": 1,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random"
+}

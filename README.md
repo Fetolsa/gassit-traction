@@ -1,0 +1,40 @@
+# Gassit Traction
+
+Run Gassit on EOS (Traction) inside OyaSync/ERPNext. A Frappe app (`gassit_traction`) with a React + TypeScript PWA served at `/traction`.
+
+The app follows the EOS order from Traction: each step is gated and signed off by the Visionary or Integrator before the next opens.
+
+| Step | Opens |
+|---|---|
+| 0 Leadership team on the platform + Focus Day date poll | Team, Messages |
+| 1 Accountability Chart (structure first, then names, GWC) | Accountability Chart |
+| 2 Rocks (3–7 company Rocks) | Rocks |
+| 3 Meeting Pulse (L10 set-up, first L10) | L10, Issues, To-dos, Calendar |
+| 4 Scorecard (5–15 measurables) + data clean-up | Scorecard |
+| 5 Vision Building Day 1 (date poll, private input, Claude pre-read, session, everyone in) | V/TO vision |
+| 6 Vision Building Day 2 | V/TO traction, People Analyzer |
+| 7 Running on EOS (12+ L10s, quarterly, People Analyzer) → roll-out to staff | |
+| 8 Process and Everyone Has a Number | Process |
+
+## Install
+
+```bash
+bench get-app https://github.com/Fetolsa/gassit-traction
+bench --site <site> install-app gassit_traction
+bench --site <site> set-config time_zone Africa/Lagos   # or System Settings
+```
+
+Install seeds the five leaders, staff (held until roll-out), the default Accountability Chart structure, data clean-up items, the Focus Day / Vision Building date polls and the 11 Dec 2026 V/TO draft. **Correct the sample emails and WhatsApp numbers on the Team page before sending invites.**
+
+## Settings (Traction Settings)
+
+- **WhatsApp (WABA):** phone number ID, access token, verify token. Webhook URL: `/api/method/gassit_traction.eos.messaging.whatsapp_webhook`. Create these approved templates in WhatsApp Manager, each with one body variable `{{1}}` (first name): `gassit_invite`, `gassit_session_booked`, `gassit_input_due`, `gassit_preread_ready`, `gassit_numbers_due`, `gassit_todo_due`, `gassit_l10_reminder`, `gassit_l10_summary`, `gassit_eos_step`, `gassit_verify_request`, `gassit_cleanup_due`.
+- **Claude:** Anthropic API key and model (default `claude-sonnet-5-5`). Used server-side only for "Bring it together".
+- **Web push:** `bench --site <site> execute gassit_traction.eos.push.make_vapid_keys`.
+- **Scorecard auto-fill:** adjust item group, customer groups and warehouse names at the top of `eos/scorecard.py`.
+
+## Frontend
+
+```bash
+cd frontend && npm install && npm run build   # outputs to gassit_traction/public/frontend and www/traction.html
+```

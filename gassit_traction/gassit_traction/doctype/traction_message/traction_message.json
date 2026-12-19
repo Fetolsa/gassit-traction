@@ -1,0 +1,137 @@
+{
+ "doctype": "DocType",
+ "name": "Traction Message",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "recipients",
+  "channel",
+  "template",
+  "body",
+  "sent_count",
+  "delivered_count",
+  "read_count",
+  "failed_count",
+  "wa_message_ids",
+  "error",
+  "sent_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "recipients",
+   "fieldtype": "Small Text",
+   "label": "Recipients",
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Select",
+   "label": "Channel",
+   "options": "WhatsApp\nEmail\nWhatsApp and email",
+   "in_list_view": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "template",
+   "fieldtype": "Data",
+   "label": "Template",
+   "in_list_view": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "body",
+   "fieldtype": "Small Text",
+   "label": "Body",
+   "idx": 4
+  },
+  {
+   "fieldname": "sent_count",
+   "fieldtype": "Int",
+   "label": "Sent count",
+   "idx": 5
+  },
+  {
+   "fieldname": "delivered_count",
+   "fieldtype": "Int",
+   "label": "Delivered count",
+   "idx": 6
+  },
+  {
+   "fieldname": "read_count",
+   "fieldtype": "Int",
+   "label": "Read count",
+   "idx": 7
+  },
+  {
+   "fieldname": "failed_count",
+   "fieldtype": "Int",
+   "label": "Failed count",
+   "idx": 8
+  },
+  {
+   "fieldname": "wa_message_ids",
+   "fieldtype": "JSON",
+   "label": "Wa message ids",
+   "idx": 9
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "idx": 10
+  },
+  {
+   "fieldname": "sent_by",
+   "fieldtype": "Link",
+   "label": "Sent by",
+   "options": "Traction Member",
+   "idx": 11
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random"
+}

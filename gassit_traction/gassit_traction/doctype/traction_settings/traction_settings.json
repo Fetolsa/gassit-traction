@@ -1,0 +1,278 @@
+{
+ "doctype": "DocType",
+ "name": "Traction Settings",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_journey",
+  "current_step",
+  "visionary",
+  "integrator",
+  "quarter",
+  "quarter_start",
+  "quarter_end",
+  "sb_ac",
+  "ac_structure_agreed",
+  "ac_q_structure",
+  "ac_q_seats",
+  "ac_q_time",
+  "sb_l10",
+  "l10_day",
+  "l10_time",
+  "l10_facilitator",
+  "ids_walked_through",
+  "quarterly_session_held",
+  "sb_wa",
+  "whatsapp_enabled",
+  "whatsapp_phone_number_id",
+  "whatsapp_token",
+  "whatsapp_verify_token",
+  "whatsapp_template_language",
+  "sb_claude",
+  "anthropic_api_key",
+  "claude_model",
+  "sb_push",
+  "vapid_public_key",
+  "vapid_private_key",
+  "vapid_subject"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_journey",
+   "fieldtype": "Section Break",
+   "label": "EOS journey",
+   "idx": 1
+  },
+  {
+   "fieldname": "current_step",
+   "fieldtype": "Int",
+   "label": "Current step",
+   "default": "0",
+   "read_only": 1,
+   "idx": 2
+  },
+  {
+   "fieldname": "visionary",
+   "fieldtype": "Link",
+   "label": "Visionary",
+   "options": "Traction Member",
+   "idx": 3
+  },
+  {
+   "fieldname": "integrator",
+   "fieldtype": "Link",
+   "label": "Integrator",
+   "options": "Traction Member",
+   "idx": 4
+  },
+  {
+   "fieldname": "quarter",
+   "fieldtype": "Data",
+   "label": "Quarter",
+   "default": "2027-Q1",
+   "description": "Current quarter, e.g. 2027-Q1",
+   "idx": 5
+  },
+  {
+   "fieldname": "quarter_start",
+   "fieldtype": "Date",
+   "label": "Quarter start",
+   "idx": 6
+  },
+  {
+   "fieldname": "quarter_end",
+   "fieldtype": "Date",
+   "label": "Quarter end",
+   "idx": 7
+  },
+  {
+   "fieldname": "sb_ac",
+   "fieldtype": "Section Break",
+   "label": "Accountability Chart",
+   "idx": 8
+  },
+  {
+   "fieldname": "ac_structure_agreed",
+   "fieldtype": "Check",
+   "label": "Ac structure agreed",
+   "idx": 9
+  },
+  {
+   "fieldname": "ac_q_structure",
+   "fieldtype": "Check",
+   "label": "Right structure for the next level",
+   "idx": 10
+  },
+  {
+   "fieldname": "ac_q_seats",
+   "fieldtype": "Check",
+   "label": "Right people in the right seats",
+   "idx": 11
+  },
+  {
+   "fieldname": "ac_q_time",
+   "fieldtype": "Check",
+   "label": "Everyone has the time to do the job well",
+   "idx": 12
+  },
+  {
+   "fieldname": "sb_l10",
+   "fieldtype": "Section Break",
+   "label": "Level 10 meeting",
+   "idx": 13
+  },
+  {
+   "fieldname": "l10_day",
+   "fieldtype": "Select",
+   "label": "L10 day",
+   "options": "\nMonday\nTuesday\nWednesday\nThursday\nFriday",
+   "idx": 14
+  },
+  {
+   "fieldname": "l10_time",
+   "fieldtype": "Data",
+   "label": "L10 time",
+   "description": "Lagos time, HH:MM",
+   "idx": 15
+  },
+  {
+   "fieldname": "l10_facilitator",
+   "fieldtype": "Link",
+   "label": "L10 facilitator",
+   "options": "Traction Member",
+   "idx": 16
+  },
+  {
+   "fieldname": "ids_walked_through",
+   "fieldtype": "Check",
+   "label": "Leadership team walked through IDS",
+   "idx": 17
+  },
+  {
+   "fieldname": "quarterly_session_held",
+   "fieldtype": "Check",
+   "label": "Quarterly session held",
+   "idx": 18
+  },
+  {
+   "fieldname": "sb_wa",
+   "fieldtype": "Section Break",
+   "label": "WhatsApp (WABA)",
+   "idx": 19
+  },
+  {
+   "fieldname": "whatsapp_enabled",
+   "fieldtype": "Check",
+   "label": "Whatsapp enabled",
+   "idx": 20
+  },
+  {
+   "fieldname": "whatsapp_phone_number_id",
+   "fieldtype": "Data",
+   "label": "Whatsapp phone number id",
+   "idx": 21
+  },
+  {
+   "fieldname": "whatsapp_token",
+   "fieldtype": "Password",
+   "label": "Whatsapp token",
+   "idx": 22
+  },
+  {
+   "fieldname": "whatsapp_verify_token",
+   "fieldtype": "Data",
+   "label": "Whatsapp verify token",
+   "description": "For the webhook handshake",
+   "idx": 23
+  },
+  {
+   "fieldname": "whatsapp_template_language",
+   "fieldtype": "Data",
+   "label": "Whatsapp template language",
+   "default": "en",
+   "idx": 24
+  },
+  {
+   "fieldname": "sb_claude",
+   "fieldtype": "Section Break",
+   "label": "Claude",
+   "idx": 25
+  },
+  {
+   "fieldname": "anthropic_api_key",
+   "fieldtype": "Password",
+   "label": "Anthropic api key",
+   "idx": 26
+  },
+  {
+   "fieldname": "claude_model",
+   "fieldtype": "Data",
+   "label": "Claude model",
+   "default": "claude-sonnet-5-5",
+   "idx": 27
+  },
+  {
+   "fieldname": "sb_push",
+   "fieldtype": "Section Break",
+   "label": "Web push",
+   "idx": 28
+  },
+  {
+   "fieldname": "vapid_public_key",
+   "fieldtype": "Small Text",
+   "label": "Vapid public key",
+   "idx": 29
+  },
+  {
+   "fieldname": "vapid_private_key",
+   "fieldtype": "Password",
+   "label": "Vapid private key",
+   "idx": 30
+  },
+  {
+   "fieldname": "vapid_subject",
+   "fieldtype": "Data",
+   "label": "Vapid subject",
+   "default": "mailto:tolu@gassit.ng",
+   "idx": 31
+  }
+ ],
+ "istable": 0,
+ "issingle": 1,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random"
+}

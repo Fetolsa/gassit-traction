@@ -1,0 +1,188 @@
+"""EOS sessions: agree the date, private input, bring it together, the session, everyone in."""
+import frappe
+from frappe.utils import add_days, getdate, now_datetime
+
+from gassit_traction.eos import messaging
+from gassit_traction.eos.claude import QUESTIONS, synthesise
+from gassit_traction.eos.common import current_member, current_step, integrator, leaders, require_approver, require_leader
+
+STEP_FOR = {"fd": 0, "v5": 5, "v6": 6}
+
+
+def _require_session_step(key):
+    need = STEP_FOR.get(key)
+    if need is not None and current_step() != need:
+        frappe.throw("This session is not the current EOS step.")
+
+
+@frappe.whitelist(methods=["POST"])
+def vote(session, option_date, answer):
+    me = require_leader()
+    _require_session_step(session)
+    if answer not in ("Works", "Could", "Can't"):
+        frappe.throw("Choose Works, Could or Can't.")
+    s = frappe.get_doc("EOS Session", session)
+    if s.status != "Polling":
+        frappe.throw("The date is already agreed.")
+    if str(getdate(option_date)) not in [str(o.option_date) for o in s.options]:
+        frappe.throw("That date is not one of the options.")
+    for v in s.votes:
+        if v.member == me and str(v.option_date) == str(getdate(option_date)):
+            v.answer = answer
+            break
+    else:
+        s.append("votes", {"member": me, "option_date": option_date, "answer": answer})
+    s.save(ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm_date(session, session_date):
+    me = require_approver()
+    _require_session_step(session)
+    s = frappe.get_doc("EOS Session", session)
+    L = leaders()
+    voted = {v.member for v in s.votes}
+    if not all(m in voted for m in L):
+        frappe.throw("Every leader must vote first.")
+    d = getdate(session_date)
+    s.session_date, s.status = d, "Booked" if session == "fd" else "Input"
+    if session != "fd":
+        s.input_due, s.preread_date = add_days(d, -5), add_days(d, -3)
+    s.save(ignore_permissions=True)
+    messaging.send(L, "WhatsApp and email", "session", sent_by=me)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
+def save_input(session, answers, submit=0):
+    me = require_leader()
+    _require_session_step(session)
+    a = frappe.parse_json(answers) or {}
+    keys = [k for k, _ in QUESTIONS.get(session, [])]
+    a = {k: str(a.get(k, ""))[:3000] for k in keys}
+    name = frappe.db.get_value("EOS Session Input", {"session": session, "member": me})
+    doc = frappe.get_doc("EOS Session Input", name) if name else frappe.get_doc({"doctype": "EOS Session Input", "session": session, "member": me})
+    if doc.get("submitted"):
+        frappe.throw("Your input is already submitted.")
+    doc.answers = frappe.as_json(a)
+    if int(submit):
+        missing = [label for k, label in QUESTIONS[session] if not a.get(k, "").strip()]
+        if missing:
+            frappe.throw("Answer every question first: " + "; ".join(m.split(" (")[0] for m in missing))
+        doc.submitted, doc.submitted_on = 1, now_datetime()
+    doc.save(ignore_permissions=True) if name else doc.insert(ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
+def remind_inputs(session):
+    me = require_leader()
+    missing = [m for m in leaders() if not frappe.db.get_value("EOS Session Input", {"session": session, "member": m}, "submitted")]
+    messaging.send(missing, "WhatsApp", "input_due", sent_by=me)
+    return len(missing)
+
+
+@frappe.whitelist(methods=["POST"])
+def bring_together(session):
+    me = require_approver()
+    _require_session_step(session)
+    L = leaders()
+    if frappe.db.count("EOS Session Input", {"session": session, "submitted": 1, "member": ["in", L]}) < len(L):
+        frappe.throw("All leaders must submit first.")
+    out = synthesise(session)
+    s = frappe.get_doc("EOS Session", session)
+    s.synthesis, s.synthesis_source, s.status = frappe.as_json(out), "Claude", "Pre-read"
+    s.save(ignore_permissions=True)
+    _apply_draft(session, out.get("draft") or {})
+    for d in out.get("differ", []):
+        frappe.get_doc({"doctype": "EOS Issue", "title": f"{s.session_type}: {str(d.get('area', ''))[:60]}: {str(d.get('question', ''))[:160]}",
+                        "owner_member": integrator(), "raised_by": me, "source": "Vision", "list_type": "Leadership",
+                        "source_doctype": "EOS Session", "source_name": session}).insert(ignore_permissions=True)
+    messaging.send(L, "WhatsApp and email", "preread", sent_by=me)
+    return out
+
+
+def _apply_draft(session, d):
+    v = frappe.get_single("VTO")
+    s = lambda x: str(x or "")[:500]  # noqa: E731
+    lines = lambda a: "\n".join(s(x) for x in (a or []) if str(x).strip())  # noqa: E731
+    if session == "v5":
+        v.core_values = lines(d.get("cv"))
+        for k, f in (("purpose", "purpose"), ("niche", "niche"), ("t10", "ten_year_target"), ("tm", "target_market"), ("pp", "proven_process"), ("guar", "guarantee")):
+            v.set(f, s(d.get(k)))
+        u = (d.get("u3") or []) + ["", "", ""]
+        v.unique_1, v.unique_2, v.unique_3 = s(u[0]), s(u[1]), s(u[2])
+    else:
+        y3, y1 = d.get("y3") or {}, d.get("y1") or {}
+        for src, pre in ((y3, "y3"), (y1, "y1")):
+            v.set(f"{pre}_date", s(src.get("date")))
+            v.set(f"{pre}_revenue", s(src.get("rev")))
+            v.set(f"{pre}_profit", s(src.get("profit")))
+            v.set(f"{pre}_measurables", s(src.get("meas")))
+        v.y3_looks_like, v.y1_goals = lines(y3.get("look")), lines(y1.get("goals"))
+        lti = d.get("lti")
+        v.long_term_issues = lines(lti if isinstance(lti, list) else [lti])
+    v.save(ignore_permissions=True)
+
+
+@frappe.whitelist(methods=["POST"])
+def mark_held(session):
+    require_approver()
+    _require_session_step(session)
+    s = frappe.get_doc("EOS Session", session)
+    if not s.synthesis and session != "fd":
+        frappe.throw("Bring the answers together first.")
+    s.held, s.status = 1, "Held"
+    s.save(ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
+def confirm(session, answer):
+    me = require_leader()
+    _require_session_step(session)
+    if answer not in ("In", "Cannot support"):
+        frappe.throw("Answer In or Cannot support.")
+    s = frappe.get_doc("EOS Session", session)
+    if not s.held:
+        frappe.throw("The session has not been held yet.")
+    for c in s.confirmations:
+        if c.member == me:
+            c.answer, c.answered_on = answer, now_datetime()
+            break
+    else:
+        s.append("confirmations", {"member": me, "answer": answer, "answered_on": now_datetime()})
+    s.save(ignore_permissions=True)
+    if answer == "Cannot support":
+        frappe.get_doc({"doctype": "EOS Issue", "title": f"{me} can't support the {s.session_type} V/TO as it stands",
+                        "owner_member": me, "raised_by": me, "source": "Vision", "source_doctype": "EOS Session",
+                        "source_name": session}).insert(ignore_permissions=True)
+    return True
+
+
+VTO_FIELDS = {
+    5: ("core_values", "purpose", "niche", "ten_year_target", "target_market", "unique_1", "unique_2", "unique_3", "proven_process", "guarantee"),
+    6: ("y3_date", "y3_revenue", "y3_profit", "y3_measurables", "y3_looks_like", "y1_date", "y1_revenue", "y1_profit", "y1_measurables",
+        "y1_goals", "rocks_aligned", "long_term_issues"),
+}
+
+
+@frappe.whitelist(methods=["POST"])
+def update_vto(field, value):
+    """Edit the V/TO live in the session. Any change after the session asks everyone to confirm again."""
+    require_leader()
+    step = current_step()
+    if step not in VTO_FIELDS or field not in VTO_FIELDS[step]:
+        frappe.throw("That part of the V/TO is not open for editing now.")
+    key = f"v{step}"
+    s = frappe.get_doc("EOS Session", key)
+    if not s.synthesis:
+        frappe.throw("The V/TO opens for editing once the answers are brought together.")
+    v = frappe.get_single("VTO")
+    v.set(field, int(value) if field == "rocks_aligned" else str(value)[:3000])
+    v.save(ignore_permissions=True)
+    if s.held and s.confirmations:
+        s.set("confirmations", [])
+        s.save(ignore_permissions=True)
+    return True

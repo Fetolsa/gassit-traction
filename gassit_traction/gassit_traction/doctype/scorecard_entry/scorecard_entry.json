@@ -1,0 +1,121 @@
+{
+ "doctype": "DocType",
+ "name": "Scorecard Entry",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "measurable",
+  "week_start",
+  "value",
+  "entry_source",
+  "auto_value",
+  "override_reason",
+  "entered_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "measurable",
+   "fieldtype": "Link",
+   "label": "Measurable",
+   "options": "Scorecard Measurable",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "week_start",
+   "fieldtype": "Date",
+   "label": "Week start",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Monday",
+   "idx": 2
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Value",
+   "in_list_view": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "entry_source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Auto\nManual\nOverride",
+   "default": "Manual",
+   "idx": 4
+  },
+  {
+   "fieldname": "auto_value",
+   "fieldtype": "Float",
+   "label": "Auto value",
+   "description": "What the auto-fill computed, kept when overridden",
+   "idx": 5
+  },
+  {
+   "fieldname": "override_reason",
+   "fieldtype": "Small Text",
+   "label": "Override reason",
+   "idx": 6
+  },
+  {
+   "fieldname": "entered_by",
+   "fieldtype": "Link",
+   "label": "Entered by",
+   "options": "Traction Member",
+   "idx": 7
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "format:{measurable}-{week_start}",
+ "naming_rule": "Expression"
+}

@@ -1,0 +1,82 @@
+"""Bring the leaders' private answers together with Claude, server-side.
+The API key stays in Traction Settings; the browser never sees it."""
+import json
+import re
+
+import frappe
+import requests
+
+from gassit_traction.eos.common import leaders
+
+API = "https://api.anthropic.com/v1/messages"
+
+QUESTIONS = {
+    "v5": [
+        ("clone", "Name 3 people at Gassit you would clone, and what makes them great"),
+        ("cv", "Core values you propose (3 to 7, one per line)"),
+        ("purpose", "Purpose, cause, passion"),
+        ("niche", "Our niche"),
+        ("t10", "10-year target"),
+        ("tm", "Target market"),
+        ("u3", "3 uniques (one per line)"),
+        ("pp", "Proven process"),
+        ("guar", "Guarantee"),
+    ],
+    "v6": [
+        ("y3", "3-year picture: date, revenue, profit, measurables"),
+        ("y3look", "What does Gassit look like in 3 years? (one per line)"),
+        ("y1", "1-year plan: date, revenue, profit, measurables"),
+        ("goals", "Goals for the year (3 to 7, one per line)"),
+        ("lti", "Long-term issues (one per line)"),
+    ],
+}
+
+SHAPES = {
+    "v5": '{"cv":["3 to 7 short core values"],"purpose":"","niche":"","t10":"","tm":"","u3":["","",""],"pp":"","guar":""}',
+    "v6": '{"y3":{"date":"","rev":"","profit":"","meas":"","look":["3 to 7 lines"]},"y1":{"date":"","rev":"","profit":"","meas":"","goals":["3 to 7 goals"]},"lti":["long-term issues"]}',
+}
+
+
+def build_prompt(session_key):
+    answers = []
+    for m in leaders():
+        inp = frappe.db.get_value("EOS Session Input", {"session": session_key, "member": m}, "answers")
+        a = frappe.parse_json(inp) if inp else {}
+        seat = frappe.db.get_value("Traction Member", m, "seat")
+        answers.append({"leader": m, "seat": seat, "answers": {label: a.get(k, "") for k, label in QUESTIONS[session_key]}})
+    what = ("Vision Building Day 1 questions (core values, core focus, 10-year target, marketing strategy)"
+            if session_key == "v5" else "Vision Building Day 2 questions (3-year picture, 1-year plan, long-term issues)")
+    return (
+        "You are helping the leadership team of Gassit, a Lagos LPG distributor, run EOS from the book Traction by Gino Wickman. "
+        f"Each leader answered the {what} privately. Bring their answers together as a pre-read for their session. "
+        "Do not decide for them: where they differ, state the question the team must settle and each person's view, and leave that draft field empty. "
+        "Use their own words where you can, follow EOS rules (3 to 7 core values; core focus is purpose plus niche; exactly 3 uniques; 3 to 7 goals), "
+        "and never invent numbers nobody gave. British spelling, plain words, short lines.\n\n"
+        f"Answers (JSON):\n{json.dumps(answers, ensure_ascii=False)}\n\n"
+        'Return only JSON in this shape: {"agree":[{"area":"","text":""}],"differ":[{"area":"","question":"","views":[{"who":"","view":""}]}],'
+        f'"draft":{SHAPES[session_key]}}}'
+    )
+
+
+def synthesise(session_key):
+    s = frappe.get_single("Traction Settings")
+    key = s.get_password("anthropic_api_key", raise_exception=False)
+    if not key:
+        frappe.throw("Add the Anthropic API key in Traction Settings first.")
+    r = requests.post(
+        API,
+        headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+        json={"model": s.claude_model or "claude-sonnet-5-5", "max_tokens": 4000,
+              "messages": [{"role": "user", "content": build_prompt(session_key)}]},
+        timeout=120,
+    )
+    if r.status_code >= 300:
+        frappe.log_error(r.text[:2000], "Gassit Claude synthesis failed")
+        frappe.throw("Claude could not bring the answers together. Try again in a minute.")
+    text = "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
+    m = re.search(r"\{.*\}", text, re.S)
+    out = json.loads(m.group(0)) if m else None
+    if not (out and isinstance(out.get("agree"), list) and isinstance(out.get("differ"), list) and isinstance(out.get("draft"), dict)):
+        frappe.throw("Claude's answer was not in the expected shape. Try again.")
+    out["agree"], out["differ"] = out["agree"][:12], out["differ"][:12]
+    return out

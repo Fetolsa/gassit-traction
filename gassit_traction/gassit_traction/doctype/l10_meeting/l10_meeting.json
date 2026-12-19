@@ -1,0 +1,136 @@
+{
+ "doctype": "DocType",
+ "name": "L10 Meeting",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "meeting_date",
+  "facilitator",
+  "status",
+  "practice_run",
+  "current_segment",
+  "segment_seconds",
+  "headlines",
+  "ratings",
+  "average_rating",
+  "summary"
+ ],
+ "fields": [
+  {
+   "fieldname": "meeting_date",
+   "fieldtype": "Date",
+   "label": "Meeting date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "idx": 1
+  },
+  {
+   "fieldname": "facilitator",
+   "fieldtype": "Link",
+   "label": "Facilitator",
+   "options": "Traction Member",
+   "idx": 2
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nClosed",
+   "default": "Open",
+   "in_list_view": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "practice_run",
+   "fieldtype": "Check",
+   "label": "Practice run",
+   "description": "Held on Focus Day to learn the agenda",
+   "idx": 4
+  },
+  {
+   "fieldname": "current_segment",
+   "fieldtype": "Int",
+   "label": "Current segment",
+   "idx": 5
+  },
+  {
+   "fieldname": "segment_seconds",
+   "fieldtype": "JSON",
+   "label": "Segment seconds",
+   "idx": 6
+  },
+  {
+   "fieldname": "headlines",
+   "fieldtype": "Table",
+   "label": "Headlines",
+   "options": "L10 Headline",
+   "idx": 7
+  },
+  {
+   "fieldname": "ratings",
+   "fieldtype": "Table",
+   "label": "Ratings",
+   "options": "L10 Rating",
+   "idx": 8
+  },
+  {
+   "fieldname": "average_rating",
+   "fieldtype": "Float",
+   "label": "Average rating",
+   "in_list_view": 1,
+   "read_only": 1,
+   "idx": 9
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Long Text",
+   "label": "Summary",
+   "idx": 10
+  }
+ ],
+ "istable": 0,
+ "issingle": 0,
+ "editable_grid": 0,
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Traction Leader",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Traction Member",
+   "read": 1
+  }
+ ],
+ "modified": "2026-12-19 00:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-19 00:00:00.000000",
+ "autoname": "hash",
+ "naming_rule": "Random"
+}

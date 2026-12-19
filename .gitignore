@@ -1,0 +1,8 @@
+*.pyc
+__pycache__/
+*.egg-info
+node_modules/
+frontend/dist/
+gassit_traction/public/frontend/
+gassit_traction/www/traction.html
+.DS_Store
