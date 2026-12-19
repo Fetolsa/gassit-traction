@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, login, logout, user } from './api'
 import { C, Ctx, Sheet, can } from './ctx'
-import { Flame, Lock, chime, prime } from './views/common'
+import { Flame, Lock, Wordmark, chime, prime } from './views/common'
 import { Home, Journey, LockedView, Team, Waiting } from './views/journey'
 import { AC, Rocks } from './views/foundation'
 import { Issues, L10, Todos } from './views/meeting'
@@ -35,8 +35,8 @@ function Login() {
   return (
     <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}>
       <form className="lg" onSubmit={submit} noValidate>
-        <Flame className="flame" />
-        <h1><b>Gassit</b> Traction</h1>
+        <Wordmark height={52} />
+        <h1 style={{ marginTop: 18 }}>Traction</h1>
         <p>Sign in with your OyaSync account.</p>
         <label htmlFor="em">Email<input id="em" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label htmlFor="pw">Password<input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
@@ -114,7 +114,7 @@ export default function App() {
     <C.Provider value={ctx}>
       <div className="shell" onClickCapture={prime}>
         <header className="tb">
-          <div><div className="br">Gassit <span>Traction</span></div><div className="stp">EOS step {step} of 8 · {st.steps[step].title}</div></div>
+          <div><div className="br" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wordmark height={22} /><span>Traction</span></div><div className="stp">EOS step {step} of 8 · {st.steps[step].title}</div></div>
           {!waiting && <nav className="tn">{NAVT.filter(([k]) => !member || !LEADER_ONLY.includes(k)).map(([k, l]) =>
             <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }} className={`${k === v ? 'on' : ''} ${unl(k) ? '' : 'lkd'}`}>{!unl(k) && <Lock />}{l}</a>)}</nav>}
           <button className="av" aria-label="Profile" onClick={() => setSheet({ k: 'prof' })}>{st.me.name.slice(0, 2)}</button>

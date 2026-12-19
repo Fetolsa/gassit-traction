@@ -59,7 +59,7 @@ export function LockedView({ v }: { v: string }) {
 
 export function Waiting() {
   const { st } = useApp()
-  return <div className="lockv"><Flame className="flame" /><h2>Welcome, {st.me.name}</h2>
+  return <div className="lockv"><Flame className="flame" light /><h2>Welcome, {st.me.name}</h2>
     <p className="sub" style={{ margin: '0 auto' }}>Gassit is setting up EOS with the leadership team first. You'll get access when your department starts, at roll-out. You'll get a WhatsApp message when it opens.</p></div>
 }
 

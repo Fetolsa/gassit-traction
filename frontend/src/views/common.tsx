@@ -1,10 +1,11 @@
 import { useApp, can } from '../ctx'
 
-export const Flame = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" rx="18" fill="#143b66" />
-    <path d="M36 12c3 10 14 16 14 30a14 14 0 0 1-28 0c0-8 4-12 7-16 0 5 2 8 5 9-1-9 0-16 2-23z" fill="#8fd3ff" />
-    <path d="M36 34c2 5 7 7 7 13a7 7 0 0 1-14 0c0-4 3-7 7-13z" fill="#ff5c8a" /></svg>
+export const ASSET = '/assets/gassit_traction/frontend/'
+/** The Gassit mark. `light` is the white-and-blue version for the dark background. */
+export const Flame = ({ className, light }: { className?: string; light?: boolean }) => (
+  <img className={className} src={ASSET + (light ? 'logo-mark-light.png' : 'logo-mark.png')} alt="" aria-hidden="true" />
 )
+export const Wordmark = ({ height = 24 }: { height?: number }) => <img src={ASSET + 'logo-wordmark-light.png'} alt="Gassit" style={{ height, width: 'auto', display: 'block' }} />
 export const Lock = () => <svg className="lock" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
 
 let AC: AudioContext | undefined

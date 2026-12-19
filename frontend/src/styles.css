@@ -18,7 +18,7 @@ input[readonly],textarea[readonly]{opacity:.85;border-style:dashed}
 
 .login{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:1fr auto;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 .lg{width:100%;max-width:440px;margin:auto}
-.flame{width:72px;height:72px;margin-bottom:20px}
+.flame{width:96px;height:auto;margin-bottom:20px}
 .login h1{font-weight:300;font-size:clamp(36px,9vw,52px);line-height:1.05;margin:0 0 6px}
 .login h1 b{font-weight:800}
 .login p{color:var(--mut);margin:0 0 24px}
@@ -231,7 +231,7 @@ table.nt{border-collapse:collapse;width:100%;font-size:15px}
  .hg{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .toast{position:fixed;z-index:30;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(420px,92vw);background:#fff;color:#06213b;border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 12px 32px rgba(0,0,0,.4);font-size:15px}
-.toast svg{width:36px;height:36px;flex:none}
+.toast img{width:40px;height:auto;flex:none}
 .scrim{position:fixed;inset:0;background:rgba(3,14,26,.6);z-index:20}
 .sheet{position:fixed;z-index:21;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:var(--pn);border-radius:20px 20px 0 0;border-top:1px solid var(--ln);padding:8px max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 .sheet::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--ln);margin:2px auto 12px}
