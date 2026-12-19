@@ -228,7 +228,7 @@ def send_email(s, to, subject, text, extra=None):
     if not key:
         frappe.sendmail(recipients=[to], subject=subject, message=_email_html(text, extra), now=True)
         return None
-    payload = {"from": s.email_from or "The Gassit Way <way@gassit.io>", "to": [to], "subject": subject,
+    payload = {"from": s.email_from or "The Gassit Way <way@mail.gassit.io>", "to": [to], "subject": subject,
                "html": _email_html(text, extra), "text": text + ("\n\n" + extra if extra else "")}
     if s.email_reply_to:
         payload["reply_to"] = s.email_reply_to

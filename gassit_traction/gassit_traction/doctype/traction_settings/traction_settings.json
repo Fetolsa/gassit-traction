@@ -237,7 +237,7 @@
    "fieldname": "email_from",
    "fieldtype": "Data",
    "label": "From address",
-   "default": "The Gassit Way <way@gassit.io>",
+   "default": "The Gassit Way <way@mail.gassit.io>",
    "description": "Must be on a domain verified in Resend",
    "idx": 30
   },
