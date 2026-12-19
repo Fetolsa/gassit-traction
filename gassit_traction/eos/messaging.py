@@ -85,6 +85,7 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
     for m in members:
         mem = frappe.get_doc("Traction Member", m)
         text = (body or "").replace("{name}", m).replace("{url}", url)
+        invite_link = _set_password_link(mem) if template == "invite" else None
         want_wa = channel in ("WhatsApp", "WhatsApp and email")
         want_em = channel in ("Email", "WhatsApp and email")
         if want_wa:
@@ -97,7 +98,7 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
                 errors.append(f"{m}: outside the 24-hour window, sent by email")
             else:
                 try:
-                    wid = _send_whatsapp(s, num, template, m, text)
+                    wid = _send_whatsapp(s, num, template, m, text, link=invite_link)
                     ids[wid] = m
                     sent += 1
                 except Exception as e:  # noqa: BLE001
@@ -107,7 +108,7 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
         if want_em and mem.email:
             try:
                 if template == "invite":
-                    subj, etext = welcome(mem)
+                    subj, etext = welcome(mem, link=invite_link)
                     email_id = send_email(s, mem.email, subj, etext, None)
                 else:
                     email_id = send_email(s, mem.email, "The Gassit Way", text, extra_email_body)
@@ -168,11 +169,11 @@ def seat_habits(seat):
     return out
 
 
-def welcome(mem, with_link=True):
+def welcome(mem, with_link=True, link=None):
     """The welcome email that goes with every invite: what The Gassit Way is, why, and a short
     operations guide tailored to the person's role (Leader, Board, Member) and role."""
     url = app_url()
-    link = _set_password_link(mem) if with_link else None
+    link = link or (_set_password_link(mem) if with_link else None)
     role, first, seat = mem.member_role, mem.member_name, mem.seat or ""
 
     if role in ("Leader", "Admin"):
@@ -278,14 +279,31 @@ def send_email(s, to, subject, text, extra=None, attachments=None):
     return r.json().get("id")
 
 
-def _send_whatsapp(s, number, template, name, text):
+INVITE_V2 = "gassit_invite_v2"  # explains what The Gassit Way is; its button opens the create-password screen
+
+
+def _send_whatsapp(s, number, template, name, text, link=None):
     token = s.get_password("whatsapp_token")
+    first = (frappe.db.get_value("Traction Member", name, "member_name") or name).split(" ")[0]
+    lang = {"code": s.whatsapp_template_language or "en"}
     if template == "custom":
         payload = {"messaging_product": "whatsapp", "to": number, "type": "text", "text": {"body": text[:4096]}}
+    elif template == "invite" and link and "/traction/" in link:
+        # New invite template; if Meta hasn't approved it (or it fails), fall back to the original one below
+        payload = {"messaging_product": "whatsapp", "to": number, "type": "template",
+                   "template": {"name": INVITE_V2, "language": lang, "components": [
+                       {"type": "body", "parameters": [{"type": "text", "text": first}]},
+                       {"type": "button", "sub_type": "url", "index": "0",
+                        "parameters": [{"type": "text", "text": link.split("/traction/", 1)[-1]}]}]}}
+        r = requests.post(f"{GRAPH}/{s.whatsapp_phone_number_id}/messages", json=payload,
+                          headers={"Authorization": f"Bearer {token}"}, timeout=20)
+        if r.status_code < 300:
+            return r.json()["messages"][0]["id"]
+        return _send_whatsapp(s, number, template, name, text)
     else:
         payload = {
             "messaging_product": "whatsapp", "to": number, "type": "template",
-            "template": {"name": TEMPLATES[template][0], "language": {"code": s.whatsapp_template_language or "en"},
+            "template": {"name": TEMPLATES[template][0], "language": lang,
                          "components": [{"type": "body", "parameters": [{"type": "text", "text": name}]}]},
         }
     r = requests.post(f"{GRAPH}/{s.whatsapp_phone_number_id}/messages", json=payload,
