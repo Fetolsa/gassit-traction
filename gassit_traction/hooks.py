@@ -21,7 +21,7 @@ scheduler_events = {
     # Times are the site's time zone, which must be Africa/Lagos
     "cron": {
         "30 23 * * 0": ["gassit_traction.eos.scorecard.fill_last_week"],   # Sunday 23:30
-        "0 6 * * 1": ["gassit_traction.eos.scorecard.fill_last_week"],     # Monday 06:00 catch-up
+        "0 6 * * 1": ["gassit_traction.eos.scorecard.fill_catch_up"],     # Monday 06:00 catch-up
         "0 16 * * 5": ["gassit_traction.eos.reminders.numbers_due"],       # Friday 16:00
         "0 7 * * *": ["gassit_traction.eos.reminders.daily"],              # input due, to-dos due, L10 day
     },

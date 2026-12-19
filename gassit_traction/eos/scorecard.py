@@ -155,3 +155,8 @@ def deliveries_within_24h(start, end):
     if not r or not r[0][0]:
         return 0
     return round((r[0][1] or 0) / r[0][0] * 100)
+
+
+def fill_catch_up():
+    """Monday 06:00 catch-up run (its own name: Frappe v14 keys scheduled jobs by method)."""
+    return fill_last_week()
