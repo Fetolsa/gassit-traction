@@ -123,7 +123,7 @@ export function Team() {
   const missing = (x: any) => { if (!st.me.leader && !st.me.board) return ''; const m = [!x.seat && 'seat', !/^\+\d[\d\s]{7,}$/.test(x.whatsapp || '') && 'WhatsApp', !x.email && x.member_role !== 'Member' && 'email'].filter(Boolean); return m.join(', ') }
   const actions = (x: any) => adm && <div className="row">
     <button onClick={() => setSheet({ k: 'mem', n: x.name })}>Edit</button>
-    {x.status === 'Invited' && <button disabled={!x.whatsapp && !x.email} onClick={() => act('api.team.invite', { member: x.name }, `Invite sent to ${x.name}.`)}>Send invite</button>}
+    {!['Held until roll-out', 'Deactivated'].includes(x.status) && <button disabled={!x.whatsapp && !x.email} title={!x.whatsapp && !x.email ? 'Add WhatsApp or email first' : ''} onClick={() => act('api.team.invite', { member: x.name }, `Invite sent to ${x.name}.`)}>{x.status === 'Invited' ? 'Send invite' : 'Resend invite'}</button>}
   </div>
   return <>
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
