@@ -281,9 +281,10 @@ def nudges():
         tok = frappe.get_all("Gassit Nudge", filters={"member": m.name, "channel": ["!=", "Waiting"]}, fields=["token", "channel"], order_by="sent_on desc", limit=1)[0]
         nudge.mark_opened(tok.token)
         s3 = at(9); log.append(f"9h (after opening via {tok.channel}): {s3[-1]}"); assert s3[-1][1] == tok.channel
-        n = len(s3)
-        assert len(at(12)) == n, "nudged after 8 pm"  # 21:00 Lagos
-        assert len(at(22)) == n, "nudged at night"    # 07:00 next day
+        n = len(at(12))  # 9 pm: still allowed
+        log.append(f"9 pm: {n} sent so far"); assert n == len(s3) + 1, "no nudge at 9 pm"
+        assert len(at(15)) == n, "nudged after 10 pm"   # midnight
+        assert len(at(19)) == n, "nudged before 6 am"   # 4 am
         esc = [a for a in frappe.flags.gw_activity_log if "Nudge Test" in a]
         log.append(f"escalated before 24h: {len(esc)}"); assert not esc
         at(24)  # 09:00 next day

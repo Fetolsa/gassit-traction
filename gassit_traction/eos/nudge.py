@@ -1,7 +1,7 @@
 """Nudges: anything on someone's "Your part" list is chased every 3 hours until it is done.
 
 Rules
-- Only between 08:00 and 20:00 in the person's own time zone, at most 4 a day, at least 3 hours apart.
+- Only between 06:00 and 22:00 in the person's own time zone, at most 4 a day, at least 3 hours apart.
 - The first nudge goes 3 hours after the action first appears (the invite or message itself is the first contact).
 - After 24 hours undone, the Admin (Tolu) is told once, so a phone call can do what messages can't.
 - Channel: app notification, WhatsApp or email. Each nudge carries a tracked link (?n=<token>), so we learn which
@@ -19,7 +19,7 @@ from gassit_traction.eos.common import (current_step, is_approver, is_board, is_
 
 GAP = timedelta(hours=3)
 PER_DAY = 4
-DAY_START, DAY_END = 8, 20
+DAY_START, DAY_END = 6, 22
 ESCALATE = timedelta(hours=24)
 ORDER = ("App", "WhatsApp", "Email")
 # Until the new template is approved, WhatsApp nudges use an existing template where one fits

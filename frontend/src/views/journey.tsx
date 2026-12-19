@@ -74,7 +74,7 @@ function NudgeReport() {
   if (!r) return null
   const any = r.channels.some((c: any) => c.sent)
   return <div className="card"><h3>Nudges: which medium works</h3>
-    {!any ? <p className="m">No nudges yet. Anyone with something waiting is nudged every 3 hours (8 am to 8 pm their time, at most 4 a day). Results show here.</p> : <>
+    {!any ? <p className="m">No nudges yet. Anyone with something waiting is nudged every 3 hours (6 am to 10 pm their time, at most 4 a day). Results show here.</p> : <>
       <div className="scroll"><table className="gw"><thead><tr><th>Medium</th><th>Sent</th><th>Opened</th><th>Led to action</th><th>Typically done in</th></tr></thead>
         <tbody>{r.channels.filter((c: any) => c.sent).map((c: any) => <tr key={c.channel}><th>{c.channel === 'App' ? 'App notification' : c.channel}</th><td>{c.sent}</td>
           <td>{c.opened} ({Math.round(100 * c.opened / c.sent)}%)</td><td>{c.acted}</td><td>{c.median_hours == null ? '—' : `${c.median_hours} h`}</td></tr>)}</tbody></table></div>

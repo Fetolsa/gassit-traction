@@ -156,7 +156,7 @@ export function Settings() {
         <p className="m"><span className={'tag ' + (s.push_ready ? 'ok' : 'warn')}>{s.push_ready ? 'Ready' : 'Not set up'}</span> Each person turns them on from their initials.</p>
         <h3 style={{ marginTop: 16 }}>Nudges</h3>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" style={{ width: 'auto' }} checked={!!f.nudges_enabled} onChange={set('nudges_enabled')} />Nudge people every 3 hours until they act</label>
-        <p className="m">8 am to 8 pm in each person's own time, at most 4 a day. You hear about anything still waiting after 24 hours.</p>
+        <p className="m">6 am to 10 pm in each person's own time, at most 4 a day. You hear about anything still waiting after 24 hours.</p>
       </div>
       <div className="card"><h3>WhatsApp</h3>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" style={{ width: 'auto' }} checked={!!f.whatsapp_enabled} onChange={set('whatsapp_enabled')} />Send WhatsApp messages</label>
