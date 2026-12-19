@@ -266,7 +266,7 @@ def nudges():
     try:
         frappe.db.set_single_value("Traction Settings", "nudges_enabled", 1)
         m = frappe.get_doc({"doctype": "Traction Member", "member_name": "Nudge Test", "member_role": "Leader", "status": "Invited",
-                            "email": "nudge.test@example.com", "whatsapp": "+234 800 000 4242", "time_zone": "Africa/Lagos"}).insert(ignore_permissions=True)
+                            "email": "nudge.test@example.com", "whatsapp": "+234 800 000 4242", "time_zone": frappe.utils.get_system_timezone()}).insert(ignore_permissions=True)
         T0 = datetime(2027, 1, 5, 9, 0)
         def at(h):
             nudge.now_datetime = lambda: T0 + timedelta(hours=h)
