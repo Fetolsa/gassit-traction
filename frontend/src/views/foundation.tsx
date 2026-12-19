@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { can, useApp } from '../ctx'
 import { fd } from '../util'
 import { Opts, ScopeTog, StepBox, Yn } from './common'
+import { SessionDocs } from './journey'
 
 /* ---------------- Accountability Chart ---------------- */
 function SeatBox({ s, edit }: { s: any; edit: boolean }) {
@@ -40,6 +41,7 @@ export function AC() {
     <h2>Accountability Chart</h2>
     <p className="sub">{st.ac.agreed ? 'The structure is agreed. Now put the right people in the right seats.' : 'Build the right structure for the next level. No names yet.'}</p>
     <StepBox step={1} />
+    {st.step <= 4 && <SessionDocs k="fd" />}
     {edit && !st.ac.agreed && <div className="row" style={{ margin: '0 0 14px' }}>
       <button onClick={() => act('api.tools.save_seat', { seat_name: 'New function', roles: ['', '', '', '', ''] })}>Add a function</button>
       <button className="pri" disabled={!ready} onClick={() => act('api.tools.agree_structure', {}, 'Structure agreed. Now put names in the seats.')}>Agree the structure</button>

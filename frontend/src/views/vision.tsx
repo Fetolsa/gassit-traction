@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { can, useApp } from '../ctx'
 import { fd, lines } from '../util'
 import { Lock, StepBox } from './common'
-import { PollCard, SN } from './journey'
+import { PollCard, SN, SessionDocs } from './journey'
 
 const Q: Record<string, [string, string, boolean][]> = {
   v5: [['clone', 'Name 3 people at Gassit you would clone, and what makes them great', true], ['cv', 'Core values you propose (3 to 7, one per line)', true],
@@ -28,6 +28,7 @@ function SessionPanel({ k }: { k: 'v5' | 'v6' }) {
       <div className="pd">{STAGES.map((_, i) => <i key={i} className={i + 1 < stg ? 'd' : i + 1 === stg ? 'c' : ''} />)}</div>
       <p className="m" style={{ margin: 0 }}>Stage {stg} of 5: {STAGES[stg - 1]}</p></div>
     <PollCard k={k} />
+    <SessionDocs k={k} />
     {s.date && <div className="card fm">
       <div className="hd"><h3 style={{ margin: 0 }}>Your input, {me}</h3><span className={'tag ' + (s.my_submitted ? 'ok' : '')}>{s.my_submitted ? 'Submitted' : `Due ${fd(s.input_due)}`}</span></div>
       <p className="m">Private until all {L.length} have submitted, so nobody anchors on anyone else. Drafts save when you leave a box.</p>

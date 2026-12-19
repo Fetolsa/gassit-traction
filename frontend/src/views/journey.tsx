@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { can, useApp } from '../ctx'
 import { addDays, fd, fmt, goalText, iso, monday, pd, status } from '../util'
 import { Flame, GateList, Lock, StepBox } from './common'
@@ -129,7 +129,7 @@ export function Team() {
     <div className="row sp"><h2>Team</h2>{adm && <button className="pri" onClick={() => setSheet({ k: 'mem', n: null })}>Add member</button>}</div>
     <p className="sub">{st.step === 0 ? 'Step 0, onboard the team: add everyone with their WhatsApp and email, and whether they are on the leadership team. Seats come later, from the Accountability Chart. Invite the leaders and the Board now and agree the Focus Day date; staff are invited at roll-out.' : 'Everyone at Gassit on the platform.'}</p>
     <StepBox step={0} />
-    {st.step === 0 && <PollCard k="fd" />}
+    {st.step === 0 && <><PollCard k="fd" /><SessionDocs k="fd" /></>}
     <div className="kpis"><div><b>{on.length}</b><span>on the platform</span></div><div><b>{on.length - c('Invited')}</b><span>signed in</span></div>
       <div><b>{c('Notifications on')}</b><span>notifications on</span></div><div><b>{L.filter((x: any) => x.status === 'Held until roll-out').length}</b><span>join at roll-out</span></div></div>
     <div className="wide scroll"><table className="sc"><thead><tr><th>Name</th><th>Seat / job</th><th>Role</th><th>Entity</th><th>Reports to</th>{st.me.leader && <><th>Email</th><th>WhatsApp</th></>}<th>Status</th>{adm && <th />}</tr></thead>
@@ -146,6 +146,36 @@ export function Team() {
 /* ---------------- Date poll ---------------- */
 const SN: Record<string, string> = { fd: 'Focus Day', v5: 'Vision Building Day 1', v6: 'Vision Building Day 2' }
 const TOPIC: Record<string, string> = { fd: 'Accountability Chart, Rocks, Meeting Pulse, Scorecard', v5: 'Core values, core focus, 10-year target, marketing strategy', v6: '3-year picture, 1-year plan, Rocks, issues' }
+
+/* ---------------- Session documents (pre-reading) ---------------- */
+export function SessionDocs({ k }: { k: string }) {
+  const { st, act, busy, toast } = useApp()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const s = st.sessions.find((x: any) => x.key === k)
+  if (!s || !(st.me.leader || st.me.board)) return null
+  const docs: any[] = s.docs || []
+  const ap = can.approver(st)
+  if (!docs.length && !ap) return null
+  const kb = (n: number) => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`
+  const upload = (e: any) => {
+    const f: File | undefined = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    if (f.size > 15 * 1048576) { toast('That file is larger than 15 MB.', 'Not added', true); return }
+    const r = new FileReader()
+    r.onload = () => act('api.sessions.add_document', { session: k, filename: f.name, filedata: String(r.result) }, `${f.name} added to the ${SN[k]} pre-reading.`)
+    r.readAsDataURL(f)
+  }
+  return <div className="card"><h3>Pre-reading: {SN[k]}</h3>
+    <p className="m">Read these before the session.</p>
+    <ul className="lst">{docs.length ? docs.map(d => <li key={d.name}><div className="hd">
+      <div><a className="t" style={{ color: 'var(--sky)' }} href={`/api/method/gassit_traction.api.sessions.document?file=${encodeURIComponent(d.name)}`} target="_blank" rel="noopener">{d.file_name}</a>
+        <div className="m">{kb(d.size || 0)} · added {fd(String(d.added).slice(0, 10))}</div></div>
+      {ap && <button className="lk" disabled={busy} onClick={() => act('api.sessions.remove_document', { file: d.name }, 'Removed.')}>Remove</button>}</div></li>)
+      : <li className="m">No documents yet.</li>}</ul>
+    {ap && <div className="row" style={{ marginTop: 8 }}><button disabled={busy} onClick={() => fileRef.current?.click()}>Add a document</button>
+      <input ref={fileRef} type="file" accept=".pdf,.docx,.xlsx,.pptx,.png,.jpg,.jpeg" style={{ display: 'none' }} onChange={upload} aria-label="Choose a document" /></div>}
+  </div>
+}
 
 export function PollCard({ k }: { k: string }) {
   const { st, act, notify, busy } = useApp()

@@ -122,6 +122,12 @@ def _measurables():
     return ms
 
 
+def session_docs(key):
+    return [{"name": f.name, "file_name": f.file_name, "size": f.file_size, "added": f.creation}
+            for f in frappe.get_all("File", filters={"attached_to_doctype": "EOS Session", "attached_to_name": key},
+                                    fields=["name", "file_name", "file_size", "creation"], order_by="creation asc")]
+
+
 def _session(key, me):
     s = frappe.get_doc("EOS Session", key)
     L = leaders()
@@ -132,6 +138,7 @@ def _session(key, me):
         "key": key, "type": s.session_type, "status": s.status, "date": s.session_date, "input_due": s.input_due,
         "preread_date": s.preread_date, "held": s.held,
         "options": [o.option_date for o in s.options],
+        "docs": session_docs(key),
         "votes": [{"member": v.member, "date": v.option_date, "answer": v.answer} for v in s.votes],
         "submitted": submitted,
         "my_input": frappe.parse_json(inputs[me].answers) if inputs.get(me) and inputs[me].answers else {},

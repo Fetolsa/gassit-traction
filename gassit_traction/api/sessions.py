@@ -4,7 +4,8 @@ from frappe.utils import add_days, getdate, now_datetime
 
 from gassit_traction.eos import messaging
 from gassit_traction.eos.claude import QUESTIONS, synthesise
-from gassit_traction.eos.common import current_member, current_step, integrator, leaders, require_approver, require_leader
+from gassit_traction.eos.common import (current_member, current_step, integrator, is_board, is_leader, leaders, require_approver,
+                                        require_leader)
 
 STEP_FOR = {"fd": 0, "v5": 5, "v6": 6}
 
@@ -203,3 +204,50 @@ def update_vto(field, value):
         s.set("confirmations", [])
         s.save(ignore_permissions=True)
     return True
+
+
+# ---------------- Session documents (pre-reading) ----------------
+MAX_DOC = 15 * 1024 * 1024
+DOC_TYPES = (".pdf", ".docx", ".xlsx", ".pptx", ".png", ".jpg", ".jpeg")
+
+
+@frappe.whitelist(methods=["POST"])
+def add_document(session, filename, filedata):
+    """The Visionary or Integrator attaches pre-reading to a session. Stored as a private file."""
+    import base64
+    require_approver()
+    if not frappe.db.exists("EOS Session", session):
+        frappe.throw("Unknown session")
+    name = (filename or "").strip().replace("/", "-")[:140]
+    if not name.lower().endswith(DOC_TYPES):
+        frappe.throw("Attach a PDF, Word, Excel, PowerPoint or image file.")
+    content = base64.b64decode((filedata or "").split(",")[-1])
+    if not content or len(content) > MAX_DOC:
+        frappe.throw("The file is empty or larger than 15 MB.")
+    f = frappe.get_doc({"doctype": "File", "file_name": name, "is_private": 1, "content": content,
+                        "attached_to_doctype": "EOS Session", "attached_to_name": session})
+    f.save(ignore_permissions=True)
+    return f.name
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_document(file):
+    require_approver()
+    if frappe.db.get_value("File", file, "attached_to_doctype") != "EOS Session":
+        frappe.throw("Not a session document")
+    frappe.delete_doc("File", file, ignore_permissions=True)
+    return True
+
+
+@frappe.whitelist()
+def document(file):
+    """Open a session document. Leaders and the Board only."""
+    me = current_member()
+    if not (is_leader(me) or is_board(me)):
+        frappe.throw("Session documents are for the leadership team.", frappe.PermissionError)
+    f = frappe.get_doc("File", file)
+    if f.attached_to_doctype != "EOS Session":
+        frappe.throw("Not a session document", frappe.PermissionError)
+    frappe.local.response.filename = f.file_name
+    frappe.local.response.filecontent = f.get_content()
+    frappe.local.response.type = "download"
