@@ -38,7 +38,7 @@ def current_member(required=True):
     if not name and frappe.session.user == "Administrator":
         name = frappe.db.get_value("Traction Member", {"member_role": "Admin"}, "name")
     if not name and required:
-        frappe.throw(_("Your user is not linked to a Gassit Traction member."), frappe.PermissionError)
+        frappe.throw(_("Your user is not linked to a Gassit Way member."), frappe.PermissionError)
     return name
 
 

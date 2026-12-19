@@ -16,17 +16,17 @@ GRAPH = "https://graph.facebook.com/v21.0"
 
 TEMPLATES = {
     # key: (Meta template name, text used for email and the in-app log)
-    "invite": ("gassit_invite", "Hi {name}, you have been added to the Gassit Traction app. Open {url} to sign in and install it on your phone."),
-    "session": ("gassit_session_booked", "Hi {name}, an EOS session is booked. Your private input is due 5 days before. Details are in the Gassit app: {url}"),
-    "input_due": ("gassit_input_due", "Hi {name}, your input for the next EOS session is due soon. Add it privately in the Gassit app: {url}"),
-    "preread": ("gassit_preread_ready", "Hi {name}, the pre-read for the next EOS session is ready in the Gassit app: {url}"),
-    "numbers_due": ("gassit_numbers_due", "Hi {name}, your Gassit numbers for the week are due by Friday 16:00 WAT. Enter them in the Gassit app: {url}"),
-    "todo_due": ("gassit_todo_due", "Hi {name}, you have to-dos due this week. Tick them off in the Gassit app: {url}"),
-    "l10_reminder": ("gassit_l10_reminder", "Hi {name}, the L10 starts soon. Open the Gassit app to join: {url}"),
-    "l10_summary": ("gassit_l10_summary", "Hi {name}, the L10 summary is ready, with your new to-dos. Read it in the Gassit app: {url}"),
-    "eos_step": ("gassit_eos_step", "Hi {name}, Gassit has completed an EOS step. The next step is now open in the Gassit app: {url}"),
-    "verify": ("gassit_verify_request", "Hi {name}, a data clean-up item is waiting for you to verify. Open the Gassit app: {url}"),
-    "cleanup": ("gassit_cleanup_due", "Hi {name}, a data clean-up item you own is due. Open the Gassit app: {url}"),
+    "invite": ("gassit_invite", "Hi {name}, you have been added to the Gassit Way app. Open {url} to sign in and install it on your phone."),
+    "session": ("gassit_session_booked", "Hi {name}, an EOS session is booked. Your private input is due 5 days before. Details are in the Gassit Way app: {url}"),
+    "input_due": ("gassit_input_due", "Hi {name}, your input for the next EOS session is due soon. Add it privately in the Gassit Way app: {url}"),
+    "preread": ("gassit_preread_ready", "Hi {name}, the pre-read for the next EOS session is ready in the Gassit Way app: {url}"),
+    "numbers_due": ("gassit_numbers_due", "Hi {name}, your Gassit numbers for the week are due by Friday 16:00 WAT. Enter them in the Gassit Way app: {url}"),
+    "todo_due": ("gassit_todo_due", "Hi {name}, you have to-dos due this week. Tick them off in the Gassit Way app: {url}"),
+    "l10_reminder": ("gassit_l10_reminder", "Hi {name}, the L10 starts soon. Open the Gassit Way app to join: {url}"),
+    "l10_summary": ("gassit_l10_summary", "Hi {name}, the L10 summary is ready, with your new to-dos. Read it in the Gassit Way app: {url}"),
+    "eos_step": ("gassit_eos_step", "Hi {name}, Gassit has completed an EOS step. The next step is now open in the Gassit Way app: {url}"),
+    "verify": ("gassit_verify_request", "Hi {name}, a data clean-up item is waiting for you to verify. Open the Gassit Way app: {url}"),
+    "cleanup": ("gassit_cleanup_due", "Hi {name}, a data clean-up item you own is due. Open the Gassit Way app: {url}"),
 }
 
 CHANNELS = ("WhatsApp", "Email", "WhatsApp and email")
@@ -95,7 +95,7 @@ def _deliver(message, members, channel, template, body, extra_email_body=None):
                     want_em = want_em or bool(mem.email)
         if want_em and mem.email:
             try:
-                frappe.sendmail(recipients=[mem.email], subject="Gassit Traction",
+                frappe.sendmail(recipients=[mem.email], subject="The Gassit Way",
                                 message=(text + ("<br><br>" + extra_email_body if extra_email_body else "")).replace("\n", "<br>"),
                                 now=True)
                 sent += 1

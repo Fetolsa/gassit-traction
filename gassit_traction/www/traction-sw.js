@@ -1,4 +1,4 @@
-/* Gassit Traction service worker: offline shell + web push. Served from /traction-sw.js with scope /traction */
+/* The Gassit Way service worker: offline shell + web push. Served from /traction-sw.js with scope /traction */
 const CACHE = 'gassit-traction-v1'
 self.addEventListener('install', e => { self.skipWaiting() })
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()) })

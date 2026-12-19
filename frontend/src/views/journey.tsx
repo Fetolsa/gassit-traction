@@ -22,7 +22,7 @@ export function Journey() {
   const { st, nav, act, notify, busy } = useApp()
   return <>
     <h2>EOS journey</h2>
-    <p className="sub">Gassit runs on EOS in the order Traction sets out. Each step must be finished and signed off before the next one opens. No step can be skipped.</p>
+    <p className="sub">The Gassit Way follows EOS in the order the book Traction sets out. Each step must be finished and signed off before the next one opens. No step can be skipped.</p>
     <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} className={i < st.step ? 'd' : i === st.step ? 'c' : ''} />)}</div>
     <ol className="jr">{st.steps.map((s: any, i: number) => {
       const cls = i < st.step ? 'dn' : i === st.step ? 'cu' : 'lo'

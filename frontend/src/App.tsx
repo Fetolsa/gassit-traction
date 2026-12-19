@@ -36,8 +36,8 @@ function Login() {
     <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}>
       <form className="lg" onSubmit={submit} noValidate>
         <Wordmark height={52} />
-        <h1 style={{ marginTop: 18 }}>Traction</h1>
-        <p>Sign in with your OyaSync account.</p>
+        <h1 style={{ marginTop: 18 }}>The Gassit Way</h1>
+        <p>How Gassit runs. Sign in with your OyaSync account.</p>
         <label htmlFor="em">Email<input id="em" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label htmlFor="pw">Password<input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
         <p className="err">{err}</p>
@@ -99,7 +99,7 @@ export default function App() {
   useEffect(() => { if (st?.me) setScope(st.me.leader ? 'all' : 'me') }, [st?.me?.name])  // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!user() || user() === 'Guest') return <Login />
-  if (!st) return <div className="boot">{err ? <div style={{ textAlign: 'center', padding: 24 }}><p>{err}</p><button onClick={async () => { await logout(); location.reload() }}>Sign out</button></div> : 'Loading Gassit Traction…'}</div>
+  if (!st) return <div className="boot">{err ? <div style={{ textAlign: 'center', padding: 24 }}><p>{err}</p><button onClick={async () => { await logout(); location.reload() }}>Sign out</button></div> : 'Loading the Gassit Way…'}</div>
 
   const ctx: Ctx = { st, view, nav, refresh, act, toast, notify, sheet, setSheet, scope, setScope, busy }
   const member = !st.me.leader
@@ -114,7 +114,7 @@ export default function App() {
     <C.Provider value={ctx}>
       <div className="shell" onClickCapture={prime}>
         <header className="tb">
-          <div><div className="br" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wordmark height={22} /><span>Traction</span></div><div className="stp">EOS step {step} of 8 · {st.steps[step].title}</div></div>
+          <div><div className="br" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wordmark height={22} /><span>Way</span></div><div className="stp">EOS step {step} of 8 · {st.steps[step].title}</div></div>
           {!waiting && <nav className="tn">{NAVT.filter(([k]) => !member || !LEADER_ONLY.includes(k)).map(([k, l]) =>
             <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }} className={`${k === v ? 'on' : ''} ${unl(k) ? '' : 'lkd'}`}>{!unl(k) && <Lock />}{l}</a>)}</nav>}
           <button className="av" aria-label="Profile" onClick={() => setSheet({ k: 'prof' })}>{st.me.name.slice(0, 2)}</button>

@@ -1,7 +1,7 @@
 app_name = "gassit_traction"
-app_title = "Gassit Traction"
+app_title = "The Gassit Way"
 app_publisher = "Fetolsa Systems Limited"
-app_description = "Run Gassit on EOS (Traction) inside OyaSync/ERPNext"
+app_description = "The Gassit Way: how Gassit runs, on EOS, inside OyaSync/ERPNext"
 app_email = "tolu@gassit.ng"
 app_license = "Proprietary"
 

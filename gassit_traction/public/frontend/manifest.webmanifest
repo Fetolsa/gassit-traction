@@ -1,7 +1,7 @@
 {
-  "name": "Gassit Traction",
-  "short_name": "Gassit",
-  "description": "Run Gassit on EOS: Rocks, Scorecard, L10 and the V/TO.",
+  "name": "The Gassit Way",
+  "short_name": "Gassit Way",
+  "description": "How Gassit runs: our vision, Rocks, Scorecard, meetings and people, on EOS.",
   "start_url": "/traction",
   "scope": "/traction",
   "display": "standalone",

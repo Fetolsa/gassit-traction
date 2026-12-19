@@ -1,6 +1,6 @@
-# Gassit Traction
+# The Gassit Way
 
-Run Gassit on EOS (Traction) inside OyaSync/ERPNext. A Frappe app (`gassit_traction`) with a React + TypeScript PWA served at `/traction`.
+How Gassit runs: EOS (from the book Traction) inside OyaSync/ERPNext. The Python package stays `gassit_traction`; everything people see says "The Gassit Way". A Frappe app (`gassit_traction`) with a React + TypeScript PWA served at `/traction`.
 
 The app follows the EOS order from Traction: each step is gated and signed off by the Visionary or Integrator before the next opens.
 
