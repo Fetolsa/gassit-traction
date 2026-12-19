@@ -37,7 +37,8 @@ def to_zone(t, date, tz):
 def their_time(start, end, date, member):
     """' (9:00 am to 1:00 pm your time in New York)' for someone outside Lagos time, '' otherwise."""
     from datetime import datetime, timedelta, timezone
-    tz = frappe.db.get_value("Traction Member", member, "time_zone") if member else None
+    from gassit_traction.eos.nudge import member_tz
+    tz = member_tz(member) if member else None
     z = _tz(tz)
     if not z:
         return ""

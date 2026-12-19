@@ -92,12 +92,28 @@ def _kind(key):
 
 
 # ---------------- Time ----------------
+# Until a person's phone reports its time zone, guess from the WhatsApp country code
+COUNTRY_TZ = {"+234": "Africa/Lagos", "+233": "Africa/Accra", "+44": "Europe/London", "+1": "America/Chicago",
+              "+27": "Africa/Johannesburg", "+971": "Asia/Dubai", "+49": "Europe/Berlin", "+33": "Europe/Paris"}
+
+
+def member_tz(member):
+    tz, wa = frappe.db.get_value("Traction Member", member, ["time_zone", "whatsapp"])
+    if tz:
+        return tz
+    num = "+" + "".join(c for c in (wa or "") if c.isdigit())
+    for code in sorted(COUNTRY_TZ, key=len, reverse=True):
+        if num.startswith(code):
+            return COUNTRY_TZ[code]
+    return "Africa/Lagos"
+
+
 def _local_now(member):
-    """Now, in the person's own time zone (Lagos if unknown)."""
+    """Now, in the person's own time zone (guessed from their number until their phone reports it)."""
     from zoneinfo import ZoneInfo
 
     from frappe.utils import get_system_timezone
-    tz = frappe.db.get_value("Traction Member", member, "time_zone") or "Africa/Lagos"
+    tz = member_tz(member)
     try:
         z = ZoneInfo(tz)
     except Exception:  # noqa: BLE001
