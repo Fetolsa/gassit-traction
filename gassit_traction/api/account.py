@@ -2,8 +2,6 @@
 
 Every link points at the app's own address (Traction Settings > App address, e.g. https://ourway.gassit.io),
 never at Frappe's /update-password page, so people only ever see one app."""
-from urllib.parse import parse_qs, urlparse
-
 import frappe
 from frappe.rate_limiter import rate_limit
 
@@ -11,9 +9,14 @@ from gassit_traction.eos import messaging
 
 
 def set_password_link(user):
-    """A one-time link to The Gassit Way's own set-password screen."""
-    frappe_link = frappe.get_doc("User", user).reset_password(send_email=False)
-    key = parse_qs(urlparse(frappe_link).query).get("key", [""])[0]
+    """A one-time link to The Gassit Way's own set-password screen.
+    Same key scheme as Frappe's reset link (sha256 of the key stored on the User), so Frappe's
+    update_password accepts it on v14 and v15 alike."""
+    import hashlib
+    from frappe.utils import now_datetime
+    key = frappe.generate_hash()
+    frappe.db.set_value("User", user, {"reset_password_key": hashlib.sha256(key.encode()).hexdigest(),
+                                      "last_reset_password_key_generated_on": now_datetime()}, update_modified=False)
     return f"{messaging.app_url()}/set-password?key={key}"
 
 
