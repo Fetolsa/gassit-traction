@@ -1,7 +1,33 @@
 import { useEffect, useState } from 'react'
 import { call } from '../api'
 import { useApp } from '../ctx'
-import { Wordmark } from './common'
+
+/* ---------------- Shared layout for sign-in, forgot and set-password ---------------- */
+export function AuthShell({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="auth">
+      <div className="auth-brand" aria-hidden="false">
+        <img className="auth-mark" src="/assets/gassit_traction/frontend/logo-mark-light.png" alt="Gassit" />
+        <h1 className="auth-name">The Gassit Way</h1>
+        <p className="auth-tag">One plan everyone can see. A few numbers we all watch. Problems solved for good.</p>
+        <ul className="auth-pillars">
+          <li><b>Vision</b><span>Where we are going, on two pages</span></li>
+          <li><b>Traction</b><span>90-day Rocks and one weekly meeting</span></li>
+          <li><b>Healthy team</b><span>Open, honest, accountable</span></li>
+        </ul>
+        <img className="auth-ghost" src="/assets/gassit_traction/frontend/logo-mark-light.png" alt="" />
+      </div>
+      <div className="auth-panel">
+        <div className="auth-card">
+          <h2>{title}</h2>
+          {sub && <p className="auth-sub">{sub}</p>}
+          {children}
+        </div>
+        <p className="auth-foot">Built on EOS · ourway.gassit.io</p>
+      </div>
+    </section>
+  )
+}
 
 const base = () => location.pathname.replace(/\/(set-password|forgot)\/?$/, '').replace(/\/$/, '') || '/traction'
 
@@ -18,20 +44,17 @@ export function SetPassword() {
     catch (x: any) { setErr(x.message); setBusy(false) }
   }
   return (
-    <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}>
-      <form className="lg" onSubmit={submit} noValidate>
-        <Wordmark height={52} />
-        <h1 style={{ marginTop: 18 }}>Set your password</h1>
-        <p>Choose a password for The Gassit Way. You will be signed in straight away.</p>
+    <AuthShell title="Set your password" sub="Choose a password. You will be signed in straight away.">
+      <form onSubmit={submit} noValidate>
         {!key ? <p className="err">This link is incomplete. Use 'Forgot your password?' on the sign-in screen to get a new one.</p> : <>
           <label htmlFor="np">New password<input id="np" type="password" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
           <label htmlFor="np2">Type it again<input id="np2" type="password" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} /></label>
           <p className="m">At least 8 characters. A short phrase is easier to remember and harder to guess.</p>
           <p className="err">{err}</p>
           <button className="pri big" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Set password and sign in'}</button></>}
-        <p className="m" style={{ marginTop: 16 }}><a style={{ color: 'var(--sky)' }} href={base()}>Back to sign in</a></p>
+        <p className="auth-alt"><a href={base()}>Back to sign in</a></p>
       </form>
-    </section>
+    </AuthShell>
   )
 }
 
@@ -46,16 +69,15 @@ export function Forgot({ back, initial }: { back: () => void; initial: string })
     catch (x: any) { setErr(x.message || 'Could not send. Try again in a few minutes.') } finally { setBusy(false) }
   }
   return (
-    <form className="lg" onSubmit={submit} noValidate>
-      <Wordmark height={52} />
-      <h1 style={{ marginTop: 18 }}>Forgot your password?</h1>
-      {msg ? <><p>{msg}</p><p className="m">Check your inbox, and your spam folder. The link works once.</p></> : <>
-        <p>Enter your email and we will send you a link to set a new password.</p>
+    <AuthShell title="Forgot your password?" sub={msg ? undefined : 'Enter your email and we will send you a link to set a new password.'}>
+    <form onSubmit={submit} noValidate>
+      {msg ? <><p className="auth-ok">{msg}</p><p className="m">Check your inbox, and your spam folder. The link works once.</p></> : <>
         <label htmlFor="fe">Email<input id="fe" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <p className="err">{err}</p>
         <button className="pri big" type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send me a link'}</button></>}
-      <p className="m" style={{ marginTop: 16 }}><a style={{ color: 'var(--sky)' }} href="#" onClick={e => { e.preventDefault(); back() }}>Back to sign in</a></p>
+      <p className="auth-alt"><a href="#" onClick={e => { e.preventDefault(); back() }}>Back to sign in</a></p>
     </form>
+    </AuthShell>
   )
 }
 

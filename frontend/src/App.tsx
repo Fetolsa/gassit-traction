@@ -8,7 +8,7 @@ import { Issues, L10, Todos } from './views/meeting'
 import { Scorecard } from './views/scorecard'
 import { People, Process, Vto } from './views/vision'
 import { Calendar, Messages, More, SheetView } from './views/misc'
-import { Forgot, SetPassword, Settings } from './views/account'
+import { AuthShell, Forgot, SetPassword, Settings } from './views/account'
 import { Tour } from './views/tour'
 
 const VIEWS: Record<string, () => JSX.Element> = {
@@ -35,20 +35,17 @@ function Login() {
     setBusy(true); setErr('')
     try { await login(email.trim(), pw); location.reload() } catch (x: any) { setErr(x.message); setBusy(false) }
   }
-  if (forgot) return <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}><Forgot initial={email} back={() => setForgot(false)} /></section>
+  if (forgot) return <Forgot initial={email} back={() => setForgot(false)} />
   return (
-    <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}>
-      <form className="lg" onSubmit={submit} noValidate>
-        <Wordmark height={52} />
-        <h1 style={{ marginTop: 18 }}>The Gassit Way</h1>
-        <p>How Gassit runs. Sign in with the email your invite was sent to.</p>
+    <AuthShell title="Sign in" sub="Use the email your invite was sent to.">
+      <form onSubmit={submit} noValidate>
         <label htmlFor="em">Email<input id="em" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label htmlFor="pw">Password<input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
         <p className="err">{err}</p>
         <button className="pri big" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <p className="m" style={{ marginTop: 16 }}><a style={{ color: 'var(--sky)' }} href="#" onClick={e => { e.preventDefault(); setErr(''); setForgot(true) }}>Forgot your password?</a></p>
+        <p className="auth-alt"><a href="#" onClick={e => { e.preventDefault(); setErr(''); setForgot(true) }}>Forgot your password?</a></p>
       </form>
-    </section>
+    </AuthShell>
   )
 }
 
