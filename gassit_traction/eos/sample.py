@@ -13,7 +13,7 @@ MEMBERS = [
     ("Lami", "General Manager", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
     ("Austyne", "Director, Sales and Marketing", "Leader", "Gassit B2B", "Tolu", "", "Invited"),
     ("Deolu", "Finance and strategy", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
-    ("Omar", "Company Secretary", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
+    ("Uma", "Company Secretary", "Leader", "Gassit Corporate", "Tolu", "", "Invited"),
     ("Femi", "Director", "Board", "Gassit Corporate", None, "", "Invited"),
     ("Ezekiel", "Hubs manager", "Member", "Gassit Logistics", "Lami", "", "Held until roll-out"),
     ("Makinde", "Logistics and fleet", "Member", "Gassit Logistics", "Lami", "", "Held until roll-out"),

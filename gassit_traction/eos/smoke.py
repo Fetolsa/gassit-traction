@@ -108,7 +108,7 @@ def run():
         tools.agree_structure()
         who = {"Visionary": "Tolu", "Integrator": "Lami", "Sales and Marketing": "Austyne", "Operations": "Lami", "Finance": "Deolu"}
         for s in frappe.get_all("Accountability Seat", fields=["name", "seat_name"]):
-            tools.assign_person(s.name, who.get(s.seat_name, "Omar"))
+            tools.assign_person(s.name, who.get(s.seat_name, "Uma"))
         for p in set(who.values()):
             for k in "gwc":
                 tools.set_gwc(p, k, "No" if (p == "Lami" and k == "c") else "Yes")
@@ -119,7 +119,7 @@ def run():
 
         # Step 2: Rocks
         _as("Tolu")
-        for t, o in [("NMDPRA Stage 1 report issued", "Omar"), ("3 Quokit hubs taken over", "Lami"), ("Bokku 150 stores", "Lami"), ("Epe campus: 20 accounts", "Austyne")]:
+        for t, o in [("NMDPRA Stage 1 report issued", "Uma"), ("3 Quokit hubs taken over", "Lami"), ("Bokku 150 stores", "Lami"), ("Epe campus: 20 accounts", "Austyne")]:
             r = tools.add_rock(t, o, "Company", "2027-03-31", frappe.as_json([{"description": "First milestone", "due_date": "2027-01-29"}]))
         log.append(f"step 2 gates: {[ok for _, ok in gates(2)]}"); log.append(f"-> {_sign()}")
 
