@@ -141,7 +141,7 @@ table.gw{border-collapse:collapse;width:100%;font-size:15px}
 
 
 .wide{display:none}
-@media(min-width:760px){.wide{display:block}.narrow{display:none}}
+@media(min-width:760px){.wide{display:block}.narrow,.narrow.mcs{display:none!important}}
 table.sc{border-collapse:separate;border-spacing:0;font-size:14px}
 .sc th,.sc td{padding:4px 6px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
 .sc thead th{color:var(--mut);font-weight:600;font-size:13px}
