@@ -93,11 +93,30 @@ export default function App() {
     // Refresh when the app comes back to the front or a push arrives
     const vis = () => { if (document.visibilityState === 'visible') refresh() }
     document.addEventListener('visibilitychange', vis)
-    const msg = (e: MessageEvent) => { if (e.data?.type === 'gassit-push') refresh() }
+    const msg = (e: MessageEvent) => { if (e.data?.type === 'gassit-push') { refresh(); if (e.data?.arrived) chime() } }
     navigator.serviceWorker?.addEventListener('message', msg)
     const poll = window.setInterval(refresh, 60000)
     return () => { removeEventListener('hashchange', h); document.removeEventListener('visibilitychange', vis); navigator.serviceWorker?.removeEventListener('message', msg); clearInterval(poll) }
   }, [refresh])
+
+  // After 5 minutes without use (or 5 minutes away from the app), go back to Home
+  const viewRef = useRef(view); viewRef.current = view
+  useEffect(() => {
+    const IDLE = 5 * 60 * 1000
+    let last = Date.now(), hiddenAt = 0
+    const touch = () => { last = Date.now() }
+    const typing = () => { const a = document.activeElement as HTMLElement | null; return !!a && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) }
+    const home = () => { if (viewRef.current !== 'home' && !typing()) { setView('home'); setSheet(null); window.scrollTo(0, 0); try { location.hash = 'home' } catch { /* ignore */ } } }
+    const evs = ['pointerdown', 'keydown', 'scroll', 'touchstart', 'wheel']
+    evs.forEach(e => addEventListener(e, touch, { passive: true }))
+    const vis = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now()
+      else { if (hiddenAt && Date.now() - hiddenAt >= IDLE) home(); hiddenAt = 0; touch() }
+    }
+    document.addEventListener('visibilitychange', vis)
+    const t = window.setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - last >= IDLE) { home(); touch() } }, 30000)
+    return () => { evs.forEach(e => removeEventListener(e, touch)); document.removeEventListener('visibilitychange', vis); clearInterval(t) }
+  }, [])
 
   useEffect(() => { if (st?.me) setScope(st.me.leader ? 'all' : 'me') }, [st?.me?.name])  // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -118,7 +137,7 @@ export default function App() {
     <C.Provider value={ctx}>
       <div className="shell" onClickCapture={prime}>
         <header className="tb">
-          <div><div className="br" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Wordmark height={22} /><span>Way</span></div><div className="stp">Step {step} of 8 · {st.steps[step].title}</div></div>
+          <div><a href="#home" className="br" aria-label="Home" onClick={e => { e.preventDefault(); nav('home') }} style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'inherit', textDecoration: 'none' }}><Wordmark height={22} /><span>Way</span></a><div className="stp">Step {step} of 8 · {st.steps[step].title}</div></div>
           {!waiting && <nav className="tn">{NAVT.filter(([k]) => !member || !LEADER_ONLY.includes(k)).map(([k, l]) =>
             <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }} className={`${k === v ? 'on' : ''} ${unl(k) ? '' : 'lkd'}`}>{!unl(k) && <Lock />}{l}</a>)}</nav>}
           <button className="av" aria-label="Profile" onClick={() => setSheet({ k: 'prof' })}>{st.me.name.slice(0, 2)}</button>

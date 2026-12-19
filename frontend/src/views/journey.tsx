@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { call } from '../api'
+import { call, logout } from '../api'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -171,6 +171,7 @@ export function Home() {
           <li key={x.name}><div className="t">{x.title}</div><div className="m">{x.owner_member}</div></li>)}</ul></div>
       </>}
     </div>
+    <div style={{ textAlign: 'center', margin: '28px 0 8px' }}><button className="lk" onClick={async () => { await logout(); location.reload() }}>Sign out</button></div>
   </>
 }
 
@@ -281,7 +282,7 @@ export function PollCard({ k }: { k: string }) {
     })}
     {ds[0].date && ds[0].date === ds[1].date && <p className="m bad">Choose two different dates.</p>}
     <div className="row"><button className="pri" disabled={busy || !ready} onClick={async () => {
-      if (await act('api.sessions.set_options', { session: k, dates: ds }, 'Dates proposed. Leaders can vote now.')) setEdit(false) }}>Offer these dates</button>
+      if (await act('api.sessions.set_options', { session: k, dates: ds }, 'Dates offered. Now mark your own row: tap each date.')) setEdit(false) }}>Offer these dates</button>
       {s.options.length > 0 && <button className="lk" onClick={() => setEdit(false)}>Cancel</button>}</div></div>
   if (!s.date && can.approver(st) && (edit || !s.options.length)) return propose()
   if (!s.date && !s.options.length) return <div className="card"><h3>{SN[k]}</h3><p className="m">{TOPIC[k]}. Waiting for the Visionary or Integrator to propose dates.</p></div>
@@ -295,11 +296,12 @@ export function PollCard({ k }: { k: string }) {
   const best = [...s.options].sort((a, b) => sc(b) - sc(a))[0]
   const next = (a?: string) => a === 'Works' ? 'Could' : a === 'Could' ? "Can't" : 'Works'
   return <div className="card"><h3>Agree the date: {SN[k]}</h3>
-    <p className="m">{TOPIC[k]}. Mark each option for yourself.</p>
+    <p className="m">{TOPIC[k]}. Tap the buttons in your own row to mark each option Works, Could or Can't. Tap again to change.</p>
+    {L.includes(st.me.name) && !s.options.every((o: string) => vote(st.me.name, o)) && <p className="tag warn" style={{ display: 'inline-block', margin: '0 0 8px' }}>Your vote is still needed: tap the buttons in the “{st.me.name}” row</p>}
     <div className="scroll"><table className="gw"><thead><tr><th>Leader</th>{s.options.map((o: string) => <th key={o}>{fd(o)}<div className="m" style={{ fontWeight: 400 }}>{ampm(W(o)[0])} to {ampm(W(o)[1])} Lagos{!sameAsLagos(o) && <><br />{ampm(lagosToMine(W(o)[0], o))} to {ampm(lagosToMine(W(o)[1], o))} your time</>}</div></th>)}</tr></thead>
-      <tbody>{L.map(m => <tr key={m}><th>{m}</th>{s.options.map((o: string) => { const a = vote(m, o); return <td key={o}>
+      <tbody>{L.map(m => <tr key={m} className={m === st.me.name ? 'mine' : ''}><th>{m === st.me.name ? `${m} (you)` : m}</th>{s.options.map((o: string) => { const a = vote(m, o); return <td key={o}>
         <button className={`yn ${a === 'Works' ? 'y' : a === "Can't" ? 'n' : ''}`} disabled={m !== st.me.name || busy}
-          onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) })}>{a || '—'}</button></td> })}</tr>)}
+          onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) }, `Saved: ${next(a)} for ${fd(o)}.`)}>{a || (m === st.me.name ? 'Tap' : '—')}</button></td> })}</tr>)}
         <tr><th>Score</th>{s.options.map((o: string) => <td key={o}><b>{sc(o)}</b></td>)}</tr></tbody></table></div>
     <p className="m">{voted} of {L.length} have voted.</p>
     {can.approver(st) && <div className="row"><select style={{ width: 'auto' }} aria-label="Date" value={pick || best} onChange={e => setPick(e.target.value)}>

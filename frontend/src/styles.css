@@ -307,3 +307,4 @@ table.nt{border-collapse:collapse;width:100%;font-size:15px}
 .bad{color:var(--am)!important}
 .setup{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--ln)}.setup div{display:flex;flex-direction:column;gap:2px}.setup span{color:var(--mut);font-size:13px}.setup>button,.setup>.tag{flex:none}
 .yp{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}.yp button{width:100%;text-align:left;display:flex;flex-direction:column;gap:2px;background:var(--dk);color:#fff;border:0;border-radius:12px;padding:12px 14px}.yp button b{font-size:16px}.yp button span{font-size:13px;opacity:.8}.yp button::after{content:"›";position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:22px;opacity:.7}.yp button{padding-right:34px}.yp li{position:relative}
+tr.mine th,tr.mine td{background:rgba(143,211,255,.12)}tr.mine th{color:var(--sky)}
