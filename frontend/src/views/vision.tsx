@@ -1,3 +1,4 @@
+import { both } from '../times'
 import { useEffect, useState } from 'react'
 import { can, useApp } from '../ctx'
 import { fd, lines } from '../util'
@@ -31,7 +32,7 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
   return <>
     <div className="card" style={{ borderColor: 'var(--sky)' }}><h3>{SN[k]}</h3>
       <div className="pd">{stages.map((_, i) => <i key={i} className={i + 1 < stg ? 'd' : i + 1 === stg ? 'c' : ''} />)}</div>
-      <p className="m" style={{ margin: 0 }}>Stage {Math.min(stg, stages.length)} of {stages.length}: {stages[Math.min(stg, stages.length) - 1]}{s.date ? ` · ${fd(s.date)}, ${s.window[0]} to ${s.window[1]} Lagos time` : ''}</p>
+      <p className="m" style={{ margin: 0 }}>Stage {Math.min(stg, stages.length)} of {stages.length}: {stages[Math.min(stg, stages.length) - 1]}{s.date ? ` · ${fd(s.date)}, ${both(s.window[0], s.window[1], s.date)}` : ''}</p>
       {s.date && ap && <button className="lk" style={{ marginTop: 6 }} onClick={() => act('api.sessions.resend_calendar_invites', { session: k }, 'Calendar invites sent again.')}>Send the calendar invites again</button>}</div>
     <PollCard k={k} />
     <SessionDocs k={k} />

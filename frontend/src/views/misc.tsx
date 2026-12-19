@@ -1,6 +1,6 @@
 import { ChangePassword } from './account'
 import { openTour } from './tour'
-import { PasskeyManage } from './passkey'
+import { PasskeyManage, enableNotifications } from './passkey'
 import { useEffect, useState } from 'react'
 import { call, logout } from '../api'
 import { can, useApp } from '../ctx'
@@ -115,13 +115,9 @@ function Profile() {
   const setP = (t: string, k: string) => { const n = { ...prefs, [t]: { ...prefs[t], [k]: !prefs[t][k] } }; setPrefs(n); call('api.team.save_prefs', { prefs: n }).catch(() => toast('Could not save.', 'Not done', true)) }
   const turnOn = async () => {
     try {
-      if (!('Notification' in window) || !('serviceWorker' in navigator)) { toast('This browser cannot show notifications. On iPhone, add Gassit to your Home Screen first.', 'Notifications', true); return }
-      const p = await Notification.requestPermission()
-      if (p !== 'granted') { toast('Notifications were not allowed. You can allow them in your phone settings.', 'Notifications', true); return }
-      const reg = await navigator.serviceWorker.ready
-      if (!st.vapid_public_key) { toast('Push is not set up on the server yet.', 'Notifications', true); return }
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(st.vapid_public_key) })
-      await act('api.team.push_subscribe', { subscription: sub.toJSON(), user_agent: navigator.userAgent }, 'Notifications are on.')
+      const r = await enableNotifications(st.vapid_public_key)
+      if (r === 'on') toast('Notifications are on for this device.')
+      else toast(r === 'denied' ? 'Notifications were blocked. Allow them for this site in your phone settings.' : r === 'no-server' ? 'Push is not set up on the server yet.' : 'This browser cannot show notifications. On iPhone, add The Gassit Way to your Home Screen first.', 'Notifications', true)
     } catch (e: any) { toast(e.message || 'Could not turn on notifications.', 'Notifications', true) }
   }
   return <>

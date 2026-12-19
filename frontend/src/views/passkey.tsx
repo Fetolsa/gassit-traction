@@ -59,23 +59,61 @@ async function register(): Promise<boolean> {
   return true
 }
 
-/* On Home, once, after a password sign-in */
-export function PasskeyPrompt() {
-  const { st, toast, refresh } = useApp()
-  const ok = usePasskeys()
-  const [hide, setHide] = useState(() => store.get('gw-pk') === '1' || store.get('gw-pk-later') === '1')
-  const [busy, setBusy] = useState(false)
-  if (!ok || hide || st.me.is_administrator) return null
-  return <div className="card" style={{ borderColor: 'var(--sky)' }}>
-    <h3>Sign in faster next time</h3>
-    <p className="m">Use your fingerprint or face instead of typing your password on this {deviceName().toLowerCase()}. Your fingerprint or face never leaves your phone.</p>
-    <div className="row"><button className="pri" disabled={busy} onClick={async () => {
-      setBusy(true)
-      try { await register(); toast('Done. Next time, tap “Sign in with fingerprint or face”.'); setHide(true); refresh() }
-      catch (e: any) { if (!cancelled(e)) toast(e.message || 'Could not set it up.', 'Not done', true) } finally { setBusy(false) }
-    }}>{busy ? 'Waiting for your phone…' : 'Set it up'}</button>
-      <button className="lk" onClick={() => { store.set('gw-pk-later', '1'); setHide(true) }}>Not now</button></div>
-  </div>
+const b64key = (s: string) => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))) }
+const canNotify = () => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window
+
+/** Subscribe this device to push. ask=false only re-subscribes when permission was already given. */
+export async function enableNotifications(vapid: string, ask = true): Promise<'on' | 'denied' | 'unsupported' | 'no-server'> {
+  if (!canNotify()) return 'unsupported'
+  if (!vapid) return 'no-server'
+  const p = ask ? await Notification.requestPermission() : Notification.permission
+  if (p !== 'granted') return 'denied'
+  const reg = await navigator.serviceWorker.ready
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(vapid) })
+  await call('api.team.push_subscribe', { subscription: JSON.stringify(sub.toJSON()), user_agent: navigator.userAgent })
+  return 'on'
+}
+
+export const markPasswordSignIn = () => { try { sessionStorage.setItem('gw-pw', '1') } catch { /* ignore */ } }
+
+/* After a password sign-in (and once on each device): turn on notifications and fingerprint or face sign-in */
+export function PhoneSetup() {
+  const { st, toast } = useApp()
+  const pk = usePasskeys()
+  const [notif, setNotif] = useState(() => canNotify() && Notification.permission === 'granted')
+  const [pkOn, setPkOn] = useState(() => store.get('gw-pk') === '1')
+  const [busy, setBusy] = useState('')
+  const [open, setOpen] = useState(() => {
+    let pw = false; try { pw = sessionStorage.getItem('gw-pw') === '1'; sessionStorage.removeItem('gw-pw') } catch { /* ignore */ }
+    return pw || store.get('gw-setup-asked') !== '1'
+  })
+  // Keep this device subscribed if notifications were allowed before
+  useEffect(() => { if (canNotify() && Notification.permission === 'granted') enableNotifications(st.vapid_public_key, false).catch(() => {}) }, [])
+  if (!open || st.me.is_administrator) return null
+  const needN = canNotify() && !notif, needP = pk && !pkOn
+  if (!needN && !needP) return null
+  const done = () => { store.set('gw-setup-asked', '1'); setOpen(false) }
+  return <><div className="scrim" /><div className="sheet" role="dialog" aria-modal="true" aria-label="Set up this phone">
+    <h3 style={{ marginTop: 0 }}>Set up this phone</h3>
+    <p className="m">Two quick things so The Gassit Way works well for you here.</p>
+    {canNotify() && <div className="setup"><div><b>Notifications</b><span>Reminders, and news when the team moves forward.</span></div>
+      {notif ? <span className="tag ok">On</span> : <button className="pri" disabled={!!busy} onClick={async () => {
+        setBusy('n')
+        try {
+          const r = await enableNotifications(st.vapid_public_key)
+          if (r === 'on') setNotif(true)
+          else toast(r === 'denied' ? 'Notifications were blocked. Allow them for this site in your phone settings, then try again.' : 'This phone cannot show notifications from here. On iPhone, add The Gassit Way to your Home Screen first.', 'Notifications', true)
+        } catch (e: any) { toast(e.message || 'Could not turn on notifications.', 'Notifications', true) } finally { setBusy('') }
+      }}>{busy === 'n' ? 'Turning on…' : 'Turn on'}</button>}</div>}
+    {pk && <div className="setup"><div><b>Face or fingerprint sign-in</b><span>No password next time. Your phone uses whichever it has: face, fingerprint, or both. They never leave your phone.</span></div>
+      {pkOn ? <span className="tag ok">On</span> : <button className="pri" disabled={!!busy} onClick={async () => {
+        setBusy('p')
+        try { await register(); setPkOn(true) }
+        catch (e: any) { if (!cancelled(e)) toast(e.message || 'Could not set it up.', 'Not done', true) } finally { setBusy('') }
+      }}>{busy === 'p' ? 'Waiting for your phone…' : 'Set up'}</button>}</div>}
+    <div className="row" style={{ marginTop: 14 }}><button className={(!needN || notif) && (!needP || pkOn) ? 'pri' : ''} onClick={done}>{(!canNotify() || notif) && (!pk || pkOn) ? 'Done' : 'Not now'}</button></div>
+    <p className="m" style={{ marginTop: 8 }}>You can change both later from your profile.</p>
+  </div></>
 }
 
 /* In the profile: devices that can sign in, add this one, remove one */

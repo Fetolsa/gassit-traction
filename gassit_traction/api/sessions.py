@@ -18,9 +18,18 @@ def window(s):
     return (s.get("start_time") or d[0], s.get("end_time") or d[1])
 
 
-def houston(t):
-    """Lagos time to Houston time (7 hours behind in winter)."""
-    return f"{(int(t[:2]) - 7) % 24:02d}:{t[3:5]}"
+def houston(t, date=None):
+    """Lagos time (UTC+1) to Houston time on that date (7 hours behind in winter, 6 in summer)."""
+    from datetime import datetime, timedelta, timezone
+    from zoneinfo import ZoneInfo
+    d = getdate(date) if date else getdate()
+    lagos = datetime.combine(d, datetime.min.time()).replace(hour=int(t[:2]), minute=int(t[3:5]), tzinfo=timezone(timedelta(hours=1)))
+    return lagos.astimezone(ZoneInfo("America/Chicago")).strftime("%H:%M")
+
+
+def ampm(t):
+    h, m = int(t[:2]), t[3:5]
+    return "12 noon" if (h, m) == (12, "00") else f"{h % 12 or 12}:{m} {'am' if h < 12 else 'pm'}"
 
 
 def _hhmm(t):
@@ -120,7 +129,7 @@ def confirm_date(session, session_date):
     messaging.send(L, "WhatsApp and email", "session", sent_by=me)
     send_calendar_invites(session)
     activity.tell(f"{me} booked the {session_label(s.session_type)} for {frappe.utils.formatdate(d, 'EEE d MMM')}, "
-                  f"{s.start_time} to {s.end_time} Lagos. Invites sent.", actor=me)
+                  f"{ampm(s.start_time)} to {ampm(s.end_time)} Lagos. Invites sent.", actor=me)
     return True
 
 
@@ -153,13 +162,13 @@ def send_calendar_invites(session):
     people = [(m, e) for m, e in people if e]
     ics = _ics(s, start, end, f"gassit-way-{session}-{s.session_date}@ourway.gassit.io", people)
     when = frappe.utils.formatdate(s.session_date, "EEEE d MMMM yyyy")
-    hou = houston
+    hou = lambda t: ampm(houston(t, s.session_date))  # noqa: E731
     st = frappe.get_single("Traction Settings")
     sent = 0
     for m, e in people:
         text = "\n".join([
             f"Hi {m},", "",
-            f"The {session_label(s.session_type)} is agreed: {when}, {start} to {end} Lagos time ({hou(start)} to {hou(end)} in Houston).", "",
+            f"The {session_label(s.session_type)} is agreed: {when}, {ampm(start)} to {ampm(end)} Lagos time ({hou(start)} to {hou(end)} in Houston).", "",
             "The invite is attached: open it to add it to your calendar.", "",
             "Before the day:",
             f"- Give your private preparation in the app by {frappe.utils.formatdate(s.input_due, 'EEEE d MMMM')}. Nobody sees anyone's answers until everyone has submitted.",

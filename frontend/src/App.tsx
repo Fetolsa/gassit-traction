@@ -9,7 +9,7 @@ import { Scorecard } from './views/scorecard'
 import { People, Process, Vto } from './views/vision'
 import { Calendar, Messages, More, SheetView } from './views/misc'
 import { AuthShell, Forgot, PasswordInput, SetPassword, Settings } from './views/account'
-import { PasskeySignIn } from './views/passkey'
+import { PasskeySignIn, PhoneSetup, markPasswordSignIn } from './views/passkey'
 import { Tour } from './views/tour'
 
 const VIEWS: Record<string, () => JSX.Element> = {
@@ -34,7 +34,7 @@ function Login() {
     e.preventDefault()
     if (!email || !pw) { setErr('Enter your email and password.'); return }
     setBusy(true); setErr('')
-    try { await login(email.trim(), pw); location.reload() } catch (x: any) { setErr(x.message); setBusy(false) }
+    try { await login(email.trim(), pw); markPasswordSignIn(); location.reload() } catch (x: any) { setErr(x.message); setBusy(false) }
   }
   if (forgot) return <Forgot initial={email} back={() => setForgot(false)} />
   return (
@@ -129,6 +129,7 @@ export default function App() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{l}</a>)}</nav>}
       </div>
       <Tour />
+      {(st.me.tour_seen || st.me.is_administrator) ? <PhoneSetup /> : null}
       {sheet && <><div className="scrim" onClick={() => setSheet(null)} /><div className="sheet" role="dialog" aria-modal="true"><SheetView /></div></>}
       {t && <div className={'toast' + (t.err ? ' err' : '')} role="status"><Flame /><div><b>{t.sub}</b><br />{t.text}</div></div>}
     </C.Provider>

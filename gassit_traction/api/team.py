@@ -151,7 +151,10 @@ def push_subscribe(subscription, user_agent=None):
     endpoint = sub.get("endpoint")
     if not endpoint:
         frappe.throw("Missing endpoint")
-    if not frappe.db.exists("Push Subscription", {"endpoint": endpoint}):
+    existing = frappe.db.get_value("Push Subscription", {"endpoint": endpoint})
+    if existing:  # the same phone, perhaps now signed in as someone else
+        frappe.db.set_value("Push Subscription", existing, "member", me)
+    else:
         frappe.get_doc({"doctype": "Push Subscription", "member": me, "endpoint": endpoint,
                         "keys": frappe.as_json(sub.get("keys", {})), "user_agent": (user_agent or "")[:140]}).insert(ignore_permissions=True)
     frappe.db.set_value("Traction Member", me, "status", "Notifications on")
