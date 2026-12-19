@@ -12,6 +12,7 @@
   "entity",
   "reports_to",
   "email",
+  "time_zone",
   "whatsapp",
   "status",
   "tour_seen",
@@ -78,11 +79,19 @@
    "idx": 7
   },
   {
+   "fieldname": "time_zone",
+   "fieldtype": "Data",
+   "label": "Time zone",
+   "read_only": 1,
+   "description": "Set from their phone the first time they open the app",
+   "idx": 8
+  },
+  {
    "fieldname": "whatsapp",
    "fieldtype": "Data",
    "label": "WhatsApp number",
    "description": "With country code, e.g. +234 801 234 5678",
-   "idx": 8
+   "idx": 9
   },
   {
    "fieldname": "status",
@@ -91,40 +100,40 @@
    "options": "Held until roll-out\nInvited\nSigned in\nApp installed\nNotifications on\nDeactivated",
    "default": "Invited",
    "in_list_view": 1,
-   "idx": 9
+   "idx": 10
   },
   {
    "fieldname": "tour_seen",
    "fieldtype": "Check",
    "label": "Welcome tour seen",
    "default": "0",
-   "idx": 10
+   "idx": 11
   },
   {
    "fieldname": "committed",
    "fieldtype": "Check",
    "label": "Committed (I'm in)",
    "default": "0",
-   "idx": 11
+   "idx": 12
   },
   {
    "fieldname": "committed_on",
    "fieldtype": "Datetime",
    "label": "Committed on",
-   "idx": 12
+   "idx": 13
   },
   {
    "fieldname": "whatsapp_window_until",
    "fieldtype": "Datetime",
    "label": "Whatsapp window until",
    "description": "24-hour customer-service window from their last message",
-   "idx": 13
+   "idx": 14
   },
   {
    "fieldname": "notification_prefs",
    "fieldtype": "JSON",
    "label": "Notification prefs",
-   "idx": 14
+   "idx": 15
   }
  ],
  "istable": 0,
@@ -165,7 +174,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 18:00:00.000000",
+ "modified": "2026-12-19 20:20:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

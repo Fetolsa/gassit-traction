@@ -17,11 +17,6 @@ export const addDays = (d: Date, n: number) => { const x = new Date(d); x.setDat
 export const monday = (d: Date) => addDays(d, -((d.getDay() + 6) % 7))
 export const lines = (t?: string | null) => (t || '').split('\n').map(x => x.trim()).filter(Boolean)
 export const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-export const toHouston = (t?: string) => {
-  if (!t) return ''
-  const [h, m] = t.split(':').map(Number)
-  return `${String((h - 7 + 24) % 24).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-}
 
 export const UNIT: Record<string, string> = { Count: '', Tonnes: 't', Percent: '%', 'Naira million': '₦m', 'Naira thousand': '₦k' }
 export function fmt(m: any, v: number | null | undefined) {

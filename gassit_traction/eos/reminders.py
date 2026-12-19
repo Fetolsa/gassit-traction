@@ -43,12 +43,14 @@ def daily():
     # EOS session tomorrow: push and email to every leader (once)
     for s in frappe.get_all("EOS Session", filters={"session_date": add_days(d, 1), "reminder_sent": 0, "held": 0},
                             fields=["name", "session_type", "start_time", "end_time"]):
-        from gassit_traction.api.sessions import ampm, houston, window
+        from gassit_traction.api.sessions import ampm, their_time, window
         st_, en_ = window(s)
         from gassit_traction.eos import messaging
-        messaging.send(leaders(), "Email", "custom", sent_by=None,
-                       body=f"Hi {{name}}, a reminder: the {session_label(s.session_type)} is tomorrow, {ampm(st_)} to {ampm(en_)} Lagos time ({ampm(houston(st_, add_days(d, 1)))} to {ampm(houston(en_, add_days(d, 1)))} in Houston). "
-                            "Have your preparation in, read the session reading, and come ready to decide. Open the app: {url}")
+        for m in leaders():
+            messaging.send([m], "Email", "custom", sent_by=None,
+                           body=f"Hi {{name}}, a reminder: the {session_label(s.session_type)} is tomorrow, {ampm(st_)} to {ampm(en_)} Lagos time"
+                                f"{their_time(st_, en_, add_days(d, 1), m)}. "
+                                "Have your preparation in, read the session reading, and come ready to decide. Open the app: {url}")
         frappe.db.set_value("EOS Session", s.name, "reminder_sent", 1)
     # To-dos due tomorrow
     owners = frappe.get_all("EOS Todo", filters={"status": "Open", "due_date": add_days(d, 1)}, pluck="owner_member")

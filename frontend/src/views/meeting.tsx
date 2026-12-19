@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { call } from '../api'
 import { can, useApp } from '../ctx'
-import { fd, fmt, goalText, mmss, status, toHouston } from '../util'
+import { fd, fmt, goalText, mmss, status } from '../util'
+import { ampm, mine } from '../times'
 import { Opts, ScopeTog, StepBox } from './common'
 import { lastWeek } from './journey'
 
@@ -89,7 +90,7 @@ export function L10() {
   const setupCard = <div className="card fm"><h3>Meeting set-up</h3>
     <div className="two"><label>Day<select value={l.day || ''} onChange={e => act('api.tools.save_l10_settings', { day: e.target.value })}><Opts list={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']} blank="Choose" /></select></label>
       <label>Time (Lagos)<select value={l.time || ''} onChange={e => act('api.tools.save_l10_settings', { time: e.target.value })}><Opts list={tms} blank="Choose" /></select></label></div>
-    {l.time && <p className="m" style={{ margin: '-4px 0 12px' }}>That is {toHouston(l.time)} in Houston.</p>}
+    {l.time && mine(l.time, '') && <p className="m" style={{ margin: '-4px 0 12px' }}>That is {mine(l.time, '')}.</p>}
     <label>Facilitator<select value={l.facilitator || ''} onChange={e => act('api.tools.save_l10_settings', { facilitator: e.target.value })}><Opts list={st.leaders} blank="Choose" /></select></label>
     <label className="ck" style={{ color: 'var(--ink)' }}><input type="checkbox" checked={!!l.ids} onChange={e => act('api.tools.save_l10_settings', { ids: e.target.checked ? 1 : 0 })} />
       <span>We walked through how we solve problems: spot the real issue, discuss it once, solve it with a 7-day action.</span></label></div>
@@ -139,7 +140,7 @@ export function L10() {
 
   return <>
     <h2>weekly meeting</h2>
-    <p className="sub">{setup ? `Every ${l.day} at ${l.time} WAT (${toHouston(l.time)} in Houston) · facilitator ${l.facilitator} · ${st.meetings_held.length} held` : 'Set the meeting up, then hold the first one.'}</p>
+    <p className="sub">{setup ? `Every ${l.day} at ${ampm(l.time)} Lagos time${mine(l.time, '') ? ` (${mine(l.time, '')})` : ''} · facilitator ${l.facilitator} · ${st.meetings_held.length} held` : 'Set the meeting up, then hold the first one.'}</p>
     <StepBox step={3} />{st.step === 7 && <StepBox step={7} />}
     {(st.step === 3 || !setup) && setupCard}
     {st.step === 7 && <div className="card"><h3>The 90-day world</h3><div className="row">

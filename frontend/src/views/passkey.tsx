@@ -3,6 +3,7 @@ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { call } from '../api'
 import { useApp } from '../ctx'
 import { fd } from '../util'
+import { myTz } from '../times'
 
 /* Sign in with fingerprint or face (passkeys). The biometrics never leave the phone. */
 
@@ -87,9 +88,11 @@ export function PhoneSetup() {
     let pw = false; try { pw = sessionStorage.getItem('gw-pw') === '1'; sessionStorage.removeItem('gw-pw') } catch { /* ignore */ }
     return pw || store.get('gw-setup-asked') !== '1'
   })
+  // Tell the server this person's time zone, so emails and reminders show their own time
+  useEffect(() => { const tz = myTz(); if (!st.me.is_administrator && tz && st.me.time_zone !== tz) call('api.team.set_time_zone', { tz }).catch(() => {}) }, [])
   // Keep this device subscribed if notifications were allowed before
   useEffect(() => { if (canNotify() && Notification.permission === 'granted') enableNotifications(st.vapid_public_key, false).catch(() => {}) }, [])
-  if (!open || st.me.is_administrator) return null
+  if (!open || st.me.is_administrator || !st.me.tour_seen) return null
   const needN = canNotify() && !notif, needP = pk && !pkOn
   if (!needN && !needP) return null
   const done = () => { store.set('gw-setup-asked', '1'); setOpen(false) }

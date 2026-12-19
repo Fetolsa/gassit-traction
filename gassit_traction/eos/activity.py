@@ -27,9 +27,9 @@ def _deliver(members, title, body, url):
             frappe.log_error(title="Gassit Way: activity alert failed")
 
 
-def tell(body, actor=None, url="/traction", title="The Gassit Way"):
+def tell(body, actor=None, url="/traction", title="The Gassit Way", only=None):
     """Queue the alert to go once the change is saved, so a failed push never slows or breaks the action."""
-    to = recipients(actor)
+    to = [only] if only else recipients(actor)
     if not to:
         return
     if frappe.flags.gw_activity_log is not None:  # smoke tests collect instead of sending

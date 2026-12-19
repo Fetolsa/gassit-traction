@@ -145,6 +145,20 @@ def tour_done(commit=0):
 
 
 @frappe.whitelist(methods=["POST"])
+def set_time_zone(tz):
+    """Each phone reports its time zone, so emails and reminders can show the person's own time."""
+    from zoneinfo import ZoneInfo
+    me = current_member()
+    try:
+        ZoneInfo(tz)
+    except Exception:  # noqa: BLE001
+        frappe.throw("Unknown time zone.")
+    if frappe.db.get_value("Traction Member", me, "time_zone") != tz:
+        frappe.db.set_value("Traction Member", me, "time_zone", tz[:60], update_modified=False)
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
 def push_subscribe(subscription, user_agent=None):
     me = current_member()
     sub = frappe.parse_json(subscription)

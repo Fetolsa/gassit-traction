@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
-import { PRESETS, SLOTS, Zone, ampm, both, fromZone, inZone, lagosToHouston, myZone, oddHours } from '../times'
+import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
 import { can, useApp } from '../ctx'
 import { addDays, fd, fmt, goalText, iso, monday, pd, status } from '../util'
 import { Flame, GateList, Lock, StepBox } from './common'
@@ -198,8 +198,8 @@ export function PollCard({ k }: { k: string }) {
   const setRow = (i: number, v: Partial<{ date: string; start: string; end: string }>) => { const x = [...ds]; x[i] = { ...x[i], ...v }; setDs(x) }
   const propose = () => <div className="card"><h3>Propose dates: {SN[k]}</h3>
     <p className="m">{TOPIC[k]}. Offer 2 dates, each with a time. The leaders then mark each one Works, Could or Can't.</p>
-    <div className="row" style={{ alignItems: 'center', gap: 8, marginBottom: 12 }}><span className="m">Pick times in</span>
-      <div className="seg">{(['Lagos', 'Houston'] as Zone[]).map(z => <button key={z} type="button" className={zone === z ? 'on' : ''} onClick={() => setZone(z)}>{z} time</button>)}</div></div>
+    {!sameAsLagos('') && <div className="row" style={{ alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' }}><span className="m">Pick times in</span>
+      <div className="seg">{(['Lagos', 'Mine'] as Zone[]).map(z => <button key={z} type="button" className={zone === z ? 'on' : ''} onClick={() => setZone(z)}>{z === 'Lagos' ? 'Lagos time' : `My time (${cityOf(myTz())})`}</button>)}</div></div>}
     {ds.map((d, i) => {
       const preset = PRESETS.find(p => p.start === d.start && p.end === d.end)
       const isCustom = custom[i] || !preset
@@ -239,7 +239,7 @@ export function PollCard({ k }: { k: string }) {
   const next = (a?: string) => a === 'Works' ? 'Could' : a === 'Could' ? "Can't" : 'Works'
   return <div className="card"><h3>Agree the date: {SN[k]}</h3>
     <p className="m">{TOPIC[k]}. Mark each option for yourself.</p>
-    <div className="scroll"><table className="gw"><thead><tr><th>Leader</th>{s.options.map((o: string) => <th key={o}>{fd(o)}<div className="m" style={{ fontWeight: 400 }}>{ampm(W(o)[0])} to {ampm(W(o)[1])} Lagos<br />{ampm(lagosToHouston(W(o)[0], o))} to {ampm(lagosToHouston(W(o)[1], o))} Houston</div></th>)}</tr></thead>
+    <div className="scroll"><table className="gw"><thead><tr><th>Leader</th>{s.options.map((o: string) => <th key={o}>{fd(o)}<div className="m" style={{ fontWeight: 400 }}>{ampm(W(o)[0])} to {ampm(W(o)[1])} Lagos{!sameAsLagos(o) && <><br />{ampm(lagosToMine(W(o)[0], o))} to {ampm(lagosToMine(W(o)[1], o))} your time</>}</div></th>)}</tr></thead>
       <tbody>{L.map(m => <tr key={m}><th>{m}</th>{s.options.map((o: string) => { const a = vote(m, o); return <td key={o}>
         <button className={`yn ${a === 'Works' ? 'y' : a === "Can't" ? 'n' : ''}`} disabled={m !== st.me.name || busy}
           onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) })}>{a || '—'}</button></td> })}</tr>)}

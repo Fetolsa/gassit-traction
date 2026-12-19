@@ -18,13 +18,35 @@ def window(s):
     return (s.get("start_time") or d[0], s.get("end_time") or d[1])
 
 
-def houston(t, date=None):
-    """Lagos time (UTC+1) to Houston time on that date (7 hours behind in winter, 6 in summer)."""
-    from datetime import datetime, timedelta, timezone
+def _tz(name):
     from zoneinfo import ZoneInfo
-    d = getdate(date) if date else getdate()
-    lagos = datetime.combine(d, datetime.min.time()).replace(hour=int(t[:2]), minute=int(t[3:5]), tzinfo=timezone(timedelta(hours=1)))
-    return lagos.astimezone(ZoneInfo("America/Chicago")).strftime("%H:%M")
+    try:
+        return ZoneInfo(name) if name else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def to_zone(t, date, tz):
+    """Lagos time (UTC+1) on that date, in another time zone (daylight saving included)."""
+    from datetime import datetime, timedelta, timezone
+    lagos = datetime.combine(getdate(date) if date else getdate(), datetime.min.time()).replace(
+        hour=int(t[:2]), minute=int(t[3:5]), tzinfo=timezone(timedelta(hours=1)))
+    return lagos.astimezone(_tz(tz)).strftime("%H:%M")
+
+
+def their_time(start, end, date, member):
+    """' (9:00 am to 1:00 pm your time in New York)' for someone outside Lagos time, '' otherwise."""
+    from datetime import datetime, timedelta, timezone
+    tz = frappe.db.get_value("Traction Member", member, "time_zone") if member else None
+    z = _tz(tz)
+    if not z:
+        return ""
+    noon = datetime.combine(getdate(date) if date else getdate(), datetime.min.time()).replace(hour=12, tzinfo=timezone.utc)
+    if noon.astimezone(z).utcoffset() == timedelta(hours=1):
+        return ""
+    city = tz.split("/")[-1].replace("_", " ")
+    span = ampm(to_zone(start, date, tz)) + (f" to {ampm(to_zone(end, date, tz))}" if end else "")
+    return f" ({span} your time in {city})"
 
 
 def ampm(t):
@@ -128,8 +150,10 @@ def confirm_date(session, session_date):
     s.save(ignore_permissions=True)
     messaging.send(L, "WhatsApp and email", "session", sent_by=me)
     send_calendar_invites(session)
-    activity.tell(f"{me} booked the {session_label(s.session_type)} for {frappe.utils.formatdate(d, 'EEE d MMM')}, "
-                  f"{ampm(s.start_time)} to {ampm(s.end_time)} Lagos. Invites sent.", actor=me)
+    for a in activity.recipients(me):
+        activity.tell(f"{me} booked the {session_label(s.session_type)} for {frappe.utils.formatdate(d, 'EEE d MMM')}, "
+                      f"{ampm(s.start_time)} to {ampm(s.end_time)} Lagos{their_time(s.start_time, s.end_time, d, a)}. Invites sent.",
+                      actor=me, only=a)
     return True
 
 
@@ -153,7 +177,7 @@ def _ics(s, start, end, uid, attendees):
 
 
 def send_calendar_invites(session):
-    """Email every leader a calendar invite (.ics) for the agreed date, in Lagos and Houston time."""
+    """Email every leader a calendar invite (.ics) for the agreed date, in Lagos time and their own."""
     s = frappe.get_doc("EOS Session", session)
     if not s.session_date:
         return 0
@@ -162,13 +186,12 @@ def send_calendar_invites(session):
     people = [(m, e) for m, e in people if e]
     ics = _ics(s, start, end, f"gassit-way-{session}-{s.session_date}@ourway.gassit.io", people)
     when = frappe.utils.formatdate(s.session_date, "EEEE d MMMM yyyy")
-    hou = lambda t: ampm(houston(t, s.session_date))  # noqa: E731
     st = frappe.get_single("Traction Settings")
     sent = 0
     for m, e in people:
         text = "\n".join([
             f"Hi {m},", "",
-            f"The {session_label(s.session_type)} is agreed: {when}, {ampm(start)} to {ampm(end)} Lagos time ({hou(start)} to {hou(end)} in Houston).", "",
+            f"The {session_label(s.session_type)} is agreed: {when}, {ampm(start)} to {ampm(end)} Lagos time{their_time(start, end, s.session_date, m)}.", "",
             "The invite is attached: open it to add it to your calendar.", "",
             "Before the day:",
             f"- Give your private preparation in the app by {frappe.utils.formatdate(s.input_due, 'EEEE d MMMM')}. Nobody sees anyone's answers until everyone has submitted.",

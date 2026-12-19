@@ -129,7 +129,7 @@ export default function App() {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d={p} /></svg>{l}</a>)}</nav>}
       </div>
       <Tour />
-      {(st.me.tour_seen || st.me.is_administrator) ? <PhoneSetup /> : null}
+      <PhoneSetup />
       {sheet && <><div className="scrim" onClick={() => setSheet(null)} /><div className="sheet" role="dialog" aria-modal="true"><SheetView /></div></>}
       {t && <div className={'toast' + (t.err ? ' err' : '')} role="status"><Flame /><div><b>{t.sub}</b><br />{t.text}</div></div>}
     </C.Provider>

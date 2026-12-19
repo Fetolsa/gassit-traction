@@ -28,7 +28,7 @@ def get_state():
     out = {
         "me": {"name": me, "seat": mdoc.seat, "role": mdoc.member_role, "leader": leader, "admin": is_admin(me), "is_administrator": frappe.session.user == "Administrator",
                "approver": is_approver(me), "board": is_board(me), "status": mdoc.status,
-               "tour_seen": int(mdoc.tour_seen or 0), "committed": int(mdoc.committed or 0), "email": mdoc.email,
+               "tour_seen": int(mdoc.tour_seen or 0), "committed": int(mdoc.committed or 0), "email": mdoc.email, "time_zone": mdoc.get("time_zone"),
                "prefs": frappe.parse_json(mdoc.notification_prefs or "{}") or {}},
         "step": step,
         "steps": STEPS,
