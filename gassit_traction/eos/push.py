@@ -8,9 +8,10 @@ import frappe
 def send_push(member, title, body, url="/traction"):
     s = frappe.get_single("Traction Settings")
     if not (s.vapid_public_key and s.get_password("vapid_private_key", raise_exception=False)):
-        return
+        return {"sent": 0, "failed": ["Push is not set up on the server"]}
     from pywebpush import WebPushException, webpush
 
+    sent, failed = 0, []
     for sub in frappe.get_all("Push Subscription", filters={"member": member}, fields=["name", "endpoint", "keys"]):
         try:
             webpush(
@@ -20,9 +21,15 @@ def send_push(member, title, body, url="/traction"):
                 vapid_claims={"sub": s.vapid_subject or "mailto:tolu@gassit.ng"},
                 ttl=3600,
             )
+            sent += 1
         except WebPushException as e:
-            if getattr(e, "response", None) is not None and e.response.status_code in (404, 410):
+            code = getattr(getattr(e, "response", None), "status_code", None)
+            if code in (404, 410):
                 frappe.delete_doc("Push Subscription", sub.name, ignore_permissions=True)
+                failed.append("A device that had turned notifications off was removed")
+            else:
+                failed.append(f"Push service refused ({code or str(e)[:80]})")
+    return {"sent": sent, "failed": failed}
 
 
 def make_vapid_keys():

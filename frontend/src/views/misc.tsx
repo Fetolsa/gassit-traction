@@ -122,7 +122,10 @@ function Profile() {
     <h3 style={{ marginTop: 16 }}>Notifications</h3>
     <div className="scroll"><table className="nt"><thead><tr><th /><th>Push</th><th>WhatsApp</th><th>Email</th></tr></thead>
       <tbody>{NT.map(t => <tr key={t}><th>{t}</th>{['p', 'w', 'e'].map(k => <td key={k}><input type="checkbox" aria-label={`${t} ${k}`} checked={!!prefs[t][k]} onChange={() => setP(t, k)} /></td>)}</tr>)}</tbody></table></div>
-    <div className="row" style={{ margin: '12px 0' }}><button className="pri" onClick={turnOn}>Turn on notifications on this device</button><button onClick={() => notify('Test: this is the Gassit chime.')}>Play the Gassit chime</button></div>
+    <div className="row" style={{ margin: '12px 0' }}><button className="pri" onClick={turnOn}>Turn on notifications on this device</button><button onClick={async () => {
+        try { const r = await call('api.team.test_push', {}); toast(r.sent ? `Test sent to ${r.sent} of ${r.devices} device${r.devices > 1 ? 's' : ''}. It should arrive in a few seconds.` : `Not sent: ${r.failed.join('; ')}`, 'Notifications', !r.sent) }
+        catch (e: any) { toast(e.message || 'Could not send the test.', 'Notifications', true) } }}>Send a test notification</button>
+      <button onClick={() => notify('Test: this is the Gassit chime.')}>Play the Gassit chime</button></div>
     <p className="m">Notifications show the Gassit name and flame. The app plays the Gassit chime when it is open; on the lock screen the Gassit sound comes with the Android and iPhone app.</p>
     <h3 style={{ marginTop: 16 }}>Install on your phone</h3>
     <p className="m">Android: open this page in Chrome, tap the menu, then Install app. iPhone: open it in Safari, tap Share, then Add to Home Screen. iPhone notifications only work after this step.</p>

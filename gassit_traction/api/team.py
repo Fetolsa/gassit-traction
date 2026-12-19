@@ -75,6 +75,19 @@ def invite(member):
     return True
 
 
+@frappe.whitelist(methods=["POST"])
+def test_push():
+    """Send a test notification to every device the signed-in person has turned notifications on."""
+    from gassit_traction.eos.push import send_push
+    me = current_member()
+    n = frappe.db.count("Push Subscription", {"member": me})
+    if not n:
+        frappe.throw("No devices yet. Tap 'Turn on notifications on this device' first.")
+    r = send_push(me, "The Gassit Way", "Test: notifications are working on this device.")
+    frappe.db.commit()
+    return {"devices": n, **r}
+
+
 @frappe.whitelist()
 def preview_welcome(member):
     """The welcome email this member would get, without creating a password link."""
