@@ -1,13 +1,15 @@
 /* The Gassit Way service worker: offline shell + web push. Served from /traction-sw.js with scope /traction */
-const CACHE = 'gassit-traction-v1'
+const CACHE = 'gassit-traction-v2'
 self.addEventListener('install', e => { self.skipWaiting() })
-self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()) })
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())) })
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url)
   if (e.request.method !== 'GET') return
   // App shell and built assets: network first, cache fallback so the app opens on poor signal
   if (u.pathname.startsWith('/traction') || u.pathname.startsWith('/assets/gassit_traction/frontend/')) {
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r })
+    // The page itself is always fetched fresh (never from the browser cache), so a new release shows at once
+    const req = e.request.mode === 'navigate' ? new Request(e.request.url, { cache: 'no-store', credentials: 'include' }) : e.request
+    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r })
       .catch(() => caches.match(e.request).then(r => r || caches.match('/traction'))))
   }
 })
