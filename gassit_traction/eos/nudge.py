@@ -301,6 +301,10 @@ def _one(member, now):
 @rate_limit(limit=60, seconds=600)
 def opened(token):
     """The app calls this when it is opened from a nudge link (?n=<token>)."""
+    return mark_opened(token)
+
+
+def mark_opened(token):
     if not token or len(token) > 40:
         return False
     r = frappe.db.get_value("Gassit Nudge", {"token": token}, ["name", "channel", "opened_on"], as_dict=True)

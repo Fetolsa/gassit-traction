@@ -279,7 +279,7 @@ def nudges():
         s2 = at(6); log.append(f"6h: {s2[-1]}"); assert len(s2) == 2
         # Opened from the second nudge's link: that channel becomes the favourite
         tok = frappe.get_all("Gassit Nudge", filters={"member": m.name, "channel": ["!=", "Waiting"]}, fields=["token", "channel"], order_by="sent_on desc", limit=1)[0]
-        nudge.opened(tok.token)
+        nudge.mark_opened(tok.token)
         s3 = at(9); log.append(f"9h (after opening via {tok.channel}): {s3[-1]}"); assert s3[-1][1] == tok.channel
         n = len(s3)
         assert len(at(12)) == n, "nudged after 8 pm"  # 21:00 Lagos
