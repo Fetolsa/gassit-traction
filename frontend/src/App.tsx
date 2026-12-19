@@ -9,6 +9,7 @@ import { Scorecard } from './views/scorecard'
 import { People, Process, Vto } from './views/vision'
 import { Calendar, Messages, More, SheetView } from './views/misc'
 import { AuthShell, Forgot, PasswordInput, SetPassword, Settings } from './views/account'
+import { PasskeySignIn } from './views/passkey'
 import { Tour } from './views/tour'
 
 const VIEWS: Record<string, () => JSX.Element> = {
@@ -39,6 +40,7 @@ function Login() {
   return (
     <AuthShell title="Sign in" sub="Use the email your invite was sent to.">
       <form onSubmit={submit} noValidate>
+        <PasskeySignIn onError={setErr} />
         <label htmlFor="em">Email<input id="em" type="email" autoComplete="username" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label htmlFor="pw">Password<PasswordInput id="pw" autoComplete="current-password" value={pw} onChange={setPw} /></label>
         <p className="err">{err}</p>

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
+import { PasskeyPrompt } from './passkey'
 import { can, useApp } from '../ctx'
 import { addDays, fd, fmt, goalText, iso, monday, pd, status } from '../util'
 import { Flame, GateList, Lock, StepBox } from './common'
@@ -77,6 +78,7 @@ export function Home() {
   const left = st.gates.filter((g: any) => !g.ok).length
   return <>
     <h2>Hello, {me}</h2><p className="sub">{st.me.seat}</p>
+    <PasskeyPrompt />
     {!st.me.committed && !st.me.board && !st.me.is_administrator && <div className="card" style={{ borderColor: 'var(--am)' }}><h3>You haven't said “I'm in” yet</h3>
       <p className="m">Every leader's commitment is needed before the first step can be signed off. It takes 3 minutes.</p>
       <button className="pri" onClick={openTour}>Take the tour</button></div>}
