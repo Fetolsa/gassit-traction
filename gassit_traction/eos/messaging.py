@@ -125,7 +125,8 @@ def _set_password_link(mem):
     if not mem.user or _has_password(mem.user):
         return None
     try:
-        return frappe.get_doc("User", mem.user).reset_password(send_email=False)
+        from gassit_traction.api.account import set_password_link
+        return set_password_link(mem.user)  # The Gassit Way's own screen, never Frappe's
     except Exception:  # noqa: BLE001
         return None
 
@@ -205,7 +206,7 @@ def welcome(mem, with_link=True):
         "- Be open and honest. Bad news early is good news: it gives us time to fix it.", "",
         "GET STARTED (5 minutes)",
         (f"1. Create your password: {link}" if link else
-         f"1. You already have a password for {mem.email}: use it. If you have forgotten it, use 'Forgot password' on the sign-in page."),
+         f"1. You already have a password for {mem.email}: use it. If you have forgotten it, tap 'Forgot your password?' on the sign-in screen."),
         f"2. Sign in at {url} with {mem.email}",
         "3. On your phone: Android, open the link in Chrome and tap Install app. iPhone, open it in Safari, tap Share, then Add to Home Screen.",
         "4. In the app, tap your initials and turn on notifications, so reminders reach you with the Gassit name.",

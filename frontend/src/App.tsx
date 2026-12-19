@@ -8,10 +8,11 @@ import { Issues, L10, Todos } from './views/meeting'
 import { Scorecard } from './views/scorecard'
 import { People, Process, Vto } from './views/vision'
 import { Calendar, Messages, More, SheetView } from './views/misc'
+import { Forgot, SetPassword, Settings } from './views/account'
 
 const VIEWS: Record<string, () => JSX.Element> = {
   home: Home, journey: Journey, team: Team, ac: AC, rocks: Rocks, l10: L10, issues: Issues, todos: Todos,
-  scorecard: Scorecard, vto: Vto, people: People, calendar: Calendar, messages: Messages, process: Process, more: More,
+  scorecard: Scorecard, vto: Vto, people: People, calendar: Calendar, messages: Messages, process: Process, more: More, settings: Settings,
 }
 const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Accountability Chart'], ['rocks', 'Rocks'], ['l10', 'L10 meeting'],
   ['issues', 'Issues'], ['todos', 'To-dos'], ['scorecard', 'Scorecard'], ['vto', 'V/TO'], ['people', 'People Analyzer'], ['calendar', 'Calendar'], ['messages', 'Messages'], ['process', 'Process']]
@@ -26,12 +27,14 @@ const NAVB: [string, string, string][] = [
 
 function Login() {
   const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
+  const [forgot, setForgot] = useState(() => /\/forgot\/?$/.test(location.pathname))
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email || !pw) { setErr('Enter your email and password.'); return }
     setBusy(true); setErr('')
     try { await login(email.trim(), pw); location.reload() } catch (x: any) { setErr(x.message); setBusy(false) }
   }
+  if (forgot) return <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}><Forgot initial={email} back={() => setForgot(false)} /></section>
   return (
     <section className="login" style={{ minHeight: '100dvh', display: 'grid', padding: 24 }}>
       <form className="lg" onSubmit={submit} noValidate>
@@ -42,7 +45,7 @@ function Login() {
         <label htmlFor="pw">Password<input id="pw" type="password" autoComplete="current-password" value={pw} onChange={e => setPw(e.target.value)} /></label>
         <p className="err">{err}</p>
         <button className="pri big" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        <p className="m" style={{ marginTop: 16 }}><a style={{ color: 'var(--sky)' }} href="/login#forgot">Forgot your password?</a></p>
+        <p className="m" style={{ marginTop: 16 }}><a style={{ color: 'var(--sky)' }} href="#" onClick={e => { e.preventDefault(); setErr(''); setForgot(true) }}>Forgot your password?</a></p>
       </form>
     </section>
   )
@@ -98,6 +101,7 @@ export default function App() {
 
   useEffect(() => { if (st?.me) setScope(st.me.leader ? 'all' : 'me') }, [st?.me?.name])  // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (/\/set-password\/?$/.test(location.pathname)) return <SetPassword />
   if (!user() || user() === 'Guest') return <Login />
   if (!st) return <div className="boot">{err ? <div style={{ textAlign: 'center', padding: 24 }}><p>{err}</p><button onClick={async () => { await logout(); location.reload() }}>Sign out</button></div> : 'Loading the Gassit Way…'}</div>
 

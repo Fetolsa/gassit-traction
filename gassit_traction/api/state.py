@@ -24,7 +24,7 @@ def get_state():
         mdoc.db_set("status", "Signed in")
 
     out = {
-        "me": {"name": me, "seat": mdoc.seat, "role": mdoc.member_role, "leader": leader, "admin": is_admin(me),
+        "me": {"name": me, "seat": mdoc.seat, "role": mdoc.member_role, "leader": leader, "admin": is_admin(me), "is_administrator": frappe.session.user == "Administrator",
                "approver": is_approver(me), "board": is_board(me), "status": mdoc.status,
                "prefs": frappe.parse_json(mdoc.notification_prefs or "{}") or {}},
         "step": step,

@@ -1,3 +1,4 @@
+import { ChangePassword } from './account'
 import { useEffect, useState } from 'react'
 import { call, logout } from '../api'
 import { can, useApp } from '../ctx'
@@ -93,6 +94,7 @@ export function More() {
   const list = MORE.filter(([k]) => st.me.leader || !['team', 'ac', 'vto', 'people', 'process'].includes(k))
   return <><h2>More</h2><div className="mo">
     {list.map(([k, l]) => <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }}>{l}<span>{can.unlocked(st, k) ? '' : `Opens at step ${st.unlock[k]}`}</span></a>)}
+    {st.me.admin && <a href="#settings" onClick={e => { e.preventDefault(); nav('settings') }}>Settings<span>WhatsApp, email, Claude</span></a>}
     <button onClick={() => setSheet({ k: 'prof' })}>{st.me.name}<span>{st.me.seat}</span></button>
     <button onClick={async () => { await logout(); location.reload() }}>Sign out<span>›</span></button></div></>
 }
@@ -102,7 +104,7 @@ const NT = ['Numbers due', 'To-dos due', 'Verify requests', 'L10 starting', 'EOS
 const b64 = (s: string) => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))) }
 
 function Profile() {
-  const { st, setSheet, act, notify, toast } = useApp()
+  const { st, setSheet, act, notify, toast, nav } = useApp()
   const [prefs, setPrefs] = useState<Record<string, any>>(() => Object.fromEntries(NT.map(t => [t, st.me.prefs?.[t] || { p: true, w: ['Numbers due', 'L10 starting', 'EOS steps', 'Team messages'].includes(t), e: false }])))
   const setP = (t: string, k: string) => { const n = { ...prefs, [t]: { ...prefs[t], [k]: !prefs[t][k] } }; setPrefs(n); call('api.team.save_prefs', { prefs: n }).catch(() => toast('Could not save.', 'Not done', true)) }
   const turnOn = async () => {
@@ -129,6 +131,8 @@ function Profile() {
     <p className="m">Notifications show the Gassit name and flame. The app plays the Gassit chime when it is open; on the lock screen the Gassit sound comes with the Android and iPhone app.</p>
     <h3 style={{ marginTop: 16 }}>Install on your phone</h3>
     <p className="m">Android: open this page in Chrome, tap the menu, then Install app. iPhone: open it in Safari, tap Share, then Add to Home Screen. iPhone notifications only work after this step.</p>
+    <h3 style={{ marginTop: 16 }}>Account</h3>
+    <div className="row" style={{ marginBottom: 12 }}><ChangePassword />{st.me.admin && <button onClick={() => { setSheet(null); nav('settings') }}>Settings</button>}</div>
     <button className="big" onClick={async () => { await logout(); location.reload() }}>Sign out</button>
   </>
 }
