@@ -189,13 +189,20 @@ def run_empty():
         log.append(f"chart from EOS default: {frappe.get_all('Accountability Seat', fields=['seat_name', 'parent_seat'], order_by='sort_order')}")
         import base64
         from gassit_traction.api.state import session_docs
-        fid = sessions.add_document("fd", "smoke test.pdf", "data:application/pdf;base64," + base64.b64encode(b"%PDF-1.4 smoke").decode())
+        import io
+        from pypdf import PdfWriter
+        w = PdfWriter()
+        w.add_blank_page(width=200, height=200)
+        buf = io.BytesIO()
+        w.write(buf)
+        pdf = buf.getvalue()
+        fid = sessions.add_document("fd", "smoke test.pdf", "data:application/pdf;base64," + base64.b64encode(pdf).decode())
         docs = session_docs("fd")
         sessions.document(fid)
         got = frappe.local.response.get("filecontent")
         sessions.remove_document(fid)
-        log.append(f"session document: listed {len(docs)}, opened {got == b'%PDF-1.4 smoke'}, removed {not frappe.db.exists('File', fid)}")
-        docs_ok = len(docs) == 1 and got == b"%PDF-1.4 smoke" and not frappe.db.exists("File", fid)
+        log.append(f"session document: listed {len(docs)}, opened {got == pdf}, removed {not frappe.db.exists('File', fid)}")
+        docs_ok = len(docs) == 1 and got == pdf and not frappe.db.exists("File", fid)
         ok = docs_ok and frappe.db.count("Traction Member") == 1 and not frappe.db.count("Data Cleanup Item") and not frappe.db.count("Core Process")
         log.append("RESULT: " + ("PASS" if ok else "FAIL"))
     except Exception as e:  # noqa: BLE001

@@ -249,5 +249,6 @@ def document(file):
     if f.attached_to_doctype != "EOS Session":
         frappe.throw("Not a session document", frappe.PermissionError)
     frappe.local.response.filename = f.file_name
-    frappe.local.response.filecontent = f.get_content()
+    content = f.get_content()
+    frappe.local.response.filecontent = content.encode() if isinstance(content, str) else content
     frappe.local.response.type = "download"
