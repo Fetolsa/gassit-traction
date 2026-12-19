@@ -1,0 +1,158 @@
+"""End-to-end smoke test: walks the EOS journey from step 0 to 8 through the real APIs,
+then rolls everything back. Nothing is sent: messaging and Claude are stubbed.
+
+    bench --site <staging-site> execute gassit_traction.eos.smoke.run
+"""
+import frappe
+from frappe.utils import add_days, today
+
+from gassit_traction.eos import messaging
+
+
+def _as(member):
+    user = frappe.db.get_value("Traction Member", member, "user")
+    frappe.set_user(user)
+
+
+def _sign():
+    from gassit_traction.api.state import sign_off
+    frappe.set_user("Administrator")
+    st = sign_off()
+    return st["step"]
+
+
+def run():
+    sent = []
+    orig_send = messaging.send
+    messaging.send = lambda members, channel, template="custom", body=None, **kw: sent.append((tuple(members), channel, template)) or "stub"
+    import gassit_traction.api.sessions as sessions
+    orig_syn = sessions.synthesise
+    sessions.synthesise = lambda key: {
+        "agree": [{"area": "Proven process", "text": "All five agree."}],
+        "differ": [{"area": "Target market", "question": "60/40 which way?", "views": [{"who": "Tolu", "view": "60% B2B"}]}],
+        "draft": ({"cv": ["Safety first", "Integrity", "Customer first"], "purpose": "Clean gas", "niche": "Last-mile LPG", "t10": "100,000 t a year",
+                   "tm": "", "u3": ["Plant", "Hubs", "Platform"], "pp": "Source, Fill, Dispatch, Deliver, Reorder", "guar": ""} if key == "v5" else
+                  {"y3": {"date": "2030", "rev": "", "profit": "", "meas": "25,000 t a year", "look": ["3 plants", "10 hubs", "60% B2B"]},
+                   "y1": {"date": "31 Dec 2027", "rev": "", "profit": "", "meas": "500 t a month", "goals": ["Licence", "Quokit hubs", "Lekki hubs"]}, "lti": ["HR"]}),
+    }
+    log = []
+    try:
+        from gassit_traction.api import state, team, tools
+        from gassit_traction.eos.common import current_step, leaders
+        from gassit_traction.eos.gates import gates
+        frappe.set_user("Administrator")
+        L = leaders()
+        log.append(f"leaders: {L}")
+
+        # Step 0: invite leaders (creates users), everyone signs in, Focus Day poll
+        for m in L:
+            team.invite(m)
+        for m in L:
+            _as(m); state.get_state()
+        for m in L:
+            _as(m)
+            for o in ["2026-12-22", "2026-12-23", "2026-12-29", "2026-12-30"]:
+                sessions.vote("fd", o, "Works" if o == "2026-12-29" else "Could")
+        _as("Tolu"); sessions.confirm_date("fd", "2026-12-29")
+        log.append(f"step 0 gates: {[ok for _, ok in gates(0)]}"); log.append(f"-> {_sign()}")
+
+        # Step 1: structure, agree, names, GWC, questions
+        _as("Tolu")
+        for s in frappe.get_all("Accountability Seat", fields=["name", "seat_name", "role_5"]):
+            if not s.role_5:
+                tools.save_seat(s.seat_name, frappe.as_json(["LMA", "P&L", "Obstacles", "Projects", "Bokku"]), s.name)
+        tools.agree_structure()
+        who = {"Visionary": "Tolu", "Integrator": "Lami", "Sales and Marketing": "Austyne", "Operations": "Lami", "Finance": "Deolu"}
+        for s in frappe.get_all("Accountability Seat", fields=["name", "seat_name"]):
+            tools.assign_person(s.name, who.get(s.seat_name, "Omar"))
+        for p in set(who.values()):
+            for k in "gwc":
+                tools.set_gwc(p, k, "No" if (p == "Lami" and k == "c") else "Yes")
+        tools.log_gwc_issue("Lami")
+        for k in ("structure", "seats", "time"):
+            tools.set_ac_question(k, 1)
+        log.append(f"step 1 gates: {[ok for _, ok in gates(1)]}"); log.append(f"-> {_sign()}")
+
+        # Step 2: Rocks
+        _as("Tolu")
+        for t, o in [("NMDPRA Stage 1 report issued", "Omar"), ("3 Quokit hubs taken over", "Lami"), ("Bokku 150 stores", "Lami"), ("Epe campus: 20 accounts", "Austyne")]:
+            r = tools.add_rock(t, o, "Company", "2027-03-31", frappe.as_json([{"description": "First milestone", "due_date": "2027-01-29"}]))
+        log.append(f"step 2 gates: {[ok for _, ok in gates(2)]}"); log.append(f"-> {_sign()}")
+
+        # Step 3: L10 set-up and a practice L10
+        tools.save_l10_settings(day="Monday", time="14:00", facilitator="Lami", ids=1)
+        _as("Lami")
+        mt = tools.start_meeting()
+        tools.add_headline(mt, "Good news", "Focus Day done")
+        iss = tools.add_issue("Driver app has no delivered time")
+        tools.set_top_three(iss, 1)
+        tools.solve_issue(iss, "Add delivered-time field", "Tolu", mt)
+        tools.close_meeting(mt, frappe.as_json({m: 8 for m in L}))
+        log.append(f"step 3 gates: {[ok for _, ok in gates(3)]}"); log.append(f"-> {_sign()}")
+
+        # Step 4: Scorecard
+        _as("Tolu")
+        dep = frappe.db.get_value("Data Cleanup Item", {"is_proof_check": 0}, "name")
+        for t, o, src in [("Tonnes sold", "Lami", "Auto"), ("Businesses visited", "Austyne", "Manual"), ("Cash collected", "Deolu", "Manual"),
+                          ("Bokku stores", "Lami", "Auto"), ("Truck trips", "Lami", "Manual")]:
+            tools.add_measurable(t, o, "Count", 10, "At least", src, "Sum", None, frappe.as_json([dep] if src == "Auto" else []))
+        log.append(f"step 4 gates: {[ok for _, ok in gates(4)]}"); log.append(f"-> {_sign()}")
+
+        # Scorecard entry by owner, clean-up flow
+        _as("Austyne")
+        m = frappe.db.get_value("Scorecard Measurable", {"title": "Businesses visited"})
+        tools.set_entry(m, add_days(today(), -7), 22)
+        log.append(f"entry saved: {frappe.db.count('Scorecard Entry')}")
+
+        # Steps 5 and 6: Vision Building
+        for key, step in (("v5", 5), ("v6", 6)):
+            for mm in L:
+                _as(mm)
+                opts = [str(o.option_date) for o in frappe.get_doc("EOS Session", key).options]
+                for o in opts:
+                    sessions.vote(key, o, "Works")
+            _as("Tolu"); sessions.confirm_date(key, opts[0])
+            q = [k for k, _ in __import__("gassit_traction.eos.claude", fromlist=["QUESTIONS"]).QUESTIONS[key]]
+            for mm in L:
+                _as(mm); sessions.save_input(key, frappe.as_json({k: f"{mm} answer {k}" for k in q}), 1)
+            _as("Tolu"); sessions.bring_together(key)
+            sessions.mark_held(key)
+            if key == "v5":
+                sessions.update_vto("target_market", "60% B2B, 40% resellers")
+                sessions.update_vto("guarantee", "Delivered within 24 hours, or the next fill is discounted")
+            else:
+                for f in ("y3_revenue", "y3_profit", "y1_revenue", "y1_profit"):
+                    sessions.update_vto(f, "From the model")
+                sessions.update_vto("rocks_aligned", 1)
+            for mm in L:
+                _as(mm); sessions.confirm(key, "In")
+            log.append(f"step {step} gates: {[ok for _, ok in gates(step)]}"); log.append(f"-> {_sign()}")
+
+        # Step 7: 12 L10s, quarterly, People Analyzer
+        _as("Lami")
+        for _ in range(12):
+            mt = tools.start_meeting()
+            tools.close_meeting(mt, frappe.as_json({m: 9 for m in L}))
+        tools.mark_quarterly_held()
+        cv = [x.strip() for x in (frappe.db.get_single_value("VTO", "core_values") or "").splitlines() if x.strip()]
+        for mm in L:
+            for c in cv:
+                tools.set_people_rating(mm, c, "+")
+        log.append(f"step 7 gates: {[ok for _, ok in gates(7)]}"); log.append(f"-> {_sign()}")
+        log.append(f"held members now: {frappe.db.count('Traction Member', {'status': 'Held until roll-out'})}")
+
+        # A staff member can now load state
+        _as("Tolu"); team.invite("Josephine"); _as("Josephine")
+        s = state.get_state()
+        log.append(f"Josephine waiting: {s.get('waiting')} step {s['step']}")
+        log.append(f"messages stubbed: {len(sent)}")
+        log.append("RESULT: PASS" if current_step() == 8 else "RESULT: FAIL")
+    except Exception:
+        log.append(frappe.get_traceback())
+        log.append("RESULT: ERROR")
+    finally:
+        messaging.send = orig_send
+        sessions.synthesise = orig_syn
+        frappe.set_user("Administrator")
+        frappe.db.rollback()
+    print("\n".join(log))
