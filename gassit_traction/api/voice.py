@@ -106,6 +106,8 @@ def _check_target(target):
     kind, _, ref = (target or "").partition(":")
     if kind == "l10" and frappe.db.exists("L10 Meeting", ref):
         return f"Weekly meeting of {frappe.utils.formatdate(frappe.db.get_value('L10 Meeting', ref, 'meeting_date') or now_datetime(), 'd MMM yyyy')}"
+    if kind == "room" and ref == "leadership":
+        return "Leadership room"
     if kind == "session" and frappe.db.exists("EOS Session", ref):
         return session_label(frappe.db.get_value("EOS Session", ref, "session_type"))
     frappe.throw("Unknown meeting.")

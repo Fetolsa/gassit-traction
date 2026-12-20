@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, logout } from '../api'
+import { CallPanel } from './call'
+import { MeetingRecorder } from './voice'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -138,6 +140,10 @@ export function Home() {
         {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}><button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button></li>)}</ol>
           : <><b>You're all set for now</b><span className="m">We'll let you know when it's your turn.</span></>}
       </div>}
+      {st.me.leader && <div style={{ gridColumn: '1/-1' }}>
+        <CallPanel target="room:leadership" label="Leadership room" />
+        <MeetingRecorder target="room:leadership" label="a meeting in the room" />
+      </div>}
       <div className="card" style={{ gridColumn: '1/-1' }}>
         <span className="m">Where the team is · step {s} of 8</span><h3 style={{ margin: '2px 0 8px' }}>{st.steps[s].title}</h3>
         <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} style={{ background: i < st.step ? 'var(--gr)' : i === st.step ? 'var(--sky)' : 'var(--ln)' }} />)}</div>
@@ -155,7 +161,7 @@ export function Home() {
           <div className="t">{r.title}</div><div className="m">{d}/{r.milestones.length} milestones · due {fd(r.due_date)}</div>
           {st.step >= 3 && <div className="seg" style={{ marginTop: 8 }}>{['On track', 'Off track'].map(k => <button key={k} className={r.status === k ? 'on' : ''} onClick={() => act('api.tools.set_rock_status', { rock: r.name, status: k })}>{k}</button>)}</div>}
         </li> })}</ul> : <p className="m" style={{ margin: 0 }}>No 90-day priorities yet.</p>}</div>}
-      {st.step >= 3 && <div className="card"><h3>My 7-day actions</h3>
+      {(st.step >= 3 || todos.length > 0) && <div className="card"><h3>My 7-day actions</h3>
         {todos.length ? <ul className="lst">{todos.map((d: any) => <li key={d.name} className={d.status === 'Done' ? 'done' : ''}>
           <label className="ck"><input type="checkbox" checked={d.status === 'Done'} onChange={() => act('api.tools.set_todo_status', { todo: d.name, status: d.status === 'Done' ? 'Open' : 'Done' })} />
             <span><span className="t">{d.title}</span><br /><span className="m">due {fd(d.due_date)}</span></span></label></li>)}</ul> : <p className="m" style={{ margin: 0 }}>Nothing due.</p>}</div>}

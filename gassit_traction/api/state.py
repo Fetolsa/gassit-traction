@@ -77,7 +77,9 @@ def get_state():
         out["meeting"] = _meeting(open_m[0]) if open_m else None
         closed = frappe.get_all("L10 Meeting", filters={"status": "Closed"}, fields=["name", "meeting_date", "average_rating", "practice_run"], order_by="meeting_date desc")
         out["meetings_held"] = closed
-        out["todos"] = frappe.get_all("EOS Todo", fields=["name", "title", "owner_member", "due_date", "status", "from_meeting"], order_by="due_date asc")
+
+    # 7-day actions show from the start, so actions from the Leadership room are tracked before the weekly meeting opens
+    out["todos"] = frappe.get_all("EOS Todo", fields=["name", "title", "owner_member", "due_date", "status", "from_meeting"], order_by="due_date asc")
 
     if step >= 4:
         out["measurables"] = _measurables()

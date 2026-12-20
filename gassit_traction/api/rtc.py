@@ -8,7 +8,7 @@ import time
 import frappe
 import requests
 
-from gassit_traction.eos.common import current_member, is_approver, is_leader, require_leader
+from gassit_traction.eos.common import current_member, is_approver, is_leader, leaders, require_leader
 
 
 def _cfg():
@@ -28,7 +28,7 @@ def _room(target):
 
 def _facilitator(target, me):
     kind, _, ref = target.partition(":")
-    if is_approver(me):
+    if is_approver(me) or kind == "room":  # in the Leadership room any leader can record or mute
         return True
     if kind == "l10":
         return frappe.db.get_single_value("Traction Settings", "l10_facilitator") == me
@@ -64,7 +64,33 @@ def join(target):
     fac = _facilitator(target, me)
     token = _jwt(key, secret, me, me, {"room": room, "roomJoin": True, "canPublish": True, "canSubscribe": True,
                                        "canPublishData": True, "canPublishSources": ["microphone"]})
+    _announce(target, room, title, me)
     return {"url": url, "token": token, "room": room, "title": title, "me": me, "facilitator": fac, "recording": _active(target)}
+
+
+WHERE = {"l10": "#l10", "room": "#home", "session": "#team"}
+
+
+def _announce(target, room, title, me):
+    """First one in: a phone notification to the other leaders, which opens the meeting when tapped."""
+    try:
+        _, key, secret, api = _cfg()
+        admin = _jwt(key, secret, me, me, {"room": room, "roomAdmin": True}, ttl=60)
+        r = requests.post(f"{api}/twirp/livekit.RoomService/ListParticipants", json={"room": room},
+                          headers={"Authorization": f"Bearer {admin}"}, timeout=5)
+        if r.status_code < 300 and r.json().get("participants"):
+            return  # others are already in
+        if frappe.cache().get_value(f"gw-call-ann:{room}"):
+            return  # announced in the last few minutes
+        frappe.cache().set_value(f"gw-call-ann:{room}", 1, expires_in_sec=600)
+        kind, _, ref = target.partition(":")
+        where = "#vto" if kind == "session" and ref in ("v5", "v6") else WHERE.get(kind, "")
+        from gassit_traction.eos.push import send_push
+        for m in leaders():
+            if m != me:
+                send_push(m, f"{me} is in the {title}", "Tap to join the call.", url=f"/traction/{where}")
+    except Exception:  # noqa: BLE001
+        frappe.log_error(title="Gassit Way: call announcement failed")
 
 
 @frappe.whitelist(methods=["POST"])
