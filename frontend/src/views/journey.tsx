@@ -101,14 +101,17 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
       if (!s.options.length) { if (ap) out.push({ t: `Propose 2 dates for the ${name}`, go: where }) }
       else {
         const mine = s.options.every((o: string) => s.votes.some((v: any) => v.member === me && v.date === o))
-        if (leader && !mine) out.push({ t: `Vote on the ${name} dates`, why: 'Mark each option Works, Could or Can\'t.', go: where })
+        const L0: string[] = st.leaders, nv = L0.filter(m => s.options.every((o: string) => s.votes.some((v: any) => v.member === m && v.date === o))).length
+        const first = [...s.options].sort()[0], byD = new Date(first + 'T12:00:00'); byD.setDate(byD.getDate() - 2)
+        const by = byD <= new Date() ? 'today' : `${fd(byD.toISOString().slice(0, 10))}, 12 noon`
+        if (leader && !mine) out.push({ t: `Vote on the ${name} dates by ${by}`, why: `${nv} of ${L0.length} have voted. The date is confirmed once everyone has.`, go: where })
         const L: string[] = st.leaders, all = L.every(m => s.options.every((o: string) => s.votes.some((v: any) => v.member === m && v.date === o)))
         if (ap && all) out.push({ t: `Confirm the ${name} date`, why: 'Everyone has voted. Confirming sends the calendar invites.', go: where })
       }
     }
     const f = s.facilitator
     if (f && !f.facilitator && f.can_vote) {
-      if (!f.done && !f.my_vote) out.push({ t: `Vote for the ${name} facilitator`, why: 'Votes stay hidden until everyone has voted.', go: where })
+      if (!f.done && !f.my_vote) out.push({ t: `Vote for the ${name} facilitator`, why: `${(f.voted || []).length} of ${(f.people || []).length} have voted. Votes stay hidden until everyone has.`, go: where })
       if (f.done && f.tied?.length && !(f.agree?.confirmed || []).includes(me))
         out.push({ t: `Agree the facilitator: ${f.tied.join(' or ')}`, why: 'The vote was tied.', go: where })
     }

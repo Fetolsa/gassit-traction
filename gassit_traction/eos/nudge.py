@@ -34,6 +34,12 @@ def _has_password(user):
 
 def pending(member):
     """[(key, text)] in order of importance: the server-side twin of the app's "Your part" card."""
+    return [(a[0], a[1]) for a in pending_full(member)]
+
+
+
+def pending_full(member):
+    """Like pending(), with an optional third item: live context (who has voted, etc.)."""
     m = frappe.db.get_value("Traction Member", member, ["name", "user", "status", "committed", "tour_seen", "member_role"], as_dict=True)
     if not m or m.status in ("Deactivated", "Held until roll-out"):
         return []
@@ -55,6 +61,7 @@ def pending(member):
         name = session_label(s.session_type)
         doc = frappe.get_doc("EOS Session", s.name)
         opts = {str(o.option_date) for o in doc.options}
+        by = vote_by(opts)
         if not s.session_date:
             if not opts:
                 if ap:
@@ -62,19 +69,23 @@ def pending(member):
             else:
                 voted = lambda x: opts <= {str(v.option_date) for v in doc.votes if v.member == x}  # noqa: E731
                 if not voted(member):
-                    out.append((f"vote:{s.name}", f"vote on the {name} dates"))
+                    n = sum(1 for x in L if voted(x))
+                    out.append((f"vote:{s.name}", f"vote on the {name} dates by {by}",
+                                f"{n} of {len(L)} leaders have voted, and the date can only be confirmed when everyone has"))
                 elif ap and all(voted(x) for x in L):
                     out.append((f"confirm:{s.name}", f"confirm the {name} date"))
         if s.name == "fd" and not s.facilitator:
             from gassit_traction.api.sessions import facilitator_state
             f = facilitator_state(doc, member)
             if f["can_vote"] and not f["done"] and not f["my_vote"]:
-                out.append((f"facil:{s.name}", f"vote for the {name} facilitator"))
+                out.append((f"facil:{s.name}", f"vote for the {name} facilitator by {by}",
+                            f"{len(f.get('voted') or [])} of {len(f.get('people') or [])} have voted; results show when all have"))
             elif f["can_vote"] and f["tied"] and member not in (f["agree"] or {}).get("confirmed", []):
                 out.append((f"agree:{s.name}", f"agree the {name} facilitator ({' or '.join(f['tied'])})"))
         if s.session_date and s.status == "Input":
             if not frappe.db.get_value("EOS Session Input", {"session": s.name, "member": member}, "submitted"):
-                out.append((f"input:{s.name}", f"hand in your {name} preparation"))
+                due = frappe.utils.formatdate(s.input_due, "EEE d MMM") if s.input_due else None
+                out.append((f"input:{s.name}", f"hand in your {name} preparation" + (f" by {due}" if due else "")))
             elif ap and frappe.db.count("EOS Session Input", {"session": s.name, "submitted": 1, "member": ["in", L]}) == len(L):
                 out.append((f"together:{s.name}", f"bring the {name} preparation together"))
         if s.session_date and s.status == "Pre-read":
@@ -89,6 +100,15 @@ def pending(member):
 
 def _kind(key):
     return key.split(":")[0]
+
+
+def vote_by(dates):
+    """Votes are needed two days before the earliest option, so the date can be confirmed and preparation can start."""
+    from frappe.utils import add_days, getdate, now_datetime
+    if not dates:
+        return "today"
+    d = add_days(getdate(min(dates)), -2)
+    return "today" if d <= getdate(now_datetime()) else frappe.utils.formatdate(d, "EEE d MMM") + ", 12 noon"
 
 
 # What each task is for, in a line, so a nudge makes sense on its own
@@ -106,8 +126,8 @@ WHY = {
 }
 
 
-def explained(key, text):
-    why = WHY.get(_kind(key))
+def explained(key, text, extra=None):
+    why = "; ".join(x for x in (extra, WHY.get(_kind(key))) if x)
     return f"{text} ({why})" if why else text
 
 
@@ -206,14 +226,19 @@ def _link(token, key, member):
     return messaging.app_path(f"/?n={token}")
 
 
+def _x(a):
+    return a[2] if len(a) > 2 else None
+
+
 def _send(member, channel, acts, token):
-    key, text = acts[0]
+    key, text = acts[0][0], acts[0][1]
+    extra = _x(acts[0])
     more = f" (and {len(acts) - 1} more thing{'s' if len(acts) > 2 else ''})" if len(acts) > 1 else ""
     first = (frappe.db.get_value("Traction Member", member, "member_name") or member).split(" ")[0]
     line = text[0].upper() + text[1:]
     if channel == "App":
         from gassit_traction.eos.push import send_push
-        r = send_push(member, "The Gassit Way: waiting for you", f"{explained(key, line)}{more}.", url=f"/traction/?n={token}")
+        r = send_push(member, "The Gassit Way: waiting for you", f"{explained(key, line, extra)}{more}.", url=f"/traction/?n={token}")
         if not r.get("sent"):
             raise Exception("; ".join(r.get("failed") or ["no device"]))
         return
@@ -225,7 +250,7 @@ def _send(member, channel, acts, token):
                  "The Gassit Way is how Gassit's leadership team will run the company from 2027: one shared plan, "
                  "clear roles, a few weekly numbers and a weekly meeting, all agreed together in the app.", "",
                  "Something is waiting for you there:", ""]
-        lines += [f"- {explained(k, t[0].upper() + t[1:])}" for k, t in acts]
+        lines += [f"- {explained(a[0], a[1][0].upper() + a[1][1:], _x(a))}" for a in acts]
         lines += ["", ("Create your password and sign in here:" if _kind(key) == "signin" else "Open the app here:"), link, "",
                   "It takes a few minutes. Thank you.", "", "The Gassit Way"]
         messaging.send_email(s, mem.email, f"Waiting for you: {line}", "\n".join(lines))
@@ -237,7 +262,7 @@ def _send(member, channel, acts, token):
     if s.nudge_template_ready:
         suffix = link.split("/traction/", 1)[-1]
         tpl = {"name": NEW_TEMPLATE, "language": {"code": s.whatsapp_template_language or "en"},
-               "components": [{"type": "body", "parameters": [{"type": "text", "text": first}, {"type": "text", "text": f"{explained(key, text)}{more}"}]},
+               "components": [{"type": "body", "parameters": [{"type": "text", "text": first}, {"type": "text", "text": f"{explained(key, text, extra)}{more}"}]},
                               {"type": "button", "sub_type": "url", "index": "0", "parameters": [{"type": "text", "text": suffix}]}]}
     else:
         tpl = {"name": messaging.TEMPLATES[WA_FALLBACK[_kind(key)]][0], "language": {"code": s.whatsapp_template_language or "en"},
@@ -266,8 +291,8 @@ def run():
 
 
 def _one(member, now):
-    acts = pending(member)
-    keys = {k for k, _ in acts}
+    acts = pending_full(member)
+    keys = {a[0] for a in acts}
     open_rows = frappe.get_all("Gassit Nudge", filters={"member": member, "acted_on": ["is", "not set"]},
                                fields=["name", "action_key", "channel", "sent_on", "escalated"], order_by="sent_on asc")
     # Done since last time
@@ -280,12 +305,12 @@ def _one(member, now):
     for r in open_rows:
         if r.action_key in keys:
             seen.setdefault(r.action_key, r)
-    for k, t in acts:
+    for k, t, *_ in acts:
         if k not in seen:
             seen[k] = frappe.get_doc({"doctype": "Gassit Nudge", "member": member, "action_key": k, "action_text": t,
                                       "channel": "Waiting", "sent_on": now}).insert(ignore_permissions=True)
     # Tell the Admin once if something has waited 24 hours
-    for k, t in acts:
+    for k, t, *_ in acts:
         first = seen[k]
         if now - get_datetime(first.sent_on) >= ESCALATE and not first.escalated:
             frappe.db.set_value("Gassit Nudge", first.name, "escalated", 1, update_modified=False)
@@ -310,7 +335,7 @@ def _one(member, now):
     lag = _local_now(member).utcoffset() - site_off  # person's clock relative to the site's
     if sum(1 for x in sent if (get_datetime(x.sent_on) + lag).date() == today) >= PER_DAY:
         return
-    key, text = acts[0]
+    key, text = acts[0][0], acts[0][1]
     ch = choose(member, key)
     if not ch:
         return
