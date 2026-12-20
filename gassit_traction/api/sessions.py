@@ -146,7 +146,7 @@ def confirm_date(session, session_date):
     s.session_date, s.status = d, "Input"
     s.start_time, s.end_time = opt.start_time or "09:00", opt.end_time or "17:00"
     # Private preparation is due before the day, then Claude brings it together as the pre-read
-    days = (2, 1) if session == "fd" else (5, 3)
+    days = (1, 1) if session == "fd" else (5, 3)  # Set-up Day: preparation due the day before, reading that evening
     s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
     s.save(ignore_permissions=True)
     messaging.send(L, "WhatsApp and email", "session", sent_by=me)
