@@ -19,7 +19,8 @@
   "committed",
   "committed_on",
   "whatsapp_window_until",
-  "notification_prefs"
+  "notification_prefs",
+  "calendar_token"
  ],
  "fields": [
   {
@@ -134,6 +135,15 @@
    "fieldtype": "JSON",
    "label": "Notification prefs",
    "idx": 15
+  },
+  {
+   "fieldname": "calendar_token",
+   "fieldtype": "Data",
+   "label": "Calendar link token",
+   "read_only": 1,
+   "hidden": 1,
+   "search_index": 1,
+   "idx": 16
   }
  ],
  "istable": 0,
@@ -174,7 +184,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 20:20:00.000000",
+ "modified": "2026-12-20 12:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

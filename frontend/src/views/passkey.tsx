@@ -84,6 +84,7 @@ export function PhoneSetup() {
   const [notif, setNotif] = useState(() => canNotify() && Notification.permission === 'granted')
   const [pkOn, setPkOn] = useState(() => store.get('gw-pk') === '1')
   const [busy, setBusy] = useState('')
+  const [calOn, setCalOn] = useState(() => store.get('gw-cal') === '1')
   const [open, setOpen] = useState(() => {
     let pw = false; try { pw = sessionStorage.getItem('gw-pw') === '1'; sessionStorage.removeItem('gw-pw') } catch { /* ignore */ }
     return pw || store.get('gw-setup-asked') !== '1'
@@ -93,8 +94,8 @@ export function PhoneSetup() {
   // Keep this device subscribed if notifications were allowed before
   useEffect(() => { if (canNotify() && Notification.permission === 'granted') enableNotifications(st.vapid_public_key, false).catch(() => {}) }, [])
   if (!open || st.me.is_administrator || !st.me.tour_seen) return null
-  const needN = canNotify() && !notif, needP = pk && !pkOn
-  if (!needN && !needP) return null
+  const needN = canNotify() && !notif, needP = pk && !pkOn, needC = !!st.me.leader && !calOn
+  if (!needN && !needP && !needC) return null
   const done = () => { store.set('gw-setup-asked', '1'); setOpen(false) }
   return <><div className="scrim" /><div className="sheet" role="dialog" aria-modal="true" aria-label="Set up this phone">
     <h3 style={{ marginTop: 0 }}>Set up this phone</h3>
@@ -114,6 +115,8 @@ export function PhoneSetup() {
         try { await register(); setPkOn(true) }
         catch (e: any) { if (!cancelled(e)) toast(e.message || 'Could not set it up.', 'Not done', true) } finally { setBusy('') }
       }}>{busy === 'p' ? 'Waiting for your phone…' : 'Set up'}</button>}</div>}
+    {st.me.leader && <div className="setup"><div><b>Your calendar</b><span>Sessions, the weekly meeting and your deadlines in your phone's calendar, kept up to date.</span></div>
+      {calOn ? <span className="tag ok">Added</span> : <button className="pri" onClick={async () => { try { await addCalendar(); setCalOn(true) } catch (e: any) { toast(e.message, 'Calendar', true) } }}>Add</button>}</div>}
     <div className="row" style={{ marginTop: 14 }}><button className={(!needN || notif) && (!needP || pkOn) ? 'pri' : ''} onClick={done}>{(!canNotify() || notif) && (!pk || pkOn) ? 'Done' : 'Not now'}</button></div>
     <p className="m" style={{ marginTop: 8 }}>You can change both later from your profile.</p>
   </div></>
@@ -138,5 +141,32 @@ export function PasskeyManage() {
       try { await register(); toast('This device can now sign in with your fingerprint or face.'); load() }
       catch (e: any) { if (!cancelled(e)) toast(e.message || 'Could not set it up.', 'Not done', true) } finally { setBusy(false) }
     }}>{busy ? 'Waiting for your phone…' : 'Add this device'}</button>
+  </>
+}
+
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
+/** Open the right "add calendar" screen for this device. */
+export async function addCalendar(): Promise<boolean> {
+  const l = await call('api.cal.my_calendar')
+  store.set('gw-cal', '1')
+  if (isIOS()) { location.href = l.webcal; return true }
+  window.open(l.google, '_blank', 'noopener')  // Android and computers: Google Calendar's add-calendar page
+  return true
+}
+
+export function CalendarLink() {
+  const { toast } = useApp()
+  const [l, setL] = useState<any>(null)
+  return <>
+    <h3 style={{ marginTop: 16 }}>Your calendar</h3>
+    <p className="m">Add The Gassit Way to your phone's calendar once. Sessions, the weekly meeting and your own deadlines then appear there and stay up to date.</p>
+    <div className="row" style={{ flexWrap: 'wrap' }}>
+      <button className="pri" onClick={() => addCalendar().catch((e: any) => toast(e.message, 'Calendar', true))}>Add to my calendar</button>
+      <button className="lk" onClick={async () => setL(l ? null : await call('api.cal.my_calendar'))}>{l ? 'Hide the link' : 'Other calendar apps'}</button></div>
+    {l && <><p className="m" style={{ marginTop: 8 }}>In Outlook or another calendar app, choose "Add calendar from internet" or "Subscribe", and paste this private link. Keep it to yourself.</p>
+      <div className="row"><input readOnly value={l.https} onFocus={e => e.target.select()} />
+        <button onClick={async () => { try { await navigator.clipboard.writeText(l.https); toast('Link copied.') } catch { toast('Select the link and copy it.') } }}>Copy</button></div>
+      <button className="lk" onClick={async () => { if (!window.confirm('Make a new link? The old one stops working and you add the calendar again.')) return; setL(await call('api.cal.reset_calendar')); toast('New link made. The old one has stopped working; add the calendar again.') }}>Shared it by mistake? Make a new link</button></>}
   </>
 }

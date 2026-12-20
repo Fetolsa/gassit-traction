@@ -1,6 +1,6 @@
 import { ChangePassword } from './account'
 import { openTour } from './tour'
-import { PasskeyManage, enableNotifications } from './passkey'
+import { CalendarLink, PasskeyManage, enableNotifications } from './passkey'
 import { useEffect, useState } from 'react'
 import { call, logout } from '../api'
 import { can, useApp } from '../ctx'
@@ -134,6 +134,7 @@ function Profile() {
     <h3 style={{ marginTop: 16 }}>Install on your phone</h3>
     <p className="m">Android: open this page in Chrome, tap the menu, then Install app. iPhone: open it in Safari, tap Share, then Add to Home Screen. iPhone notifications only work after this step.</p>
     <PasskeyManage />
+    <CalendarLink />
     <h3 style={{ marginTop: 16 }}>Account</h3>
     <div className="row" style={{ marginBottom: 12 }}><ChangePassword />{st.me.admin && <button onClick={() => { setSheet(null); nav('settings') }}>Settings</button>}</div>
     <button className="big" onClick={async () => { await logout(); location.reload() }}>Sign out</button>
