@@ -90,3 +90,22 @@ def synthesise(session_key):
         frappe.throw("Claude's answer was not in the expected shape. Try again.")
     out["agree"], out["differ"] = out["agree"][:12], out["differ"][:12]
     return out
+
+
+def ask(prompt, max_tokens=2000, timeout=180):
+    """One plain Claude call. Returns the text, or None if no key is set or the call fails."""
+    s = frappe.get_single("Traction Settings")
+    key = s.get_password("anthropic_api_key", raise_exception=False)
+    if not key:
+        return None
+    try:
+        r = requests.post(API, headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
+                          json={"model": s.claude_model or "claude-sonnet-5-5", "max_tokens": max_tokens,
+                                "messages": [{"role": "user", "content": prompt}]}, timeout=timeout)
+        if r.status_code >= 300:
+            frappe.log_error(r.text[:2000], "Gassit Claude call failed")
+            return None
+        return "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text").strip()
+    except Exception:  # noqa: BLE001
+        frappe.log_error(title="Gassit Claude call failed")
+        return None

@@ -1,0 +1,170 @@
+{
+ "doctype": "DocType",
+ "name": "Gassit Recording",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "istable": 0,
+ "issingle": 0,
+ "field_order": [
+  "kind",
+  "member",
+  "target",
+  "question_key",
+  "title",
+  "status",
+  "audio_path",
+  "mime",
+  "chunks",
+  "bytes",
+  "model",
+  "duration",
+  "took",
+  "transcript",
+  "tidy",
+  "notes",
+  "accepted",
+  "error"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "idx": 1,
+   "options": "Answer\nMeeting",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "member",
+   "fieldtype": "Link",
+   "label": "Recorded by",
+   "idx": 2,
+   "options": "Traction Member",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "target",
+   "fieldtype": "Data",
+   "label": "For",
+   "idx": 3,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "question_key",
+   "fieldtype": "Data",
+   "label": "Question",
+   "idx": 4
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "idx": 5
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "idx": 6,
+   "options": "Recording\nQueued\nTranscribing\nTidying\nDone\nFailed",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "audio_path",
+   "fieldtype": "Data",
+   "label": "Audio file",
+   "idx": 7
+  },
+  {
+   "fieldname": "mime",
+   "fieldtype": "Data",
+   "label": "Format",
+   "idx": 8
+  },
+  {
+   "fieldname": "chunks",
+   "fieldtype": "Int",
+   "label": "Chunks",
+   "idx": 9
+  },
+  {
+   "fieldname": "bytes",
+   "fieldtype": "Int",
+   "label": "Size",
+   "idx": 10
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "idx": 11
+  },
+  {
+   "fieldname": "duration",
+   "fieldtype": "Float",
+   "label": "Length (seconds)",
+   "idx": 12
+  },
+  {
+   "fieldname": "took",
+   "fieldtype": "Float",
+   "label": "Transcribed in (seconds)",
+   "idx": 13
+  },
+  {
+   "fieldname": "transcript",
+   "fieldtype": "Long Text",
+   "label": "Transcript",
+   "idx": 14
+  },
+  {
+   "fieldname": "tidy",
+   "fieldtype": "Long Text",
+   "label": "Written answer",
+   "idx": 15
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Long Text",
+   "label": "Meeting notes (JSON)",
+   "idx": 16
+  },
+  {
+   "fieldname": "accepted",
+   "fieldtype": "Long Text",
+   "label": "Accepted items (JSON)",
+   "idx": 17
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error",
+   "idx": 18
+  }
+ ],
+ "track_changes": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "modified": "2026-12-20 01:30:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-20 01:30:00.000000",
+ "description": "Voice answers and meeting recordings, transcribed on Gassit's own server. Audio is kept outside the public file area."
+}

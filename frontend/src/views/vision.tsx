@@ -1,5 +1,6 @@
+import { MeetingRecorder, VoiceAnswer } from './voice'
 import { both } from '../times'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { can, useApp } from '../ctx'
 import { fd, lines } from '../util'
 import { Lock, StepBox } from './common'
@@ -21,6 +22,7 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
   const s = st.sessions.find((x: any) => x.key === k)
   const [a, setA] = useState<Record<string, string>>(s?.my_input || {})
   const [working, setWorking] = useState(false)
+  const aRef = useRef(a); aRef.current = a
   useEffect(() => { setA(s?.my_input || {}) }, [s?.key, s?.my_submitted])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!s) return null
   const L: string[] = st.leaders, all = s.submitted.length === L.length, ap = can.approver(st), me = st.me.name
@@ -29,6 +31,10 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
   const QQ = QS.length ? QS : Q[k]
   const stg = !s.date ? 1 : !all ? 2 : !s.synthesis ? 3 : !s.held ? 4 : 5
   const saveDraft = () => act('api.sessions.save_input', { session: k, answers: a, submit: 0 })
+  const addSpoken = (key: string, t: string) => {
+    const n = { ...aRef.current, [key]: (aRef.current[key] ? aRef.current[key].trim() + '\n\n' : '') + t }
+    aRef.current = n; setA(n); act('api.sessions.save_input', { session: k, answers: n, submit: 0 })
+  }
   return <>
     <div className="card" style={{ borderColor: 'var(--sky)' }}><h3>{SN[k]}</h3>
       <div className="pd">{stages.map((_, i) => <i key={i} className={i + 1 < stg ? 'd' : i + 1 === stg ? 'c' : ''} />)}</div>
@@ -36,13 +42,15 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
       {s.date && ap && <button className="lk" style={{ marginTop: 6 }} onClick={() => act('api.sessions.resend_calendar_invites', { session: k }, 'Calendar invites sent again.')}>Send the calendar invites again</button>}</div>
     <PollCard k={k} />
     <SessionDocs k={k} />
+    {s.date && leader && <MeetingRecorder target={`session:${k}`} label={`the ${SN[k]}`} />}
     {isFd && <FacilitatorCard />}
     {s.date && leader && <div className="card fm">
       <div className="hd"><h3 style={{ margin: 0 }}>{isFd ? 'Your preparation' : 'Your input'}, {me}</h3><span className={'tag ' + (s.my_submitted ? 'ok' : '')}>{s.my_submitted ? 'Submitted' : `Due ${fd(s.input_due)}`}</span></div>
       <p className="m">Private until all {L.length} have submitted, so nobody anchors on anyone else. Drafts save when you leave a box.</p>
-      {QQ.map(([key, label, ta]) => <label key={key}>{label}{ta
+      {QQ.map(([key, label, ta]) => <div key={key}><label>{label}{ta
         ? <textarea style={{ minHeight: 70 }} readOnly={s.my_submitted} value={a[key] || ''} onChange={e => setA({ ...a, [key]: e.target.value })} onBlur={() => !s.my_submitted && saveDraft()} />
-        : <input readOnly={s.my_submitted} value={a[key] || ''} onChange={e => setA({ ...a, [key]: e.target.value })} onBlur={() => !s.my_submitted && saveDraft()} />}</label>)}
+        : <input readOnly={s.my_submitted} value={a[key] || ''} onChange={e => setA({ ...a, [key]: e.target.value })} onBlur={() => !s.my_submitted && saveDraft()} />}</label>
+        {!s.my_submitted && s.status === 'Input' && <VoiceAnswer session={k} question={key} onText={t => addSpoken(key, t)} />}</div>)}
       {!s.my_submitted && <button className="pri" disabled={busy} onClick={() => act('api.sessions.save_input', { session: k, answers: a, submit: 1 }, 'Input submitted. It stays private until everyone is in.')}>Submit my input</button>}
       <div className="row" style={{ marginTop: 12 }}>{L.map(x => <span key={x} className={'tag ' + (s.submitted.includes(x) ? 'ok' : '')}>{x} {s.submitted.includes(x) ? 'submitted' : 'not yet'}</span>)}</div>
       {!all && <div className="row" style={{ marginTop: 10 }}><button onClick={() => act('api.sessions.remind_inputs', { session: k }, 'Reminders sent on WhatsApp.')}>Remind those who haven't submitted</button></div>}
