@@ -127,4 +127,4 @@ def feed(t=None):
     if not member:
         frappe.throw("Unknown calendar link.", frappe.PermissionError)
     frappe.local.response.update({"type": "download", "filename": "the-gassit-way.ics", "filecontent": build(member),
-                                  "content_type": "text/calendar; charset=utf-8", "display_content_as": "inline"})
+                                  "content_type": "text/calendar", "display_content_as": "inline"})
