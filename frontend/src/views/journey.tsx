@@ -117,6 +117,11 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
     if (s.date && ap && s.status === 'Input' && s.submitted?.length === st.leaders.length) out.push({ t: `Bring the ${name} preparation together`, go: where })
     if (s.date && leader && s.status === 'Pre-read') out.push({ t: `Read the ${name} reading before ${fd(s.date)}`, go: where })
   }
+  for (const n of st.notes_waiting || []) {
+    const [kind, ref] = String(n.target).split(':')
+    const hash = kind === 'l10' ? '#l10' : kind === 'session' ? (ref === 'fd' ? '#team' : '#vto') : '#home'
+    out.push({ t: `Check the notes from the ${n.title}`, why: 'Tick the actions and problems that are right, then add them.', go: () => { location.hash = hash; if (hash === '#home') window.scrollTo(0, 400) } })
+  }
   if (ap && st.step < 8 && st.gates_ok) out.push({ t: `Sign off step ${st.step}: ${st.steps[st.step].title}`, why: 'Everything is ticked.', go: () => location.hash = '#' + st.steps[st.step].tool })
   return out
 }
@@ -133,7 +138,9 @@ export function Home() {
   const left = st.gates.filter((g: any) => !g.ok).length
   const acts = myActions(st)
   return <>
-    <h2>Hello, {me}</h2><p className="sub">{st.me.seat}</p>
+    <div className="row sp" style={{ alignItems: 'flex-start' }}><div><h2>Hello, {me}</h2>{st.me.seat && <p className="sub">{st.me.seat}</p>}</div>
+      <button className="ico" aria-label="Sign out" title="Sign out" onClick={async () => { await logout(); location.reload() }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" /></svg></button></div>
     <div className="hg">
       {!st.me.is_administrator && !st.me.board && <div className="card next" style={{ gridColumn: '1/-1' }}>
         <span className="m">Your part</span>
@@ -142,7 +149,7 @@ export function Home() {
       </div>}
       {st.me.leader && <div style={{ gridColumn: '1/-1' }}>
         <CallPanel target="room:leadership" label="Leadership room" />
-        <MeetingRecorder target="room:leadership" label="a meeting in the room" />
+        <MeetingRecorder target="room:leadership" label="a meeting in person" quiet />
       </div>}
       <div className="card" style={{ gridColumn: '1/-1' }}>
         <span className="m">Where the team is · step {s} of 8</span><h3 style={{ margin: '2px 0 8px' }}>{st.steps[s].title}</h3>
@@ -177,7 +184,6 @@ export function Home() {
           <li key={x.name}><div className="t">{x.title}</div><div className="m">{x.owner_member}</div></li>)}</ul></div>
       </>}
     </div>
-    <div style={{ textAlign: 'center', margin: '28px 0 8px' }}><button className="lk" onClick={async () => { await logout(); location.reload() }}>Sign out</button></div>
   </>
 }
 

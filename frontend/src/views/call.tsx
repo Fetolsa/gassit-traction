@@ -54,7 +54,13 @@ export function CallPanel({ target, label }: { target: string; label: string }) 
   const [secs, setSecs] = useState(0), [joining, setJoining] = useState(false)
   const roomRef = useRef<Room | null>(null), audio = useRef<HTMLDivElement>(null), track = useRef<VoiceTrack | null>(null), lock = useRef<any>(null), clock = useRef<number>()
 
+  const [live, setLive] = useState<{ in: string[]; recording: boolean }>({ in: [], recording: false })
   useEffect(() => { call('api.rtc.enabled').then(setOn).catch(() => setOn(false)) }, [])
+  useEffect(() => {
+    if (!on || room) return
+    const look = () => call('api.rtc.status', { target }).then(setLive).catch(() => {})
+    look(); const t = window.setInterval(look, 15000); return () => clearInterval(t)
+  }, [on, room, target])
   useEffect(() => () => { leave() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
 
   const refresh = (r: Room) => {
@@ -125,13 +131,17 @@ export function CallPanel({ target, label }: { target: string; label: string }) 
   }
 
   if (!st.me.leader || on === null) return null
-  if (!on) return <div className="card"><h3>Meet in the app</h3><p className="m">Calls inside The Gassit Way are being set up. Until then, use the recorder below in the room.</p></div>
+  if (!on) return null
+  const others = live.in.filter(n => n !== st.me.name)
+  if (!room && !others.length) return <div className="slim"><div><b>{label}</b><span className="m">No call right now</span></div>
+    <button disabled={joining} onClick={joinCall}>{joining ? 'Starting…' : 'Start a call'}</button></div>
   return <div className="card call">
     <div ref={audio} style={{ display: 'none' }} />
-    <div className="hd"><h3 style={{ margin: 0 }}>Meet in the app: {label}</h3>{room && <span className="tag ok">{mmss(secs)}</span>}</div>
+    <div className="hd"><h3 style={{ margin: 0 }}>{label}</h3>{room && <span className="tag ok">{mmss(secs)}</span>}</div>
     {!room ? <>
-      <p className="m">Join by voice from wherever you are. Audio only, so it works on mobile data. Calls run on Gassit's own server.</p>
-      <button className="pri big" disabled={joining} onClick={joinCall}>{joining ? 'Joining…' : 'Join the meeting'}</button></> : <>
+      <p style={{ margin: '6px 0 10px' }}><b>{others.join(', ')}</b> {others.length > 1 ? 'are' : 'is'} in the call now{live.recording ? ' (recording)' : ''}.</p>
+      <button className="pri big" disabled={joining} onClick={joinCall}>{joining ? 'Joining…' : 'Join the call'}</button>
+      <p className="m" style={{ marginTop: 8 }}>Audio only, on Gassit's own server.</p></> : <>
       {rec && <p className="tag warn" style={{ display: 'inline-block' }}><span className="dot" />Recording: each person's voice is recorded on their phone and turned into text on Gassit's server</p>}
       <ul className="ppl">{ps.map(p => <li key={p.id} className={p.speaking ? 'spk' : ''}>
         <span className="av2">{p.name.slice(0, 2)}</span><span className="nm">{p.name}{p.local ? ' (you)' : ''}</span>

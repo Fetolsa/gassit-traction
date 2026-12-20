@@ -181,6 +181,16 @@ def transcript(name):
 
 
 @frappe.whitelist(methods=["POST"])
+def meeting_dismiss(name):
+    """The rest of the drafted items are not needed: clear them from the review."""
+    require_leader()
+    rec = frappe.get_doc("Gassit Recording", name)
+    n = json.loads(rec.notes or "{}")
+    rec.db_set("accepted", json.dumps([i["id"] for k in ("todos", "issues", "headlines") for i in (n.get(k) or [])]))
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
 def meeting_accept(name, items):
     """Add the chosen draft items to the app: 7-day actions, problems to solve, headlines."""
     me = require_leader()

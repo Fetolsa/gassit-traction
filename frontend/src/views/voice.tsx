@@ -93,7 +93,7 @@ export function VoiceAnswer({ session, question, onText }: { session: string; qu
 const Mic = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="micic"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 
 /* ---------------- A meeting, recorded on one device ---------------- */
-export function MeetingRecorder({ target, label }: { target: string; label: string }) {
+export function MeetingRecorder({ target, label, quiet }: { target: string; label: string; quiet?: boolean }) {
   const { st, toast, refresh } = useApp()
   const [list, setList] = useState<any[]>([])
   const [recName, setRecName] = useState<string | null>(null)
@@ -140,8 +140,16 @@ export function MeetingRecorder({ target, label }: { target: string; label: stri
   }
   useEffect(() => () => { if (rec.current && rec.current.state !== 'inactive') rec.current.stop() }, [])
 
+  const [open, setOpen] = useState(false)
   if (!st.me.leader) return null
   const someoneElse = list.find(x => x.status === 'Recording' && x.name !== recName)
+  const needs = (x: any) => x.status === 'Recording' || ['Queued', 'Transcribing', 'Tidying'].includes(x.status) ||
+    (x.status === 'Done' && [...(x.notes?.todos || []), ...(x.notes?.issues || []), ...(x.notes?.headlines || [])].some((i: any) => !(x.accepted || []).includes(i.id)))
+  if (quiet && !recName && !open) {
+    const show = list.filter(needs)
+    return <>{show.filter(x => x.status !== 'Recording').map(x => <div className="card" key={x.name}><h3 style={{ margin: 0 }}>Notes to check</h3><RecordingNotes r={x} onChange={() => { load(); refresh() }} /></div>)}
+      <button className="lk" style={{ margin: '0 0 12px' }} onClick={() => setOpen(true)}>Recording a meeting in person?</button></>
+  }
   return <div className="card">
     <div className="hd"><h3 style={{ margin: 0 }}>Record {label}</h3>{recName && <span className="tag warn"><span className="dot" />Recording</span>}</div>
     <p className="m">One phone or laptop records for everyone. The audio goes only to Gassit's own server, where it is turned into text; nothing is sent to an outside transcription service. Tell everyone before you start.</p>
@@ -152,7 +160,7 @@ export function MeetingRecorder({ target, label }: { target: string; label: stri
       <p className="m">Keep this screen open and the phone plugged in. If the screen locks, recording may pause.</p>
       <label className="ck" style={{ color: 'var(--ink)' }}><input type="checkbox" checked={accurate} onChange={e => setAccurate(e.target.checked)} /> More accurate transcript (takes about twice as long)</label>
       <button className="pri" onClick={stop}>Stop and make the notes</button></>}
-    {list.filter(x => x.status !== 'Recording').map(x => <RecordingNotes key={x.name} r={x} onChange={() => { load(); refresh() }} />)}
+    {(quiet ? list.filter(needs) : list).filter(x => x.status !== 'Recording').map(x => <RecordingNotes key={x.name} r={x} onChange={() => { load(); refresh() }} />)}
   </div>
 }
 
@@ -179,7 +187,8 @@ function RecordingNotes({ r, onChange }: { r: any; onChange: () => void }) {
         <span><span className="tag">{T[i.type]}</span> {i.text}{i.when ? <span className="m"> · at {i.when}</span> : null}
           {pick[i.id] && i.type !== 'headline' && <select style={{ marginTop: 6 }} value={pick[i.id].owner || ''} onChange={e => setPick(p => ({ ...p, [i.id]: { ...p[i.id], owner: e.target.value } }))} aria-label="Owner">
             <option value="">Owner: me</option>{st.leaders.map((l: string) => <option key={l} value={l}>{l}</option>)}</select>}</span></label></li>)}</ul>
-      <button className="pri" disabled={!Object.keys(pick).length} onClick={add}>Add {Object.keys(pick).length || ''} to the app</button></>
+      <div className="row"><button className="pri" disabled={!Object.keys(pick).length} onClick={add}>Add {Object.keys(pick).length || ''} to the app</button>
+        <button className="lk" onClick={async () => { await call('api.voice.meeting_dismiss', { name: r.name }); toast('Cleared.'); onChange() }}>{Object.keys(pick).length ? 'Clear the rest' : 'None needed'}</button></div></>
       : <p className="m">{acc.length ? 'All the drafted items have been added.' : 'No actions or problems were found in this recording.'}</p>}
     <div style={{ marginTop: 8 }}>{tx === null ? <button className="lk" onClick={async () => { try { setTx((await call('api.voice.transcript', { name: r.name })).text || '') } catch (e: any) { toast(e.message, 'Transcript', true) } }}>Read the transcript</button>
       : <details open><summary className="m">Transcript</summary><p className="m" style={{ whiteSpace: 'pre-wrap' }}>{tx || 'Empty.'}</p></details>}</div>

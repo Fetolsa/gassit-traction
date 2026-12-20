@@ -93,6 +93,25 @@ def _announce(target, room, title, me):
         frappe.log_error(title="Gassit Way: call announcement failed")
 
 
+@frappe.whitelist()
+def status(target):
+    """Who is in this meeting's call right now (empty when nobody is)."""
+    require_leader()
+    try:
+        _, key, secret, api = _cfg()
+    except Exception:  # noqa: BLE001
+        return {"in": [], "recording": False}
+    room, _ = _room(target)
+    tok = _jwt(key, secret, "status", "status", {"room": room, "roomAdmin": True}, ttl=60)
+    try:
+        r = requests.post(f"{api}/twirp/livekit.RoomService/ListParticipants", json={"room": room},
+                          headers={"Authorization": f"Bearer {tok}"}, timeout=5)
+        people = [p.get("name") or p.get("identity") for p in (r.json().get("participants") or [])] if r.status_code < 300 else []
+    except Exception:  # noqa: BLE001
+        people = []
+    return {"in": people, "recording": bool(_active(target))}
+
+
 @frappe.whitelist(methods=["POST"])
 def mute(target, identity, track_sid):
     me = require_leader()

@@ -78,6 +78,18 @@ def get_state():
         closed = frappe.get_all("L10 Meeting", filters={"status": "Closed"}, fields=["name", "meeting_date", "average_rating", "practice_run"], order_by="meeting_date desc")
         out["meetings_held"] = closed
 
+    # Meeting notes drafted from a recording, with items nobody has added or dismissed yet
+    if leader:
+        import json as _json
+        waiting = []
+        for r in frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "status": "Done", "creation": [">", frappe.utils.add_days(frappe.utils.now_datetime(), -14)]},
+                                fields=["name", "title", "target", "notes", "accepted"]):
+            n = _json.loads(r.notes or "{}"); acc = set(_json.loads(r.accepted or "[]"))
+            ids = [i["id"] for k in ("todos", "issues", "headlines") for i in (n.get(k) or [])]
+            if any(i not in acc for i in ids):
+                waiting.append({"name": r.name, "title": r.title, "target": r.target})
+        out["notes_waiting"] = waiting
+
     # 7-day actions show from the start, so actions from the Leadership room are tracked before the weekly meeting opens
     out["todos"] = frappe.get_all("EOS Todo", fields=["name", "title", "owner_member", "due_date", "status", "from_meeting"], order_by="due_date asc")
 
