@@ -265,6 +265,7 @@ export function PollCard({ k }: { k: string }) {
   const [ds, setDs] = useState<{ date: string; start: string; end: string }[]>(blank)
   const [zone, setZone] = useState<Zone>(myZone)
   const [custom, setCustom] = useState<boolean[]>([false, false])
+  const [reason, setReason] = useState('')
   if (!s) return null
   const W = (o: string) => (s.windows || {})[o] || ['09:00', '17:00']
   const ready = ds.every(d => d.date && d.start && d.end && d.end > d.start) && ds[0].date !== ds[1].date
@@ -296,8 +297,11 @@ export function PollCard({ k }: { k: string }) {
       </div>
     })}
     {ds[0].date && ds[0].date === ds[1].date && <p className="m bad">Choose two different dates.</p>}
+    {s.options.length > 0 && <label>Why are you changing them? <span className="m">(optional, goes in the message to everyone)</span>
+      <input value={reason} maxLength={200} placeholder="e.g. to give everyone time to prepare before we start on 4 January" onChange={e => setReason(e.target.value)} /></label>}
+    {s.options.length > 0 && <p className="m">Everyone is told straight away that the dates changed. Votes on dates you drop no longer count.</p>}
     <div className="row"><button className="pri" disabled={busy || !ready} onClick={async () => {
-      if (await act('api.sessions.set_options', { session: k, dates: ds }, 'Dates offered. Now mark your own row: tap each date.')) setEdit(false) }}>Offer these dates</button>
+      if (await act('api.sessions.set_options', { session: k, dates: ds, reason }, s.options.length ? 'New dates offered. Everyone has been told. Now mark your own row.' : 'Dates offered. Now mark your own row: tap each date.')) { setEdit(false); setReason('') } }}>{s.options.length ? 'Change the dates' : 'Offer these dates'}</button>
       {s.options.length > 0 && <button className="lk" onClick={() => setEdit(false)}>Cancel</button>}</div></div>
   if (!s.date && can.approver(st) && (edit || !s.options.length)) return propose()
   if (!s.date && !s.options.length) return <div className="card"><h3>{SN[k]}</h3><p className="m">{TOPIC[k]}. Waiting for the Visionary or Integrator to propose dates.</p></div>

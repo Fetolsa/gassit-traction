@@ -25,6 +25,7 @@ def run():
     sent = []
     orig_send = messaging.send
     frappe.flags.gw_activity_log = []
+    frappe.flags.gw_nudge_log = []
     messaging.send = lambda members, channel, template="custom", body=None, **kw: sent.append((tuple(members), channel, template)) or "stub"
     orig_email = messaging.send_email
     messaging.send_email = lambda st_, to, subject, text, extra=None, attachments=None: sent.append(((to,), "Email", subject)) or "stub"
@@ -200,6 +201,7 @@ def run():
         log.append(f"activity alerts for Tolu: {len(acts)}, e.g. {acts[:3]} ... {acts[-2:]}")
         assert any("for the first time" in a for a in acts) and any("I'm in" in a for a in acts), "activity alerts missing"
         frappe.flags.gw_activity_log = None
+        frappe.flags.gw_nudge_log = None
         sessions.synthesise = orig_syn
         messaging.send_email = orig_email
         frappe.set_user("Administrator")

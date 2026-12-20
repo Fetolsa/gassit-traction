@@ -360,6 +360,26 @@ def _one(member, now):
                 row2.db_set("error", str(e2)[:500])
 
 
+def kick(member, key, text, note):
+    """Send one nudge now (WhatsApp and app notification) about a change, outside the 3-hourly rhythm.
+    At night for that person it waits: the next regular nudge after 6 am picks the task up."""
+    now = now_datetime()
+    if frappe.flags.gw_nudge_log is not None:  # tests collect instead of sending
+        frappe.flags.gw_nudge_log.append((member, "kick", key, note))
+        return
+    if not _daytime(member):
+        return
+    acts = [(key, text, note)]
+    for ch in [c for c in ("WhatsApp", "App") if c in _available(member, key)] or _available(member, key)[:1]:
+        token = frappe.generate_hash(length=16)
+        row = frappe.get_doc({"doctype": "Gassit Nudge", "member": member, "action_key": key, "action_text": text[:140],
+                              "channel": ch, "sent_on": now, "token": token}).insert(ignore_permissions=True)
+        try:
+            _send(member, ch, acts, token)
+        except Exception as e:  # noqa: BLE001
+            row.db_set("error", str(e)[:500])
+
+
 # ---------------- Tracking ----------------
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=60, seconds=600)

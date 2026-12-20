@@ -99,9 +99,10 @@ def vote(session, option_date, answer):
 
 
 @frappe.whitelist(methods=["POST"])
-def set_options(session, dates):
-    """The Visionary or Integrator proposes two dates, each with a time window (Lagos time), for the leaders to vote on."""
-    require_approver()
+def set_options(session, dates, reason=None):
+    """The Visionary or Integrator proposes two dates, each with a time window (Lagos time), for the leaders to vote on.
+    If dates were already out, everyone else is told at once that they changed (and why, if a reason is given)."""
+    me = require_approver()
     _require_session_step(session, (STEPS_FOR[session][0],))
     s = frappe.get_doc("EOS Session", session)
     if s.session_date:
@@ -124,10 +125,29 @@ def set_options(session, dates):
         frappe.throw("Choose two different dates.")
     rows.sort(key=lambda r: r["option_date"])
     ds = [r["option_date"] for r in rows]
+    had = [str(o.option_date) for o in s.options]
+    voted_before = {v.member for v in s.votes}
     s.set("options", rows)
     s.set("votes", [v for v in s.votes if str(v.option_date) in ds])
     s.save(ignore_permissions=True)
+    if had and sorted(had) != ds:
+        _tell_dates_changed(s, rows, me, (reason or "").strip()[:200], voted_before)
     return True
+
+
+def _tell_dates_changed(s, rows, me, reason, voted_before):
+    from gassit_traction.eos import nudge
+    name = session_label(s.session_type)
+    opts = " or ".join(frappe.utils.formatdate(r["option_date"], "EEE d MMM") for r in rows)
+    same = len({(r["start_time"], r["end_time"]) for r in rows}) == 1
+    when = f"{opts}, {ampm(rows[0]['start_time'])} to {ampm(rows[0]['end_time'])} Lagos time" if same else \
+        " or ".join(f"{frappe.utils.formatdate(r['option_date'], 'EEE d MMM')} {ampm(r['start_time'])} to {ampm(r['end_time'])}" for r in rows) + " Lagos time"
+    by = nudge.vote_by({r["option_date"] for r in rows})
+    for m in leaders():
+        if m == me:
+            continue
+        note = f"{me} changed the dates" + (f": {reason}" if reason else "") + ("; your earlier vote no longer counts" if m in voted_before else "")
+        nudge.kick(m, f"vote:{s.name}", f"vote on the new {name} dates ({when}) by {by}", note)
 
 
 @frappe.whitelist(methods=["POST"])
