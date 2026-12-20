@@ -9,6 +9,9 @@
  "issingle": 0,
  "field_order": [
   "kind",
+  "started_at",
+  "parent_recording",
+  "mode",
   "member",
   "target",
   "question_key",
@@ -33,15 +36,36 @@
    "fieldtype": "Select",
    "label": "Kind",
    "idx": 1,
-   "options": "Answer\nMeeting",
+   "options": "Answer\nMeeting\nTrack",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "started_at",
+   "fieldtype": "Float",
+   "label": "Started (server time, seconds)",
+   "idx": 2
+  },
+  {
+   "fieldname": "parent_recording",
+   "fieldtype": "Data",
+   "label": "Part of",
+   "search_index": 1,
+   "idx": 3
+  },
+  {
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "Room\nCall",
+   "default": "Room",
+   "idx": 4
   },
   {
    "fieldname": "member",
    "fieldtype": "Link",
    "label": "Recorded by",
-   "idx": 2,
+   "idx": 5,
    "options": "Traction Member",
    "reqd": 1,
    "in_list_view": 1,
@@ -51,7 +75,7 @@
    "fieldname": "target",
    "fieldtype": "Data",
    "label": "For",
-   "idx": 3,
+   "idx": 6,
    "in_list_view": 1,
    "search_index": 1
   },
@@ -59,19 +83,19 @@
    "fieldname": "question_key",
    "fieldtype": "Data",
    "label": "Question",
-   "idx": 4
+   "idx": 7
   },
   {
    "fieldname": "title",
    "fieldtype": "Data",
    "label": "Title",
-   "idx": 5
+   "idx": 8
   },
   {
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "idx": 6,
+   "idx": 9,
    "options": "Recording\nQueued\nTranscribing\nTidying\nDone\nFailed",
    "reqd": 1,
    "in_list_view": 1
@@ -80,73 +104,73 @@
    "fieldname": "audio_path",
    "fieldtype": "Data",
    "label": "Audio file",
-   "idx": 7
+   "idx": 10
   },
   {
    "fieldname": "mime",
    "fieldtype": "Data",
    "label": "Format",
-   "idx": 8
+   "idx": 11
   },
   {
    "fieldname": "chunks",
    "fieldtype": "Int",
    "label": "Chunks",
-   "idx": 9
+   "idx": 12
   },
   {
    "fieldname": "bytes",
    "fieldtype": "Int",
    "label": "Size",
-   "idx": 10
+   "idx": 13
   },
   {
    "fieldname": "model",
    "fieldtype": "Data",
    "label": "Model",
-   "idx": 11
+   "idx": 14
   },
   {
    "fieldname": "duration",
    "fieldtype": "Float",
    "label": "Length (seconds)",
-   "idx": 12
+   "idx": 15
   },
   {
    "fieldname": "took",
    "fieldtype": "Float",
    "label": "Transcribed in (seconds)",
-   "idx": 13
+   "idx": 16
   },
   {
    "fieldname": "transcript",
    "fieldtype": "Long Text",
    "label": "Transcript",
-   "idx": 14
+   "idx": 17
   },
   {
    "fieldname": "tidy",
    "fieldtype": "Long Text",
    "label": "Written answer",
-   "idx": 15
+   "idx": 18
   },
   {
    "fieldname": "notes",
    "fieldtype": "Long Text",
    "label": "Meeting notes (JSON)",
-   "idx": 16
+   "idx": 19
   },
   {
    "fieldname": "accepted",
    "fieldtype": "Long Text",
    "label": "Accepted items (JSON)",
-   "idx": 17
+   "idx": 20
   },
   {
    "fieldname": "error",
    "fieldtype": "Small Text",
    "label": "Error",
-   "idx": 18
+   "idx": 21
   }
  ],
  "track_changes": 0,
@@ -162,7 +186,7 @@
    "delete": 1
   }
  ],
- "modified": "2026-12-20 01:30:00.000000",
+ "modified": "2026-12-20 02:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-20 01:30:00.000000",

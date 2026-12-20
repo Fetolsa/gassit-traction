@@ -45,7 +45,12 @@
   "vapid_subject",
   "sb_nudge",
   "nudges_enabled",
-  "nudge_template_ready"
+  "nudge_template_ready",
+  "sb_rtc",
+  "livekit_url",
+  "livekit_api_url",
+  "livekit_api_key",
+  "livekit_api_secret"
  ],
  "fields": [
   {
@@ -313,6 +318,38 @@
    "label": "WhatsApp template gassit_action_needed is approved",
    "default": "0",
    "idx": 41
+  },
+  {
+   "fieldname": "sb_rtc",
+   "fieldtype": "Section Break",
+   "label": "Meeting calls",
+   "idx": 42
+  },
+  {
+   "fieldname": "livekit_url",
+   "fieldtype": "Data",
+   "label": "Call server address",
+   "description": "e.g. wss://rtc.gassit.io",
+   "idx": 43
+  },
+  {
+   "fieldname": "livekit_api_url",
+   "fieldtype": "Data",
+   "label": "Call server API (internal)",
+   "description": "e.g. http://127.0.0.1:7880",
+   "idx": 44
+  },
+  {
+   "fieldname": "livekit_api_key",
+   "fieldtype": "Data",
+   "label": "Call server key",
+   "idx": 45
+  },
+  {
+   "fieldname": "livekit_api_secret",
+   "fieldtype": "Password",
+   "label": "Call server secret",
+   "idx": 46
   }
  ],
  "istable": 0,
@@ -346,7 +383,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 21:00:00.000000",
+ "modified": "2026-12-20 02:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

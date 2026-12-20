@@ -1,0 +1,137 @@
+"""Meetings held inside The Gassit Way: an audio call on Gassit's own LiveKit server.
+
+Each meeting (a weekly meeting or a session) has one room. Leaders join from the app; the facilitator (or the
+Visionary, Integrator or Admin) can mute people and start or stop the recording. While recording, every phone
+records its own voice and sends it to Gassit's server, so the transcript knows who said what."""
+import time
+
+import frappe
+import requests
+
+from gassit_traction.eos.common import current_member, is_approver, is_leader, require_leader
+
+
+def _cfg():
+    s = frappe.get_single("Traction Settings")
+    url, key = (s.livekit_url or "").strip(), (s.livekit_api_key or "").strip()
+    secret = s.get_password("livekit_api_secret", raise_exception=False) if s.livekit_api_key else None
+    if not (url and key and secret):
+        frappe.throw("Meeting calls are not set up yet.")
+    return url, key, secret, (s.livekit_api_url or "http://127.0.0.1:7880").rstrip("/")
+
+
+def _room(target):
+    from gassit_traction.api.voice import _check_target
+    title = _check_target(target)
+    return "gassit-" + target.replace(":", "-"), title
+
+
+def _facilitator(target, me):
+    kind, _, ref = target.partition(":")
+    if is_approver(me):
+        return True
+    if kind == "l10":
+        return frappe.db.get_single_value("Traction Settings", "l10_facilitator") == me
+    if kind == "session":
+        return frappe.db.get_value("EOS Session", ref, "facilitator") == me
+    return False
+
+
+def _jwt(key, secret, identity, name, grants, ttl=6 * 3600):
+    import jwt
+    now = int(time.time())
+    return jwt.encode({"iss": key, "sub": identity, "name": name, "nbf": now - 10, "exp": now + ttl, "video": grants},
+                      secret, algorithm="HS256")
+
+
+def _active(target):
+    r = frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "mode": "Call", "target": target, "status": "Recording"},
+                       fields=["name", "member", "started_at"], limit=1)
+    return r[0] if r else None
+
+
+@frappe.whitelist()
+def enabled():
+    s = frappe.get_single("Traction Settings")
+    return bool(s.livekit_url and s.livekit_api_key)
+
+
+@frappe.whitelist(methods=["POST"])
+def join(target):
+    me = require_leader()
+    url, key, secret, _ = _cfg()
+    room, title = _room(target)
+    fac = _facilitator(target, me)
+    token = _jwt(key, secret, me, me, {"room": room, "roomJoin": True, "canPublish": True, "canSubscribe": True,
+                                       "canPublishData": True, "canPublishSources": ["microphone"]})
+    return {"url": url, "token": token, "room": room, "title": title, "me": me, "facilitator": fac, "recording": _active(target)}
+
+
+@frappe.whitelist(methods=["POST"])
+def mute(target, identity, track_sid):
+    me = require_leader()
+    if not _facilitator(target, me):
+        frappe.throw("Only the facilitator can mute others.")
+    _, key, secret, api = _cfg()
+    room, _ = _room(target)
+    admin = _jwt(key, secret, me, me, {"room": room, "roomAdmin": True}, ttl=120)
+    r = requests.post(f"{api}/twirp/livekit.RoomService/MutePublishedTrack", json={"room": room, "identity": identity, "track_sid": track_sid, "muted": True},
+                      headers={"Authorization": f"Bearer {admin}"}, timeout=10)
+    if r.status_code >= 300:
+        frappe.throw("The call server did not accept that.")
+    return True
+
+
+# ---------------- Recording a call ----------------
+@frappe.whitelist(methods=["POST"])
+def record_start(target):
+    me = require_leader()
+    if not _facilitator(target, me):
+        frappe.throw("Only the facilitator starts the recording.")
+    _, title = _room(target)
+    a = _active(target)
+    if a:
+        return {"name": a.name}
+    rec = frappe.get_doc({"doctype": "Gassit Recording", "kind": "Meeting", "mode": "Call", "member": me, "target": target,
+                          "title": title, "status": "Recording", "model": "small.en", "started_at": time.time()}).insert(ignore_permissions=True)
+    return {"name": rec.name}
+
+
+@frappe.whitelist(methods=["POST"])
+def track_start(parent):
+    """A phone in the call starts recording its own voice for this meeting."""
+    me = require_leader()
+    p = frappe.db.get_value("Gassit Recording", parent, ["kind", "mode", "status", "target"], as_dict=True)
+    if not p or p.mode != "Call" or p.status != "Recording":
+        frappe.throw("This meeting is not being recorded.")
+    old = frappe.db.get_value("Gassit Recording", {"parent_recording": parent, "member": me, "kind": "Track", "status": "Recording"})
+    if old:  # rejoined: finish the earlier part, start a new one
+        frappe.db.set_value("Gassit Recording", old, "status", "Queued")
+    rec = frappe.get_doc({"doctype": "Gassit Recording", "kind": "Track", "mode": "Call", "member": me, "target": p.target,
+                          "parent_recording": parent, "title": f"{me}'s voice", "status": "Recording", "chunks": 0, "bytes": 0,
+                          "started_at": time.time()}).insert(ignore_permissions=True)
+    return {"name": rec.name}
+
+
+@frappe.whitelist(methods=["POST"])
+def track_stop(name):
+    rec = frappe.get_doc("Gassit Recording", name)
+    if rec.member != current_member() or rec.kind != "Track":
+        frappe.throw("Not yours.", frappe.PermissionError)
+    if rec.status == "Recording":
+        rec.db_set("status", "Queued")
+    return True
+
+
+@frappe.whitelist(methods=["POST"])
+def record_stop(name):
+    me = require_leader()
+    rec = frappe.get_doc("Gassit Recording", name)
+    if rec.mode != "Call" or not _facilitator(rec.target, me):
+        frappe.throw("Only the facilitator stops the recording.")
+    if rec.status != "Recording":
+        return {"status": rec.status}
+    rec.db_set("status", "Queued")
+    from gassit_traction.api.voice import _enqueue
+    _enqueue(rec.name)
+    return {"status": "Queued"}

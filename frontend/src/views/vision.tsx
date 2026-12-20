@@ -1,4 +1,5 @@
 import { MeetingRecorder, VoiceAnswer } from './voice'
+import { CallPanel } from './call'
 import { both } from '../times'
 import { useEffect, useRef, useState } from 'react'
 import { can, useApp } from '../ctx'
@@ -42,7 +43,8 @@ export function SessionPanel({ k }: { k: 'fd' | 'v5' | 'v6' }) {
       {s.date && ap && <button className="lk" style={{ marginTop: 6 }} onClick={() => act('api.sessions.resend_calendar_invites', { session: k }, 'Calendar invites sent again.')}>Send the calendar invites again</button>}</div>
     <PollCard k={k} />
     <SessionDocs k={k} />
-    {s.date && leader && <MeetingRecorder target={`session:${k}`} label={`the ${SN[k]}`} />}
+    {s.date && leader && <CallPanel target={`session:${k}`} label={SN[k]} />}
+    {s.date && leader && <MeetingRecorder target={`session:${k}`} label={`the ${SN[k]} in the room`} />}
     {isFd && <FacilitatorCard />}
     {s.date && leader && <div className="card fm">
       <div className="hd"><h3 style={{ margin: 0 }}>{isFd ? 'Your preparation' : 'Your input'}, {me}</h3><span className={'tag ' + (s.my_submitted ? 'ok' : '')}>{s.my_submitted ? 'Submitted' : `Due ${fd(s.input_due)}`}</span></div>

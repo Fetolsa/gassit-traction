@@ -4,6 +4,7 @@ import { can, useApp } from '../ctx'
 import { fd, fmt, goalText, mmss, status } from '../util'
 import { ampm, mine } from '../times'
 import { MeetingRecorder } from './voice'
+import { CallPanel } from './call'
 import { Opts, ScopeTog, StepBox } from './common'
 import { lastWeek } from './journey'
 
@@ -156,6 +157,7 @@ export function L10() {
           <span>{n}</span><span className={sec[i] > mm * 60 ? 'ov' : ''}>{mmss(sec[i])} / {mm}:00</span></button></li>)}</ul></div>
       <div>{body}</div>
     </div>}
+    {setup && m ? <CallPanel target={`l10:${m.name}`} label="this week's meeting" /> : null}
     {setup && (m || st.meetings_held?.length) ? <MeetingRecorder target={`l10:${m ? m.name : st.meetings_held[0].name}`} label={m ? "this week's meeting" : 'the last meeting'} /> : null}
   </>
 }

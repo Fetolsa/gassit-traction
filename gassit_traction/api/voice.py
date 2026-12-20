@@ -220,21 +220,42 @@ def _enqueue(name):
                    job_id=f"gassit-voice-{name}")
 
 
+def _run_whisper(path, model, nbytes):
+    """Transcribe one audio file with the server's own Whisper. The caller holds the transcription lock."""
+    py, script = _whisper()
+    out = path + ".json"
+    hours = max(1, int((nbytes or 0) / (12 * 1024 * 1024)) + 1)  # ~12 MB of Opus per hour of audio
+    subprocess.run(["nice", "-n", "19", py, script, path, out, model or MEETING_MODEL],
+                   check=True, timeout=hours * 3 * 3600, capture_output=True)
+    res = json.load(open(out))
+    os.remove(out)
+    return res
+
+
+def _lock():
+    lock = open(os.path.join(_dir(), ".transcribe.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)  # one transcription at a time on this server
+    return lock
+
+
+def _fail(name, e):
+    frappe.db.rollback()
+    err = getattr(e, "stderr", b"") or b""
+    msg = (err.decode(errors="ignore")[-400:] if isinstance(err, bytes) else str(err)[-400:]) or str(e)[:400]
+    frappe.db.set_value("Gassit Recording", name, {"status": "Failed", "error": msg}); frappe.db.commit()
+    frappe.log_error(title=f"Gassit Way: transcription of {name} failed", message=msg)
+
+
 def process(name):
     rec = frappe.get_doc("Gassit Recording", name)
     if rec.status not in ("Queued", "Failed"):
         return
-    lock = open(os.path.join(_dir(), ".transcribe.lock"), "w")
-    fcntl.flock(lock, fcntl.LOCK_EX)  # one transcription at a time on this server
+    if rec.kind == "Meeting" and rec.mode == "Call":
+        return process_call(name)
+    lock = _lock()
     try:
         rec.db_set("status", "Transcribing"); frappe.db.commit()
-        py, script = _whisper()
-        out = rec.audio_path + ".json"
-        hours = max(1, int((rec.bytes or 0) / (12 * 1024 * 1024)) + 1)  # ~12 MB of Opus per hour of audio
-        subprocess.run(["nice", "-n", "19", py, script, rec.audio_path, out, rec.model or MEETING_MODEL],
-                       check=True, timeout=hours * 3 * 3600, capture_output=True)
-        res = json.load(open(out))
-        os.remove(out)
+        res = _run_whisper(rec.audio_path, rec.model, rec.bytes)
         rec.db_set({"transcript": res.get("text", ""), "duration": res.get("duration"), "took": res.get("seconds"),
                     "status": "Tidying"}); frappe.db.commit()
         if rec.kind == "Answer":
@@ -245,15 +266,52 @@ def process(name):
             except OSError:
                 pass
         else:
-            rec.db_set("notes", json.dumps(_notes(rec, res)))
+            rec.db_set("notes", json.dumps(_notes(rec, res.get("segments", []))))
         rec.db_set({"status": "Done", "error": ""}); frappe.db.commit()
         _tell(rec)
     except Exception as e:  # noqa: BLE001
-        frappe.db.rollback()
-        err = getattr(e, "stderr", b"") or b""
-        msg = (err.decode(errors="ignore")[-400:] if isinstance(err, bytes) else str(err)[-400:]) or str(e)[:400]
-        frappe.db.set_value("Gassit Recording", name, {"status": "Failed", "error": msg}); frappe.db.commit()
-        frappe.log_error(title=f"Gassit Way: transcription of {name} failed", message=msg)
+        _fail(name, e)
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
+
+
+def process_call(name):
+    """A meeting held in the app: every phone recorded its own voice. Transcribe each, then merge by time with names."""
+    import time
+    rec = frappe.get_doc("Gassit Recording", name)
+    # Give phones up to 10 minutes to finish sending their last parts
+    for _ in range(60):
+        if not frappe.db.count("Gassit Recording", {"parent_recording": name, "kind": "Track", "status": "Recording"}):
+            break
+        time.sleep(10)
+        frappe.db.rollback()  # see fresh rows
+    tracks = frappe.get_all("Gassit Recording", filters={"parent_recording": name, "kind": "Track", "bytes": [">", 0]},
+                            fields=["name", "member", "audio_path", "bytes", "started_at"], order_by="started_at asc")
+    lock = _lock()
+    try:
+        rec.db_set("status", "Transcribing"); frappe.db.commit()
+        segs, took = [], 0
+        t0 = min([t.started_at for t in tracks if t.started_at] or [rec.started_at or 0])
+        for t in tracks:
+            if not (t.audio_path and os.path.exists(t.audio_path)):
+                continue
+            res = _run_whisper(t.audio_path, rec.model, t.bytes)
+            took += res.get("seconds") or 0
+            frappe.db.set_value("Gassit Recording", t.name, {"transcript": res.get("text", ""), "duration": res.get("duration"),
+                                                              "status": "Done"}, update_modified=False)
+            off = (t.started_at or t0) - t0
+            for p in res.get("segments", []):
+                segs.append({"start": p["start"] + off, "end": p["end"] + off, "text": p["text"], "who": t.member})
+        segs.sort(key=lambda p: p["start"])
+        text = "\n".join(f"{p['who']}: {p['text']}" for p in segs)
+        rec.db_set({"transcript": text, "duration": max([p["end"] for p in segs] or [0]), "took": took, "status": "Tidying"})
+        frappe.db.commit()
+        rec.db_set("notes", json.dumps(_notes(rec, segs)))
+        rec.db_set({"status": "Done", "error": ""}); frappe.db.commit()
+        _tell(rec)
+    except Exception as e:  # noqa: BLE001
+        _fail(name, e)
     finally:
         fcntl.flock(lock, fcntl.LOCK_UN)
         lock.close()
@@ -271,14 +329,16 @@ def _tidy(rec, text):
     return out or text
 
 
-def _notes(rec, res):
+def _notes(rec, segments):
     from gassit_traction.eos.claude import ask
-    stamped = "\n".join(f"[{int(p['start'] // 60):02d}:{int(p['start'] % 60):02d}] {p['text']}" for p in res.get("segments", []))
+    stamped = "\n".join(f"[{int(p['start'] // 60):02d}:{int(p['start'] % 60):02d}] " + (f"{p['who']}: " if p.get("who") else "") + p["text"]
+                         for p in segments)
     L = leaders()
     prompt = ("This is the automatic transcript of a Gassit leadership meeting (Gassit is a Lagos LPG distributor running EOS). "
               f"Meeting: {rec.title}. Leaders: {', '.join(L)}.\n\nTranscript:\n{stamped[:180000]}\n\n"
               "Draft notes for the team to check. Include only what was actually said; never invent owners, dates or numbers. "
-              "7-day actions: specific things someone agreed to do, with the owner if named (use a leader's name exactly as listed). "
+              "Where lines start with a name, that person was speaking. "
+              "7-day actions: specific things someone agreed to do, with the owner if named or if the speaker took it on (use a leader's name exactly as listed). "
               "Problems to solve: issues raised that were not resolved. Headlines: good news, customer or employee news shared. "
               "British spelling, short lines.\n"
               'Return only JSON: {"summary":"3 to 5 sentences","todos":[{"text":"","owner":"","when":"mm:ss"}],'
