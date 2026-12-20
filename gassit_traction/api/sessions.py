@@ -144,8 +144,8 @@ def _tell_dates_changed(s, rows, me, reason, voted_before):
         " or ".join(f"{frappe.utils.formatdate(r['option_date'], 'EEE d MMM')} {ampm(r['start_time'])} to {ampm(r['end_time'])}" for r in rows) + " Lagos time"
     by = nudge.vote_by({r["option_date"] for r in rows})
     for m in leaders():
-        if m == me:
-            continue
+        if m == me or frappe.db.get_value("Traction Member", m, "status") == "Invited":
+            continue  # not signed in yet: their sign-in reminders carry on instead
         note = f"{me} changed the dates" + (f": {reason}" if reason else "") + ("; your earlier vote no longer counts" if m in voted_before else "")
         nudge.kick(m, f"vote:{s.name}", f"vote on the new {name} dates ({when}) by {by}", note)
 
