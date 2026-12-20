@@ -19,7 +19,8 @@ def send_push(member, title, body, url="/traction"):
                 data=json.dumps({"title": title, "body": body[:240], "url": url}),
                 vapid_private_key=s.get_password("vapid_private_key"),
                 vapid_claims={"sub": s.vapid_subject or "mailto:tolu.akeredolu@gassit.io"},
-                ttl=3600,
+                ttl=24 * 3600,                 # a sleeping or offline phone still gets it when it wakes
+                headers={"Urgency": "high"},   # Android delivers at once instead of holding it in battery saving
             )
             sent += 1
         except WebPushException as e:
