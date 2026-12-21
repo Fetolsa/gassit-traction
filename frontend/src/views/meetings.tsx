@@ -70,7 +70,7 @@ export function MeetingsHub() {
   </div>
 }
 
-function Pack({ target }: { target: string }) {
+export function Pack({ target }: { target: string }) {
   const { toast } = useApp()
   const [p, setP] = useState<any>(null), [q, setQ] = useState('')
   useEffect(() => { call('api.hub.pack', { target }).then(setP).catch((e: any) => toast(e.message, 'Pack', true)) }, [target])  // eslint-disable-line react-hooks/exhaustive-deps
@@ -151,7 +151,7 @@ function RunDay({ m }: { m: any }) {
   if (!p) return null
   const now = Date.now(), items = p.agenda.map(([a, b, label]: string[]) => ({ a, b, label, s: at(m.date, a), e: at(m.date, b) }))
   const i = items.findIndex((x: any) => now >= x.s && now < x.e), cur = items[i], next = items[i + 1]
-  const link = cur && WHERE_ON.find(([re]) => re.test(cur.label))
+  const link: any = cur && (String(m.kind).startsWith('q') ? [null, '#quarter', 'Open the quarterly review'] : WHERE_ON.find(([re]) => re.test(cur.label)))
   return <div className="pack">
     {!cur ? <p className="m">{now < items[0].s ? `Starts at ${ampm(items[0].a)} Lagos time. Join the call from 15 minutes before.` : 'Time is up. Facilitator: mark the day held on the session card, then everyone confirms they are in.'}</p>
       : <><div className="m">Now, until {ampm(cur.b)} ({Math.max(0, Math.round((cur.e - now) / 60000))} min left)</div><h4 style={{ margin: '2px 0 8px' }}>{cur.label}</h4>

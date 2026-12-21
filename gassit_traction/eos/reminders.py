@@ -36,6 +36,8 @@ def numbers_due():
 
 def daily():
     d = getdate(today())
+    from gassit_traction.api import quarter
+    quarter.daily()
     try:
         escalate_todos()
     except Exception:  # noqa: BLE001

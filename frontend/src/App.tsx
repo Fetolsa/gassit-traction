@@ -1,3 +1,4 @@
+import { Quarter } from './views/quarter'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, login, logout, user } from './api'
 import { C, Ctx, Sheet, can } from './ctx'
@@ -14,11 +15,11 @@ import { Tour } from './views/tour'
 
 const VIEWS: Record<string, () => JSX.Element> = {
   home: Home, journey: Journey, team: Team, ac: AC, rocks: Rocks, l10: L10, issues: Issues, todos: Todos,
-  scorecard: Scorecard, vto: Vto, people: People, calendar: Calendar, messages: Messages, process: Process, more: More, settings: Settings,
+  scorecard: Scorecard, vto: Vto, quarter: Quarter, people: People, calendar: Calendar, messages: Messages, process: Process, more: More, settings: Settings,
 }
-const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'Weekly meeting'],
+const NAVT: [string, string][] = [['home', 'Home'], ['journey', 'Journey'], ['team', 'Team'], ['ac', 'Who does what'], ['rocks', '90-day priorities'], ['l10', 'Weekly meeting'], ['quarter', 'Quarterly review'],
   ['issues', 'Problems to solve'], ['todos', '7-day actions'], ['scorecard', 'Weekly numbers'], ['vto', 'Vision and plan'], ['people', 'Values check'], ['calendar', 'Calendar'], ['messages', 'Messages'], ['process', 'How we do things']]
-const LEADER_ONLY = ['team', 'ac', 'vto', 'people', 'process']
+const LEADER_ONLY = ['team', 'ac', 'vto', 'people', 'process', 'quarter']
 const NAVB: [string, string, string][] = [
   ['home', 'Home', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'],
   ['journey', 'Journey', 'M7 18h6a3 3 0 0 0 0-6h-2a3 3 0 0 1 0-6h6M5 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0M19 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0'],

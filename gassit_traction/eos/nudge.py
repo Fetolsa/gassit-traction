@@ -55,7 +55,8 @@ def pending_full(member):
         return out
     step, L = current_step(), leaders()
     for s in frappe.get_all("EOS Session", fields=["name", "session_type", "status", "session_date", "held", "facilitator", "input_due"]):
-        steps = (0, 1, 2, 3, 4) if s.name == "fd" else (5,) if s.name == "v5" else (6,)
+        from gassit_traction.api.sessions import steps_for
+        steps = steps_for(s.name) or ()
         if step not in steps or s.held:
             continue
         name = session_label(s.session_type)
@@ -90,6 +91,11 @@ def pending_full(member):
                 out.append((f"together:{s.name}", f"bring the {name} preparation together"))
         if s.session_date and s.status == "Pre-read":
             out.append((f"reading:{s.name}", f"read the {name} reading"))
+        if s.session_type == "Quarterly" and s.session_date and frappe.utils.date_diff(s.session_date, frappe.utils.today()) <= 7:
+            q = frappe.db.get_single_value("Traction Settings", "quarter")
+            mine = frappe.get_all("Rock", filters={"quarter": q, "owner_member": member, "status": ["not in", ["Done", "Not done"]]}, pluck="title")
+            if mine:
+                out.append((f"qscore:{s.name}", (f"call your 90-day priority done or not done before the quarterly review" if len(mine) == 1 else f"call each of your {len(mine)} 90-day priorities done or not done before the quarterly review")))
         if s.session_date and doc.time_change:
             import json as _j
             tc = _j.loads(doc.time_change)
@@ -164,6 +170,7 @@ WHY = {
     "propose": "the leaders then vote on them",
     "confirm": "enough leaders have voted; pick the exact time and everyone is told at once",
     "together": "everyone has handed in, so the reading can be prepared",
+    "qscore": "the quarterly review starts by scoring the quarter; deciding yours beforehand leaves the day for planning and solving",
     "time": "the time only changes if enough of the team approves, and it stays inside the agreed window",
     "notes": "nothing from the recording becomes an action or problem until someone checks it, and you facilitated",
     "todo": "it was due; an action still not done after 2 weeks moves to the problems list for the team to solve",

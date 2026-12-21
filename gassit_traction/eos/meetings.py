@@ -23,7 +23,7 @@ def upcoming(now=None, ahead=60):
     for s in frappe.get_all("EOS Session", filters={"session_date": ["is", "set"], "held": 0},
                             fields=["name", "session_type", "session_date", "start_time"]):
         st = datetime.combine(getdate(s.session_date), datetime.strptime((s.start_time or "09:00")[:5], "%H:%M").time()).replace(tzinfo=LAGOS)
-        out.append((f"session:{s.name}", session_label(s.session_type), st, "#team" if s.name == "fd" else "#vto"))
+        out.append((f"session:{s.name}", session_label(s.session_type), st, "#team" if s.name == "fd" else "#quarter" if s.session_type == "Quarterly" else "#vto"))
     cfg = frappe.get_single("Traction Settings")
     if current_step() >= 3 and cfg.l10_day in DAYS and cfg.l10_time:
         st = datetime.combine(now.date(), datetime.strptime(cfg.l10_time[:5], "%H:%M").time()).replace(tzinfo=LAGOS)

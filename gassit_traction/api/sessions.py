@@ -63,8 +63,20 @@ def _hhmm(t):
     return t
 
 
+def steps_for(key):
+    """Steps at which a session is live. Quarterly reviews (q2027-Q2 …) run from step 3 on, every quarter."""
+    if key and key.startswith("q"):
+        return tuple(range(3, 20))
+    return STEPS_FOR.get(key)
+
+
+def _plan_steps(key):
+    """Steps at which a session's dates can be offered, voted and locked."""
+    return steps_for(key) if key.startswith("q") else (STEPS_FOR[key][0],)
+
+
 def _require_session_step(key, steps=None):
-    allowed = steps or STEPS_FOR.get(key)
+    allowed = steps or steps_for(key)
     if allowed is not None and current_step() not in allowed:
         frappe.throw("This session is not the current EOS step.")
 
@@ -72,7 +84,7 @@ def _require_session_step(key, steps=None):
 @frappe.whitelist(methods=["POST"])
 def vote(session, option_date, answer):
     me = require_leader()
-    _require_session_step(session, (STEPS_FOR[session][0],))
+    _require_session_step(session, _plan_steps(session))
     if answer not in ("Works", "Could", "Can't"):
         frappe.throw("Choose Works, Could or Can't.")
     s = frappe.get_doc("EOS Session", session)
@@ -104,7 +116,7 @@ def set_options(session, dates, reason=None):
     """The Visionary or Integrator proposes two dates, each with a time window (Lagos time), for the leaders to vote on.
     If dates were already out, everyone else is told at once that they changed (and why, if a reason is given)."""
     me = require_approver()
-    _require_session_step(session, (STEPS_FOR[session][0],))
+    _require_session_step(session, _plan_steps(session))
     s = frappe.get_doc("EOS Session", session)
     if s.session_date:
         frappe.throw("The date is already agreed.")
@@ -147,7 +159,7 @@ def _tell_locked(s, me):
             continue
         nudge.send_now(m, f"booked:{s.name}", f"put the {name} in your diary: {when}{their_time(s.start_time, s.end_time, s.session_date, m)}",
                        f"{me} has locked the date; your calendar invite is in your email" + (f"; your preparation is due by {due}" if due else ""),
-                       respect_quiet=False, where="#team" if s.name == "fd" else "#vto")
+                       respect_quiet=False, where="#team" if s.name == "fd" else "#quarter" if s.name.startswith("q") else "#vto")
 
 
 def _tell_dates_changed(s, rows, me, reason, voted_before):
@@ -174,7 +186,7 @@ def quorum():
 def confirm_date(session, session_date, start=None, end=None):
     """Lock the date once enough leaders have voted (the quorum), at a time inside the window that was offered."""
     me = require_approver()
-    _require_session_step(session, (STEPS_FOR[session][0],))
+    _require_session_step(session, _plan_steps(session))
     s = frappe.get_doc("EOS Session", session)
     L = leaders()
     opts = {str(o.option_date) for o in s.options}
@@ -194,9 +206,13 @@ def confirm_date(session, session_date, start=None, end=None):
     s.session_date, s.status = d, "Input"
     s.start_time, s.end_time = start, end
     s.window_start, s.window_end, s.time_change = o_start, o_end, None  # later time changes stay inside this window
-    # Private preparation is due before the day, then Claude brings it together as the pre-read
-    days = (1, 1) if session == "fd" else (5, 3)  # Set-up Day: preparation due the day before, reading that evening
-    s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
+    if s.session_type == "Quarterly":
+        # Preparation for a quarterly review is calling your own priorities done or not done, and sending in problems
+        s.status, s.input_due, s.preread_date = "Booked", add_days(d, -1), None
+    else:
+        # Private preparation is due before the day, then Claude brings it together as the pre-read
+        days = (1, 1) if session == "fd" else (5, 3)  # Set-up Day: preparation due the day before, reading that evening
+        s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
     s.save(ignore_permissions=True)
     _tell_locked(s, me)
     send_calendar_invites(session)

@@ -92,9 +92,10 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
   if (leader && !st.me.committed) out.push({ t: 'Take the welcome tour and say “I\'m in”', why: 'About 3 minutes.', go: openTour })
   const step = st.step
   for (const s of st.sessions || []) {
-    const steps = s.key === 'fd' ? [0, 1, 2, 3, 4] : s.key === 'v5' ? [5] : [6]
+    const q = String(s.key).startsWith('q')
+    const steps = s.key === 'fd' ? [0, 1, 2, 3, 4] : s.key === 'v5' ? [5] : q ? [3, 4, 5, 6, 7, 8] : [6]
     if (!steps.includes(step) || s.held) continue
-    const where = () => location.hash = s.key === 'fd' ? '#team' : '#vto'
+    const where = () => location.hash = s.key === 'fd' ? '#team' : q ? '#quarter' : '#vto'
     const name = s.type
     if (!s.date) {
       if (!s.options.length) { if (ap) out.push({ t: `Propose 2 dates for the ${name}`, go: where }) }
@@ -219,8 +220,9 @@ export function Team() {
 }
 
 /* ---------------- Date poll ---------------- */
-const SN: Record<string, string> = { fd: 'Set-up Day', v5: 'Vision Day 1', v6: 'Vision Day 2' }
-const TOPIC: Record<string, string> = { fd: 'Who does what, 90-day priorities, Meeting rhythm, Weekly numbers', v5: 'Core values, core focus, 10-year target, marketing strategy', v6: '3-year picture, 1-year plan, 90-day priorities, issues' }
+const named = (o: Record<string, string>, q: string) => new Proxy(o, { get: (t, p: string) => t[p] ?? (String(p).startsWith('q') ? q : String(p)) })
+const SN: Record<string, string> = named({ fd: 'Set-up Day', v5: 'Vision Day 1', v6: 'Vision Day 2' }, 'Quarterly review')
+const TOPIC: Record<string, string> = named({ fd: 'Who does what, 90-day priorities, Meeting rhythm, Weekly numbers', v5: 'Core values, core focus, 10-year target, marketing strategy', v6: '3-year picture, 1-year plan, 90-day priorities, issues' }, 'Score the quarter, check the vision, set the next 90-day priorities, solve the big problems')
 
 /* ---------------- Session documents (pre-reading) ---------------- */
 export function SessionDocs({ k }: { k: string }) {

@@ -27,6 +27,12 @@ AGENDAS = {
            ("Core focus: our purpose and niche", 20), ("10-year target", 15), ("Questions from the team", 10), ("Next steps and rating", 10)],
     "v6": [("Check-in", 5), ("Marketing strategy: who we serve, our uniques, our promise", 20), ("3-year picture", 20),
            ("1-year plan", 20), ("90-day priorities", 15), ("Problems to solve", 10), ("Next steps and rating", 10)],
+    # Quarterly review (EOS Quarterly Pulse)
+    "quarterly": [("Check-in: best news, what's working and what isn't, expectations for today", 10),
+                  ("Review the quarter: weekly numbers and 90-day priorities, done or not done", 15),
+                  ("Unfinished priorities: carry over, move to the problems list, or drop", 5),
+                  ("Vision and plan: is it all still true?", 15), ("Next quarter's 90-day priorities: company, then each leader's own", 25),
+                  ("Solve the big problems", 25), ("Questions from the team", 0), ("What we tell the team, and rate the day 1 to 10", 5)],
     "weekly": [("Good news (personal and business)", 5), ("Weekly numbers: on or off target", 5), ("90-day priorities: on or off track", 5),
                ("Customer and team headlines", 5), ("7-day actions: done or not done", 5), ("Problems to solve: pick the top 3, solve them", 60),
                ("Wrap up: actions repeated back, messages to share, rate the meeting", 5)],
@@ -42,6 +48,7 @@ def agenda(kind, start, end):
     else:
         total = (datetime.strptime(end, "%H:%M") - t0).seconds // 60
         w = sum(m for _, m in items)
+        items = [x for x in items if x[1]]
         mins = [max(5, int(round(total * m / w / 5.0)) * 5) for _, m in items]
         mins[-1] += total - sum(mins)  # end on time
     out, t = [], t0
@@ -285,6 +292,16 @@ def my_part(member, target):
     """What this person should do before the meeting, EOS style."""
     kind, _, ref = target.partition(":")
     out = []
+    if kind == "session" and frappe.db.get_value("EOS Session", ref, "session_type") == "Quarterly":
+        q = frappe.db.get_single_value("Traction Settings", "quarter")
+        left = frappe.get_all("Rock", filters={"quarter": q, "owner_member": member, "status": ["not in", ["Done", "Not done"]]}, pluck="title")
+        if left:
+            out.append("Call each of your 90-day priorities done or not done (no “nearly”): " + ", ".join(left[:5]))
+        out += ["Note one thing that is working and one that isn't, for the check-in",
+                "Think about what must get done next quarter: 1 to 3 priorities you could own",
+                "Send in the big problems you want solved on the day",
+                "Look at the Vision and plan: is anything no longer true?"]
+        return out
     if kind == "session":
         s = frappe.db.get_value("EOS Session", ref, ["status", "input_due", "facilitator", "name"], as_dict=True)
         if s.status == "Input" and not frappe.db.get_value("EOS Session Input", {"session": ref, "member": member}, "submitted"):
@@ -337,7 +354,7 @@ def build_pack(member, target):
         s = frappe.get_doc("EOS Session", ref)
         a, b = window(s)
         return {"title": session_label(s.session_type), "date": str(s.session_date), "start": a, "end": b,
-                "agenda": agenda(ref, a, b), "my_part": my_part(member, target), "questions": questions(target),
+                "agenda": agenda("quarterly" if s.session_type == "Quarterly" else ref, a, b), "my_part": my_part(member, target), "questions": questions(target),
                 "reading_ready": s.status == "Pre-read", "facilitator": s.facilitator}
     w = _weekly_next()
     if not w:

@@ -160,7 +160,7 @@ export function L10() {
     <StepBox step={3} />{st.step === 7 && <StepBox step={7} />}
     {(st.step === 3 || !setup) && setupCard}
     {st.step === 7 && <div className="card"><h3>The 90-day world</h3><div className="row">
-      <button className={l.quarterly_held ? '' : 'pri'} disabled={!!l.quarterly_held} onClick={() => act('api.tools.mark_quarterly_held', {}, 'Quarterly review recorded.')}>{l.quarterly_held ? 'Quarterly review held' : 'Mark the quarterly review held'}</button></div></div>}
+      <button className={l.quarterly_held ? '' : 'pri'} onClick={() => { location.hash = '#quarter' }}>{l.quarterly_held ? 'Quarterly review held: see the summary' : 'Open the quarterly review'}</button></div></div>}
     {setup && !m && !summary && <button className="pri big" disabled={busy} onClick={() => act('api.tools.start_meeting')}>Start {st.meetings_held.length ? "this week's" : 'the first'} Weekly meeting</button>}
     {setup && (m || summary) && <div className="l10">
       <div><div className="row sp"><div><div className={'clock' + (sec[seg] > mins * 60 ? ' ov' : '')}>{mmss(sec[seg])}</div>

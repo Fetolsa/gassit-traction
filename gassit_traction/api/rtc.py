@@ -86,7 +86,7 @@ def _announce(target, room, title, me):
             return  # announced in the last few minutes
         frappe.cache().set_value(f"gw-call-ann:{room}", 1, expires_in_sec=600)
         kind, _, ref = target.partition(":")
-        where = "#vto" if kind == "session" and ref in ("v5", "v6") else WHERE.get(kind, "")
+        where = "#vto" if kind == "session" and ref in ("v5", "v6") else "#quarter" if kind == "session" and ref.startswith("q") else WHERE.get(kind, "")
         from gassit_traction.eos.push import send_push
         for m in leaders():
             if m != me:
