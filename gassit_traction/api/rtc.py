@@ -80,7 +80,7 @@ def _announce(target, room, title, me):
                           headers={"Authorization": f"Bearer {admin}"}, timeout=5)
         if r.status_code < 300 and r.json().get("participants"):
             return  # others are already in
-        if frappe.cache().get_value(f"gw-call-ann:{room}"):
+        if frappe.cache().get_value(f"gw-call-ann:{room}", expires=True):
             return  # announced in the last few minutes
         frappe.cache().set_value(f"gw-call-ann:{room}", 1, expires_in_sec=600)
         kind, _, ref = target.partition(":")

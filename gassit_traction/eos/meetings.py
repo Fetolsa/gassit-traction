@@ -44,7 +44,7 @@ def remind():
         if not stage:
             continue
         flag = f"gw-meet:{key}:{start.date()}:{stage}"
-        if frappe.cache().get_value(flag):
+        if frappe.cache().get_value(flag, expires=True):
             continue
         frappe.cache().set_value(flag, 1, expires_in_sec=2 * 86400)
         t = start.strftime("%H:%M")
