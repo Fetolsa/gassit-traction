@@ -326,7 +326,7 @@ export function PollCard({ k }: { k: string }) {
           onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) }, `Saved: ${next(a)} for ${fd(o)}.`)}>{a || (m === st.me.name ? 'Tap' : '—')}</button></td> })}</tr>)}
         <tr><th>Score</th>{s.options.map((o: string) => <td key={o}><b>{sc(o)}</b></td>)}</tr></tbody></table></div>
     <p className="m">{voted} of {L.length} have voted.{voted < Q ? ` The date can be locked once ${Q} have.` : ' Enough votes to lock the date.'}</p>
-    {can.approver(st) && <div className="lock">
+    {can.approver(st) && <div className="lockbox">
       <label>Date<select aria-label="Date" value={pick || best} onChange={e => { setPick(e.target.value); setT0(''); setT1('') }}>
         {s.options.map((o: string) => <option key={o} value={o}>{fd(o)} · score {sc(o)}</option>)}</select></label>
       <div className="row" style={{ gap: 6, alignItems: 'flex-end', flexWrap: 'wrap' }}>
