@@ -215,8 +215,9 @@ def run_empty():
     log = []
     try:
         frappe.set_user("Administrator")
-        for dt in ("Traction Member", "Accountability Seat", "Data Cleanup Item", "Core Process", "EOS Session"):
-            frappe.db.delete(dt)
+        for dt in ("Traction Member", "Accountability Seat", "Data Cleanup Item", "Core Process", "EOS Session",
+                   "EOS Session Option", "EOS Session Vote", "EOS Session Confirmation"):
+            frappe.db.delete(dt)  # rolled back at the end; child rows go too, so nothing points at removed people
         from gassit_traction.install import seed
         orig = frappe.db.commit
         frappe.db.commit = lambda: None
