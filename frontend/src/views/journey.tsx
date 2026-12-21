@@ -106,7 +106,7 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
         const by = byD <= new Date() ? 'today' : `${fd(byD.toISOString().slice(0, 10))}, 12 noon`
         if (leader && !mine) out.push({ t: `Vote on the ${name} dates by ${by}`, why: `${nv} of ${L0.length} have voted. The date is confirmed once everyone has.`, go: where })
         const L: string[] = st.leaders, all = L.every(m => s.options.every((o: string) => s.votes.some((v: any) => v.member === m && v.date === o)))
-        if (ap && all) out.push({ t: `Confirm the ${name} date`, why: 'Everyone has voted. Confirming sends the calendar invites.', go: where })
+        if (ap && nv >= (st.date_quorum || 3)) out.push({ t: `Lock the ${name} date`, why: `${nv} of ${L0.length} have voted, enough to lock it. Pick the exact time; everyone is told at once.`, go: where })
       }
     }
     const f = s.facilitator
@@ -266,6 +266,7 @@ export function PollCard({ k }: { k: string }) {
   const [zone, setZone] = useState<Zone>(myZone)
   const [custom, setCustom] = useState<boolean[]>([false, false])
   const [reason, setReason] = useState('')
+  const [t0, setT0] = useState(''), [t1, setT1] = useState('')
   if (!s) return null
   const W = (o: string) => (s.windows || {})[o] || ['09:00', '17:00']
   const ready = ds.every(d => d.date && d.start && d.end && d.end > d.start) && ds[0].date !== ds[1].date
@@ -313,6 +314,8 @@ export function PollCard({ k }: { k: string }) {
   const sc = (o: string) => L.reduce((a, m) => a + (({ Works: 2, Could: 1 } as any)[vote(m, o) || ''] || 0), 0)
   const voted = L.filter(m => s.options.every((o: string) => vote(m, o))).length
   const best = [...s.options].sort((a, b) => sc(b) - sc(a))[0]
+  const dd = pick || best, Q: number = st.date_quorum || 3
+  const slots = (a: string, b: string) => SLOTS.filter(t => t >= a && t <= b)
   const next = (a?: string) => a === 'Works' ? 'Could' : a === 'Could' ? "Can't" : 'Works'
   return <div className="card"><h3>Agree the date: {SN[k]}</h3>
     <p className="m">{TOPIC[k]}. Tap the buttons in your own row to mark each option Works, Could or Can't. Tap again to change.</p>
@@ -322,14 +325,18 @@ export function PollCard({ k }: { k: string }) {
         <button className={`yn ${a === 'Works' ? 'y' : a === "Can't" ? 'n' : ''}`} disabled={m !== st.me.name || busy}
           onClick={() => act('api.sessions.vote', { session: k, option_date: o, answer: next(a) }, `Saved: ${next(a)} for ${fd(o)}.`)}>{a || (m === st.me.name ? 'Tap' : '—')}</button></td> })}</tr>)}
         <tr><th>Score</th>{s.options.map((o: string) => <td key={o}><b>{sc(o)}</b></td>)}</tr></tbody></table></div>
-    <p className="m">{voted} of {L.length} have voted.</p>
-    {can.approver(st) && <div className="row"><select style={{ width: 'auto' }} aria-label="Date" value={pick || best} onChange={e => setPick(e.target.value)}>
-      {s.options.map((o: string) => <option key={o} value={o}>{fd(o)}, {ampm(W(o)[0])} to {ampm(W(o)[1])} Lagos</option>)}</select>
-      <button className="pri" disabled={voted < L.length || busy} onClick={async () => {
-        const d = pick || best
-        if (await act('api.sessions.confirm_date', { session: k, session_date: d })) notify(`${SN[k]} booked for ${fd(d)}, ${ampm(W(d)[0])} to ${ampm(W(d)[1])} Lagos. Invites sent.`)
-      }}>Confirm and send invites</button>
-      <button className="lk" onClick={() => { setDs(s.options.slice(0, 2).map((o: string) => ({ date: o, start: W(o)[0], end: W(o)[1] })).concat(blank()).slice(0, 2)); setEdit(true) }}>Change the dates</button></div>}
+    <p className="m">{voted} of {L.length} have voted.{voted < Q ? ` The date can be locked once ${Q} have.` : ' Enough votes to lock the date.'}</p>
+    {can.approver(st) && <div className="lock">
+      <label>Date<select aria-label="Date" value={pick || best} onChange={e => { setPick(e.target.value); setT0(''); setT1('') }}>
+        {s.options.map((o: string) => <option key={o} value={o}>{fd(o)} · score {sc(o)}</option>)}</select></label>
+      <div className="row" style={{ gap: 6, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <label style={{ flex: 1 }}>From<select value={t0 || W(dd)[0]} onChange={e => setT0(e.target.value)}>{slots(W(dd)[0], W(dd)[1]).slice(0, -1).map(t => <option key={t} value={t}>{ampm(t)}</option>)}</select></label>
+        <label style={{ flex: 1 }}>To<select value={t1 || W(dd)[1]} onChange={e => setT1(e.target.value)}>{slots(W(dd)[0], W(dd)[1]).slice(1).map(t => <option key={t} value={t}>{ampm(t)}</option>)}</select></label></div>
+      <p className="m">{both(t0 || W(dd)[0], t1 || W(dd)[1], dd)}. Narrow the window you offered to the actual meeting time.</p>
+      <div className="row" style={{ flexWrap: 'wrap' }}><button className="pri" disabled={voted < Q || busy || (t1 || W(dd)[1]) <= (t0 || W(dd)[0])} onClick={async () => {
+        if (await act('api.sessions.confirm_date', { session: k, session_date: dd, start: t0 || W(dd)[0], end: t1 || W(dd)[1] })) notify(`${SN[k]} locked: ${fd(dd)}, ${ampm(t0 || W(dd)[0])} to ${ampm(t1 || W(dd)[1])} Lagos. Everyone has been told and invites sent.`)
+      }}>Lock the date and tell everyone</button>
+      <button className="lk" onClick={() => { setDs(s.options.slice(0, 2).map((o: string) => ({ date: o, start: W(o)[0], end: W(o)[1] })).concat(blank()).slice(0, 2)); setEdit(true) }}>Change the dates</button></div></div>}
   </div>
 }
 export { SN, pd }

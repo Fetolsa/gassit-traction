@@ -94,7 +94,8 @@ def vote(session, option_date, answer):
         L = leaders()
         n = sum(1 for m in L if opts <= {str(v.option_date) for v in s.votes if v.member == m})
         activity.tell(f"{me} voted on the {session_label(s.session_type)} dates ({n} of {len(L)})."
-                      + (" Everyone has voted: you can confirm the date." if n == len(L) else ""), actor=me)
+                      + (" Everyone has voted: you can lock the date." if n == len(L) else
+                         " That's enough to lock the date: pick the exact time in the app." if n == quorum() else ""), actor=me)
     return True
 
 
@@ -135,6 +136,20 @@ def set_options(session, dates, reason=None):
     return True
 
 
+def _tell_locked(s, me):
+    """Everyone (who has signed in) hears at once: the locked date and time, in their own time too."""
+    from gassit_traction.eos import nudge
+    name = session_label(s.session_type)
+    when = f"{frappe.utils.formatdate(s.session_date, 'EEE d MMM')}, {ampm(s.start_time)} to {ampm(s.end_time)} Lagos time"
+    due = frappe.utils.formatdate(s.input_due, "EEE d MMM") if s.input_due else None
+    for m in leaders():
+        if m == me or frappe.db.get_value("Traction Member", m, "status") == "Invited":
+            continue
+        nudge.send_now(m, f"booked:{s.name}", f"put the {name} in your diary: {when}{their_time(s.start_time, s.end_time, s.session_date, m)}",
+                       f"{me} has locked the date; your calendar invite is in your email" + (f"; your preparation is due by {due}" if due else ""),
+                       respect_quiet=False, where="#team" if s.name == "fd" else "#vto")
+
+
 def _tell_dates_changed(s, rows, me, reason, voted_before):
     from gassit_traction.eos import nudge
     name = session_label(s.session_type)
@@ -150,26 +165,39 @@ def _tell_dates_changed(s, rows, me, reason, voted_before):
         nudge.kick(m, f"vote:{s.name}", f"vote on the new {name} dates ({when}) by {by}", note)
 
 
+def quorum():
+    q = frappe.db.get_single_value("Traction Settings", "date_quorum") or 3
+    return max(1, min(int(q), len(leaders())))
+
+
 @frappe.whitelist(methods=["POST"])
-def confirm_date(session, session_date):
+def confirm_date(session, session_date, start=None, end=None):
+    """Lock the date once enough leaders have voted (the quorum), at a time inside the window that was offered."""
     me = require_approver()
     _require_session_step(session, (STEPS_FOR[session][0],))
     s = frappe.get_doc("EOS Session", session)
     L = leaders()
-    voted = {v.member for v in s.votes}
-    if not all(m in voted for m in L):
-        frappe.throw("Every leader must vote first.")
+    opts = {str(o.option_date) for o in s.options}
+    full = [m for m in L if opts <= {str(v.option_date) for v in s.votes if v.member == m}]
+    if len(full) < quorum():
+        frappe.throw(f"At least {quorum()} leaders must vote before the date can be locked ({len(full)} so far).")
     d = getdate(session_date)
     opt = next((o for o in s.options if str(o.option_date) == str(d)), None)
     if not opt:
         frappe.throw("That date is not one of the options.")
+    o_start, o_end = opt.start_time or "09:00", opt.end_time or "17:00"
+    start, end = _hhmm(start or o_start), _hhmm(end or o_end)
+    if start < o_start or end > o_end:
+        frappe.throw(f"Choose a time inside the window you offered ({ampm(o_start)} to {ampm(o_end)} Lagos time).")
+    if end <= start:
+        frappe.throw("The meeting must end after it starts.")
     s.session_date, s.status = d, "Input"
-    s.start_time, s.end_time = opt.start_time or "09:00", opt.end_time or "17:00"
+    s.start_time, s.end_time = start, end
     # Private preparation is due before the day, then Claude brings it together as the pre-read
     days = (1, 1) if session == "fd" else (5, 3)  # Set-up Day: preparation due the day before, reading that evening
     s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
     s.save(ignore_permissions=True)
-    messaging.send(L, "WhatsApp and email", "session", sent_by=me)
+    _tell_locked(s, me)
     send_calendar_invites(session)
     for a in activity.recipients(me):
         activity.tell(f"{me} booked the {session_label(s.session_type)} for {frappe.utils.formatdate(d, 'EEE d MMM')}, "

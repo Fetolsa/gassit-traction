@@ -72,8 +72,8 @@ def pending_full(member):
                     n = sum(1 for x in L if voted(x))
                     out.append((f"vote:{s.name}", f"vote on the {name} dates by {by}",
                                 f"{n} of {len(L)} leaders have voted, and the date can only be confirmed when everyone has"))
-                elif ap and all(voted(x) for x in L):
-                    out.append((f"confirm:{s.name}", f"confirm the {name} date"))
+                elif ap and sum(1 for x in L if voted(x)) >= __import__("gassit_traction.api.sessions", fromlist=["quorum"]).quorum():
+                    out.append((f"confirm:{s.name}", f"lock the {name} date"))
         if s.name == "fd" and not s.facilitator:
             from gassit_traction.api.sessions import facilitator_state
             f = facilitator_state(doc, member)
@@ -121,7 +121,7 @@ WHY = {
     "input": "your answers stay private until everyone has handed in, then they are brought together as the reading for the day",
     "reading": "it brings everyone's preparation together, so we start the session ready to decide",
     "propose": "the leaders then vote on them",
-    "confirm": "everyone has voted, and confirming sends the calendar invites",
+    "confirm": "enough leaders have voted; pick the exact time and everyone is told at once",
     "together": "everyone has handed in, so the reading can be prepared",
 }
 
@@ -230,7 +230,7 @@ def _x(a):
     return a[2] if len(a) > 2 else None
 
 
-def _send(member, channel, acts, token):
+def _send(member, channel, acts, token, where=""):
     key, text = acts[0][0], acts[0][1]
     extra = _x(acts[0])
     more = f" (and {len(acts) - 1} more thing{'s' if len(acts) > 2 else ''})" if len(acts) > 1 else ""
@@ -238,12 +238,12 @@ def _send(member, channel, acts, token):
     line = text[0].upper() + text[1:]
     if channel == "App":
         from gassit_traction.eos.push import send_push
-        r = send_push(member, "The Gassit Way: waiting for you", f"{explained(key, line, extra)}{more}.", url=f"/traction/?n={token}")
+        r = send_push(member, "The Gassit Way", f"{explained(key, line, extra)}{more}.", url=f"/traction/?n={token}{where}")
         if not r.get("sent"):
             raise Exception("; ".join(r.get("failed") or ["no device"]))
         return
     s = frappe.get_single("Traction Settings")
-    link = _link(token, key, member)
+    link = _link(token, key, member) + (where if _kind(key) != "signin" else "")
     if channel == "Email":
         mem = frappe.get_doc("Traction Member", member)
         lines = [f"Hi {first},", "",
@@ -360,24 +360,29 @@ def _one(member, now):
                 row2.db_set("error", str(e2)[:500])
 
 
-def kick(member, key, text, note):
-    """Send one nudge now (WhatsApp and app notification) about a change, outside the 3-hourly rhythm.
-    At night for that person it waits: the next regular nudge after 6 am picks the task up."""
+def send_now(member, key, text, note=None, respect_quiet=True, where="", channels=("WhatsApp", "App")):
+    """Send one message now (WhatsApp and app notification), outside the 3-hourly rhythm: a change, a locked date,
+    or a meeting starting. With respect_quiet, nothing goes at night for that person."""
     now = now_datetime()
     if frappe.flags.gw_nudge_log is not None:  # tests collect instead of sending
-        frappe.flags.gw_nudge_log.append((member, "kick", key, note))
+        frappe.flags.gw_nudge_log.append((member, "now", key, text, note))
         return
-    if not _daytime(member):
+    if respect_quiet and not _daytime(member):
         return
     acts = [(key, text, note)]
-    for ch in [c for c in ("WhatsApp", "App") if c in _available(member, key)] or _available(member, key)[:1]:
+    avail = _available(member, key)
+    for ch in [c for c in channels if c in avail] or avail[:1]:
         token = frappe.generate_hash(length=16)
         row = frappe.get_doc({"doctype": "Gassit Nudge", "member": member, "action_key": key, "action_text": text[:140],
                               "channel": ch, "sent_on": now, "token": token}).insert(ignore_permissions=True)
         try:
-            _send(member, ch, acts, token)
+            _send(member, ch, acts, token, where=where)
         except Exception as e:  # noqa: BLE001
             row.db_set("error", str(e)[:500])
+
+
+def kick(member, key, text, note):
+    send_now(member, key, text, note)
 
 
 # ---------------- Tracking ----------------
