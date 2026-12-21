@@ -1,0 +1,90 @@
+{
+ "doctype": "DocType",
+ "name": "Gassit Meeting",
+ "module": "Gassit Traction",
+ "custom": 0,
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "istable": 0,
+ "issingle": 0,
+ "field_order": [
+  "title",
+  "issue",
+  "started_by",
+  "status",
+  "started_on",
+  "ended_on",
+  "outcome"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Problem",
+   "idx": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "issue",
+   "fieldtype": "Link",
+   "label": "Problem to solve",
+   "idx": 2,
+   "options": "EOS Issue"
+  },
+  {
+   "fieldname": "started_by",
+   "fieldtype": "Link",
+   "label": "Started by",
+   "idx": 3,
+   "options": "Traction Member",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "idx": 4,
+   "options": "Open\nDone",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "label": "Started",
+   "idx": 5
+  },
+  {
+   "fieldname": "ended_on",
+   "fieldtype": "Datetime",
+   "label": "Ended",
+   "idx": 6
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Small Text",
+   "label": "Outcome",
+   "idx": 7
+  }
+ ],
+ "track_changes": 1,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  }
+ ],
+ "modified": "2026-12-21 21:00:00.000000",
+ "owner": "Administrator",
+ "modified_by": "Administrator",
+ "creation": "2026-12-21 21:00:00.000000",
+ "description": "An unplanned meeting about one named problem: identify, discuss, solve."
+}

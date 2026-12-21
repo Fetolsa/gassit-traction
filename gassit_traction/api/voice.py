@@ -104,8 +104,12 @@ def my_answers(session):
 # ---------------- Meetings ----------------
 def _check_target(target):
     kind, _, ref = (target or "").partition(":")
+    if target == "l10:weekly":
+        return "Weekly meeting"
     if kind == "l10" and frappe.db.exists("L10 Meeting", ref):
         return f"Weekly meeting of {frappe.utils.formatdate(frappe.db.get_value('L10 Meeting', ref, 'meeting_date') or now_datetime(), 'd MMM yyyy')}"
+    if kind == "meet" and frappe.db.exists("Gassit Meeting", ref):
+        return "Problem: " + frappe.db.get_value("Gassit Meeting", ref, "title")
     if kind == "room" and ref == "leadership":
         return "Leadership room"
     if kind == "session" and frappe.db.exists("EOS Session", ref):
@@ -116,6 +120,8 @@ def _check_target(target):
 @frappe.whitelist(methods=["POST"])
 def meeting_start(target):
     me = require_leader()
+    from gassit_traction.eos.common import resolve_target
+    target = resolve_target(target)
     title = _check_target(target)
     live = frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "target": target, "status": "Recording"}, fields=["name", "member"])
     if live:
@@ -197,9 +203,11 @@ def meeting_accept(name, items):
     rec = frappe.get_doc("Gassit Recording", name)
     if rec.kind != "Meeting" or rec.status != "Done":
         frappe.throw("These notes are not ready.")
-    kind, _, ref = rec.target.partition(":")
+    from gassit_traction.eos.common import resolve_target
+    kind, _, ref = resolve_target(rec.target).partition(":")
     L = leaders()
     done = json.loads(rec.accepted or "[]")
+    new = []
     added = 0
     for it in frappe.parse_json(items) or []:
         t, text = it.get("type"), (it.get("text") or "").strip()
@@ -222,7 +230,11 @@ def meeting_accept(name, items):
             continue
         done.append(it.get("id"))
         added += 1
+        new.append({"todo": "7-day action", "issue": "Problem", "headline": "Headline"}[t] + f": {text[:120]}" + (f" ({owner})" if t != "headline" else ""))
     rec.db_set("accepted", json.dumps(done))
+    if new:
+        from gassit_traction.eos import activity
+        activity.tell(f"{me} added from the {rec.title} recording:\n" + "\n".join(f"- {x}" for x in new), actor=me, url="/traction/#todos")
     return {"added": added}
 
 

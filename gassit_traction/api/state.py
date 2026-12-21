@@ -89,6 +89,14 @@ def get_state():
             if any(i not in acc for i in ids):
                 waiting.append({"name": r.name, "title": r.title, "target": r.target})
         out["notes_waiting"] = waiting
+        # What meetings leave behind for this person: approvals, notes to check, overdue 7-day actions (same list the nudges chase)
+        try:
+            from gassit_traction.eos import nudge as _n
+            me_ = out.get("me", {}).get("name")
+            out["after_part"] = [{"key": a[0], "t": a[1][0].upper() + a[1][1:], "why": _n.WHY.get(a[0].split(":")[0], "")}
+                                 for a in _n.pending_full(me_) if a[0].split(":")[0] in ("time", "notes", "todo")] if me_ else []
+        except Exception:  # noqa: BLE001
+            out["after_part"] = []
 
     out["date_quorum"] = __import__("gassit_traction.api.sessions", fromlist=["quorum"]).quorum()
 

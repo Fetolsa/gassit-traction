@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, logout } from '../api'
-import { CallPanel } from './call'
-import { MeetingRecorder } from './voice'
+import { MeetingsHub } from './meetings'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -104,7 +103,7 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
         const L0: string[] = st.leaders, nv = L0.filter(m => s.options.every((o: string) => s.votes.some((v: any) => v.member === m && v.date === o))).length
         const first = [...s.options].sort()[0], byD = new Date(first + 'T12:00:00'); byD.setDate(byD.getDate() - 2)
         const by = byD <= new Date() ? 'today' : `${fd(byD.toISOString().slice(0, 10))}, 12 noon`
-        if (leader && !mine) out.push({ t: `Vote on the ${name} dates by ${by}`, why: `${nv} of ${L0.length} have voted. The date is confirmed once everyone has.`, go: where })
+        if (leader && !mine) out.push({ t: `Vote on the ${name} dates by ${by}`, why: `${nv} of ${L0.length} have voted. The date is locked once ${st.date_quorum || 3} have.`, go: where })
         const L: string[] = st.leaders, all = L.every(m => s.options.every((o: string) => s.votes.some((v: any) => v.member === m && v.date === o)))
         if (ap && nv >= (st.date_quorum || 3)) out.push({ t: `Lock the ${name} date`, why: `${nv} of ${L0.length} have voted, enough to lock it. Pick the exact time; everyone is told at once.`, go: where })
       }
@@ -120,10 +119,10 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
     if (s.date && ap && s.status === 'Input' && s.submitted?.length === st.leaders.length) out.push({ t: `Bring the ${name} preparation together`, go: where })
     if (s.date && leader && s.status === 'Pre-read') out.push({ t: `Read the ${name} reading before ${fd(s.date)}`, go: where })
   }
-  for (const n of st.notes_waiting || []) {
-    const [kind, ref] = String(n.target).split(':')
-    const hash = kind === 'l10' ? '#l10' : kind === 'session' ? (ref === 'fd' ? '#team' : '#vto') : '#home'
-    out.push({ t: `Check the notes from the ${n.title}`, why: 'Tick the actions and problems that are right, then add them.', go: () => { location.hash = hash; if (hash === '#home') window.scrollTo(0, 400) } })
+  for (const a of st.after_part || []) {
+    const kind = String(a.key).split(':')[0]
+    const hash = kind === 'todo' ? '#todos' : '#home'
+    out.push({ t: a.t, why: a.why ? a.why[0].toUpperCase() + a.why.slice(1) + '.' : undefined, go: () => { location.hash = hash; if (hash === '#home') window.scrollTo(0, 400) } })
   }
   if (ap && st.step < 8 && st.gates_ok) out.push({ t: `Sign off step ${st.step}: ${st.steps[st.step].title}`, why: 'Everything is ticked.', go: () => location.hash = '#' + st.steps[st.step].tool })
   return out
@@ -150,10 +149,7 @@ export function Home() {
         {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}><button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button></li>)}</ol>
           : <><b>You're all set for now</b><span className="m">We'll let you know when it's your turn.</span></>}
       </div>}
-      {st.me.leader && <div style={{ gridColumn: '1/-1' }}>
-        <CallPanel target="room:leadership" label="Leadership room" />
-        <MeetingRecorder target="room:leadership" label="a meeting in person" quiet />
-      </div>}
+      {st.me.leader && <MeetingsHub />}
       <div className="card" style={{ gridColumn: '1/-1' }}>
         <span className="m">Where the team is · step {s} of 8</span><h3 style={{ margin: '2px 0 8px' }}>{st.steps[s].title}</h3>
         <div className="pd">{st.steps.map((_: any, i: number) => <i key={i} style={{ background: i < st.step ? 'var(--gr)' : i === st.step ? 'var(--sky)' : 'var(--ln)' }} />)}</div>

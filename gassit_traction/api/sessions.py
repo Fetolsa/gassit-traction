@@ -93,9 +93,9 @@ def vote(session, option_date, answer):
     if not was_complete and mine() == opts:
         L = leaders()
         n = sum(1 for m in L if opts <= {str(v.option_date) for v in s.votes if v.member == m})
-        activity.tell(f"{me} voted on the {session_label(s.session_type)} dates ({n} of {len(L)})."
-                      + (" Everyone has voted: you can lock the date." if n == len(L) else
-                         " That's enough to lock the date: pick the exact time in the app." if n == quorum() else ""), actor=me)
+        activity.tell(f"{me} voted on the {session_label(s.session_type)} dates ({n} of {len(L)}).", actor=me,
+                      approver_extra=(" Everyone has voted: you can lock the date." if n == len(L) else
+                                      " That's enough to lock the date: pick the exact time in the app." if n == quorum() else None))
     return True
 
 
@@ -193,13 +193,14 @@ def confirm_date(session, session_date, start=None, end=None):
         frappe.throw("The meeting must end after it starts.")
     s.session_date, s.status = d, "Input"
     s.start_time, s.end_time = start, end
+    s.window_start, s.window_end, s.time_change = o_start, o_end, None  # later time changes stay inside this window
     # Private preparation is due before the day, then Claude brings it together as the pre-read
     days = (1, 1) if session == "fd" else (5, 3)  # Set-up Day: preparation due the day before, reading that evening
     s.input_due, s.preread_date = add_days(d, -days[0]), add_days(d, -days[1])
     s.save(ignore_permissions=True)
     _tell_locked(s, me)
     send_calendar_invites(session)
-    for a in activity.recipients(me):
+    for a in activity.recipients(me, admins_only=True):
         activity.tell(f"{me} booked the {session_label(s.session_type)} for {frappe.utils.formatdate(d, 'EEE d MMM')}, "
                       f"{ampm(s.start_time)} to {ampm(s.end_time)} Lagos{their_time(s.start_time, s.end_time, d, a)}. Invites sent.",
                       actor=me, only=a)
@@ -266,8 +267,16 @@ def resend_calendar_invites(session):
 
 # ---------------- Facilitator vote ----------------
 def facilitator_people():
-    """Candidates and voters: the leadership team except the Visionary/Admin (Tolu)."""
-    return [m for m in leaders() if not is_admin(m)]
+    """Candidates and voters: leaders who are registered (signed in and said "I'm in"), except the Visionary/Admin.
+    Anyone not registered can't lead a meeting, and the vote doesn't wait for them."""
+    out = []
+    for m in leaders():
+        if is_admin(m):
+            continue
+        st = frappe.db.get_value("Traction Member", m, ["status", "committed"], as_dict=True)
+        if st and st.status not in ("Invited", "Deactivated") and st.committed:
+            out.append(m)
+    return out
 
 
 def _fac(s):
@@ -373,8 +382,8 @@ def save_input(session, answers, submit=0):
         L = leaders()
         n = frappe.db.count("EOS Session Input", {"session": session, "submitted": 1, "member": ["in", L]})
         label = session_label(frappe.db.get_value("EOS Session", session, "session_type"))
-        activity.tell(f"{me} handed in their {label} preparation ({n} of {len(L)})."
-                      + (" Everyone is in: you can bring it together." if n == len(L) else ""), actor=me)
+        activity.tell(f"{me} handed in their {label} preparation ({n} of {len(L)}).", actor=me,
+                      approver_extra=" Everyone is in: you can bring it together." if n == len(L) else None)
     return True
 
 

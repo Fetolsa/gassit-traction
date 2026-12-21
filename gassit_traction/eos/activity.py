@@ -13,9 +13,12 @@ def _wanted(member):
     return bool((prefs.get(PREF) or {}).get("p", True))
 
 
-def recipients(actor=None):
-    admins = frappe.get_all("Traction Member", filters={"member_role": "Admin", "status": ["!=", "Deactivated"]}, pluck="name")
-    return [m for m in admins if m != actor and _wanted(m)]
+def recipients(actor=None, admins_only=False):
+    """Everyone registered (signed in) hears about team activity, except whoever did it. Each can turn it off."""
+    f = {"status": ["not in", ["Invited", "Deactivated", "Held until roll-out"]], "member_role": ["in", ["Admin", "Leader", "Board"]]}
+    if admins_only:
+        f["member_role"] = "Admin"
+    return [m for m in frappe.get_all("Traction Member", filters=f, pluck="name") if m != actor and _wanted(m)]
 
 
 def _deliver(members, title, body, url):
@@ -27,13 +30,19 @@ def _deliver(members, title, body, url):
             frappe.log_error(title="Gassit Way: activity alert failed")
 
 
-def tell(body, actor=None, url="/traction", title="The Gassit Way", only=None):
-    """Queue the alert to go once the change is saved, so a failed push never slows or breaks the action."""
+def tell(body, actor=None, url="/traction", title="The Gassit Way", only=None, approver_extra=None):
+    """Queue the alert to go once the change is saved, so a failed push never slows or breaks the action.
+    approver_extra is added only for the Visionary, Integrator and Admin (e.g. "you can lock the date")."""
+    from gassit_traction.eos.common import is_approver
     to = [only] if only else recipients(actor)
     if not to:
         return
-    if frappe.flags.gw_activity_log is not None:  # smoke tests collect instead of sending
-        frappe.flags.gw_activity_log.append(body)
-        return
-    frappe.enqueue("gassit_traction.eos.activity._deliver", queue="short", enqueue_after_commit=True,
-                   members=to, title=title, body=body, url=url)
+    groups = {}
+    for m in to:
+        groups.setdefault(body + (approver_extra or "") if approver_extra and is_approver(m) else body, []).append(m)
+    for text, members in groups.items():
+        if frappe.flags.gw_activity_log is not None:  # smoke tests collect instead of sending
+            frappe.flags.gw_activity_log.append(text)
+            continue
+        frappe.enqueue("gassit_traction.eos.activity._deliver", queue="short", enqueue_after_commit=True,
+                       members=members, title=title, body=text, url=url)

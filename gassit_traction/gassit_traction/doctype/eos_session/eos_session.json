@@ -23,7 +23,11 @@
   "facilitator_agree",
   "invites_sent",
   "reminder_sent",
-  "confirmations"
+  "confirmations",
+  "window_start",
+  "window_end",
+  "time_change",
+  "pack_sent"
  ],
  "fields": [
   {
@@ -157,6 +161,30 @@
    "label": "Confirmations",
    "options": "EOS Session Confirmation",
    "idx": 19
+  },
+  {
+   "fieldname": "window_start",
+   "fieldtype": "Data",
+   "label": "Agreed window start",
+   "idx": 20
+  },
+  {
+   "fieldname": "window_end",
+   "fieldtype": "Data",
+   "label": "Agreed window end",
+   "idx": 21
+  },
+  {
+   "fieldname": "time_change",
+   "fieldtype": "Long Text",
+   "label": "Proposed time change (JSON)",
+   "idx": 22
+  },
+  {
+   "fieldname": "pack_sent",
+   "fieldtype": "Check",
+   "label": "Pack sent",
+   "idx": 23
   }
  ],
  "istable": 0,
@@ -197,7 +225,7 @@
    "read": 1
   }
  ],
- "modified": "2026-12-19 19:30:00.000000",
+ "modified": "2026-12-21 21:00:00.000000",
  "owner": "Administrator",
  "modified_by": "Administrator",
  "creation": "2026-12-19 00:00:00.000000",

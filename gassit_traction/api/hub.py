@@ -1,0 +1,348 @@
+"""Meetings: everything a leader needs about meetings, in one place.
+
+- Upcoming meetings (locked date) and meetings still being scheduled.
+- "Meet now about a problem": an unplanned meeting always has a named problem, and runs the EOS way
+  (identify, discuss, solve), ending with 7-day actions or the problem solved.
+- Changing the time of a locked meeting: anyone registered proposes a time inside the agreed window; it applies
+  once enough people approve (the quorum), and is dropped once that can no longer happen. Everyone is told.
+- The pack before each meeting: the EOS agenda with timings, your part, the reading, and questions sent in advance.
+"""
+import json
+from datetime import datetime, timedelta
+
+import frappe
+from frappe.utils import add_days, getdate, now_datetime
+
+from gassit_traction.eos import activity
+from gassit_traction.eos.common import current_member, current_step, is_approver, leaders, require_leader, session_label
+
+# ---------------- EOS agendas ----------------
+AGENDAS = {
+    # Set-up Day (EOS Focus Day): share of the time for each part
+    "fd": [("Check-in: best news, expectations for today", 5), ("Hitting the ceiling: why we need one way of running Gassit", 10),
+           ("Who does what: the roles chart, one owner per seat", 30), ("90-day priorities: 3 to 7 for the company, each owned", 20),
+           ("Meeting rhythm: our weekly meeting, same day and time", 10), ("Weekly numbers: 5 to 15, one owner each", 15),
+           ("Questions from the team", 5), ("Next steps, and rate the day 1 to 10", 5)],
+    "v5": [("Check-in", 5), ("Review the Set-up Day tools", 15), ("Core values: what we stand for", 25),
+           ("Core focus: our purpose and niche", 20), ("10-year target", 15), ("Questions from the team", 10), ("Next steps and rating", 10)],
+    "v6": [("Check-in", 5), ("Marketing strategy: who we serve, our uniques, our promise", 20), ("3-year picture", 20),
+           ("1-year plan", 20), ("90-day priorities", 15), ("Problems to solve", 10), ("Next steps and rating", 10)],
+    "weekly": [("Good news (personal and business)", 5), ("Weekly numbers: on or off target", 5), ("90-day priorities: on or off track", 5),
+               ("Customer and team headlines", 5), ("7-day actions: done or not done", 5), ("Problems to solve: pick the top 3, solve them", 60),
+               ("Wrap up: actions repeated back, messages to share, rate the meeting", 5)],
+}
+
+
+def agenda(kind, start, end):
+    """[(from, to, item)] with times shared out by EOS weighting and rounded to 5 minutes. The weekly meeting is fixed."""
+    items = AGENDAS[kind]
+    t0 = datetime.strptime(start, "%H:%M")
+    if kind == "weekly":
+        mins = [m for _, m in items]
+    else:
+        total = (datetime.strptime(end, "%H:%M") - t0).seconds // 60
+        w = sum(m for _, m in items)
+        mins = [max(5, int(round(total * m / w / 5.0)) * 5) for _, m in items]
+        mins[-1] += total - sum(mins)  # end on time
+    out, t = [], t0
+    for (label, _), m in zip(items, mins):
+        out.append((t.strftime("%H:%M"), (t + timedelta(minutes=m)).strftime("%H:%M"), label))
+        t += timedelta(minutes=m)
+    return out
+
+
+# ---------------- Who is registered ----------------
+def registered():
+    """Leaders who have signed in and said "I'm in"."""
+    out = []
+    for m in leaders():
+        st = frappe.db.get_value("Traction Member", m, ["status", "committed"], as_dict=True)
+        if st and st.status not in ("Invited", "Deactivated") and st.committed:
+            out.append(m)
+    return out
+
+
+# ---------------- Overview ----------------
+def _weekly_next():
+    cfg = frappe.get_single("Traction Settings")
+    if current_step() < 3 or not cfg.l10_day or not cfg.l10_time:
+        return None
+    d = getdate(now_datetime())
+    for _ in range(8):
+        if d.strftime("%A") == cfg.l10_day:
+            break
+        d = add_days(d, 1)
+    end = (datetime.strptime(cfg.l10_time[:5], "%H:%M") + timedelta(minutes=90)).strftime("%H:%M")
+    from gassit_traction.eos.common import resolve_target
+    return {"target": resolve_target("l10:weekly"), "kind": "weekly", "title": "Weekly meeting", "date": str(d), "start": cfg.l10_time[:5], "end": end,
+            "facilitator": cfg.l10_facilitator}
+
+
+@frappe.whitelist()
+def overview():
+    me = require_leader()
+    from gassit_traction.api.sessions import facilitator_state, quorum
+    up, sched = [], []
+    L = leaders()
+    for s in frappe.get_all("EOS Session", filters={"held": 0}, fields=["name", "session_type", "session_date", "start_time", "end_time",
+                                                                      "status", "input_due", "window_start", "window_end", "time_change", "facilitator"]):
+        doc = frappe.get_doc("EOS Session", s.name)
+        if s.session_date:
+            tc = json.loads(s.time_change) if s.time_change else None
+            up.append({"target": f"session:{s.name}", "kind": s.name, "title": session_label(s.session_type), "date": str(s.session_date),
+                       "start": s.start_time, "end": s.end_time, "window": [s.window_start or s.start_time, s.window_end or s.end_time],
+                       "status": s.status, "prep_due": str(s.input_due) if s.input_due else None,
+                       "my_prep": bool(frappe.db.get_value("EOS Session Input", {"session": s.name, "member": me}, "submitted")),
+                       "facilitator": s.facilitator, "time_change": tc, "questions": questions(f"session:{s.name}")})
+        elif doc.options:
+            opts = {str(o.option_date) for o in doc.options}
+            n = sum(1 for m in L if opts <= {str(v.option_date) for v in doc.votes if v.member == m})
+            f = facilitator_state(doc, me) if s.name == "fd" else None
+            sched.append({"target": f"session:{s.name}", "kind": s.name, "title": session_label(s.session_type), "voted": n, "of": len(L),
+                          "quorum": quorum(), "options": sorted(opts), "facilitator_voted": len(f["voted"]) if f else None,
+                          "facilitator_of": len(f["people"]) if f else None})
+    w = _weekly_next()
+    if w:
+        w["questions"] = questions("l10:weekly")
+        w["open"] = w["target"] != "l10:weekly"
+        up.append(w)
+    up.sort(key=lambda x: (x["date"], x["start"] or ""))
+    live = [{"target": f"meet:{m.name}", "kind": "meet", "title": m.title, "issue": m.issue, "by": m.started_by, "started": str(m.started_on)}
+            for m in frappe.get_all("Gassit Meeting", filters={"status": "Open", "started_on": [">", add_days(now_datetime(), -1)]},
+                                    fields=["name", "title", "issue", "started_by", "started_on"], order_by="started_on desc")]
+    problems = frappe.get_all("EOS Issue", filters={"status": "Open", "list_type": ["!=", "Long-term (V/TO)"]},
+                              fields=["name", "title", "owner_member"], order_by="creation desc", limit=50)
+    return {"upcoming": up, "scheduling": sched, "problem_meetings": live, "problems": problems, "registered": registered()}
+
+
+# ---------------- Meet now about a problem ----------------
+@frappe.whitelist(methods=["POST"])
+def meet_now(problem=None, issue=None):
+    me = require_leader()
+    if issue:
+        title = frappe.db.get_value("EOS Issue", issue, "title")
+        if not title:
+            frappe.throw("Unknown problem.")
+    else:
+        title = (problem or "").strip()
+        if len(title) < 5:
+            frappe.throw("Say what the problem is, in a few words.")
+        issue = frappe.get_doc({"doctype": "EOS Issue", "title": title[:140], "owner_member": me, "raised_by": me,
+                                "list_type": "Leadership", "source": "Problem meeting"}).insert(ignore_permissions=True).name
+    m = frappe.get_doc({"doctype": "Gassit Meeting", "title": title[:140], "issue": issue, "started_by": me, "status": "Open",
+                        "started_on": now_datetime()}).insert(ignore_permissions=True)
+    activity.tell(f"{me} started a meeting about a problem: {title}. Open the app to join.", actor=me, url="/traction/#home")
+    return {"target": f"meet:{m.name}", "title": m.title}
+
+
+@frappe.whitelist(methods=["POST"])
+def end_meeting(name, solved=0, outcome=None, action=None, owner=None):
+    """EOS: a problem is solved when someone owns what happens next. So "solved" needs a 7-day action with an owner,
+    or, where nothing more needs doing, the decision written down."""
+    me = require_leader()
+    m = frappe.get_doc("Gassit Meeting", name)
+    if m.status == "Done":
+        return True
+    solved, action, outcome = int(solved), (action or "").strip(), (outcome or "").strip()
+    if solved and not action and len(outcome) < 5:
+        frappe.throw("Say what happens next: a 7-day action with an owner, or the decision if nothing more needs doing.")
+    if action and owner not in leaders():
+        frappe.throw("Choose who owns the 7-day action.")
+    m.status, m.ended_on, m.outcome = "Done", now_datetime(), outcome[:500]
+    m.save(ignore_permissions=True)
+    if action:
+        frappe.get_doc({"doctype": "EOS Todo", "title": action[:140], "owner_member": owner, "status": "Open",
+                        "due_date": add_days(getdate(now_datetime()), 7), "from_issue": m.issue}).insert(ignore_permissions=True)
+    if solved and m.issue:
+        frappe.db.set_value("EOS Issue", m.issue, {"status": "Solved", "closed_on": getdate(now_datetime())})
+    elif m.issue and outcome:
+        d = frappe.get_doc("EOS Issue", m.issue)
+        d.details = ((d.details or "") + f"\n\nMeeting {frappe.utils.formatdate(now_datetime(), 'd MMM')}: {outcome}").strip()[:2000]
+        d.save(ignore_permissions=True)
+    bits = [f"{me} closed the meeting about “{m.title}”: " + ("solved." if solved else "not solved yet; it stays on the problems list.")]
+    if action:
+        bits.append(f"7-day action: {action} ({owner}).")
+    if outcome:
+        bits.append(f"Decision: {outcome}" if solved else f"Where it got to: {outcome}")
+    activity.tell(" ".join(bits), actor=me)
+    return True
+
+
+# ---------------- Changing the time of a locked meeting ----------------
+def _hhmm(t):
+    from gassit_traction.api.sessions import _hhmm as h
+    return h(t)
+
+
+@frappe.whitelist(methods=["POST"])
+def propose_time(session, start, end, reason=None):
+    me = require_leader()
+    if me not in registered():
+        frappe.throw("Sign in and say “I'm in” first.")
+    s = frappe.get_doc("EOS Session", session)
+    if not s.session_date or s.held:
+        frappe.throw("This meeting has no locked date.")
+    if s.time_change and json.loads(s.time_change).get("state") == "open":
+        frappe.throw("A time change is already waiting for answers.")
+    start, end = _hhmm(start), _hhmm(end)
+    ws, we = s.window_start or s.start_time, s.window_end or s.end_time
+    if start < ws or end > we or end <= start:
+        frappe.throw(f"Choose a time inside the agreed window ({ws} to {we} Lagos time).")
+    if (start, end) == (s.start_time, s.end_time):
+        frappe.throw("That is the time already agreed.")
+    tc = {"by": me, "start": start, "end": end, "reason": (reason or "").strip()[:200], "votes": {me: "yes"}, "state": "open",
+          "when": str(now_datetime())}
+    s.db_set("time_change", json.dumps(tc))
+    _tell_time(s, tc, "proposed", me)
+    _settle(s, tc)
+    return tc
+
+
+@frappe.whitelist(methods=["POST"])
+def answer_time(session, answer):
+    me = require_leader()
+    if me not in registered():
+        frappe.throw("Sign in and say “I'm in” first.")
+    s = frappe.get_doc("EOS Session", session)
+    tc = json.loads(s.time_change or "{}")
+    if tc.get("state") != "open":
+        frappe.throw("There is no time change waiting.")
+    tc["votes"][me] = "yes" if answer in ("yes", "approve", 1, "1", True) else "no"
+    s.db_set("time_change", json.dumps(tc))
+    activity.tell(f"{me} {'approved' if tc['votes'][me] == 'yes' else 'rejected'} the new time for the {session_label(s.session_type)} "
+                  f"({_t(tc['start'])} to {_t(tc['end'])} Lagos).", actor=me)
+    _settle(s, tc)
+    return tc
+
+
+def _t(x):
+    from gassit_traction.api.sessions import ampm
+    return ampm(x)
+
+
+def _settle(s, tc):
+    from gassit_traction.api.sessions import quorum, send_calendar_invites
+    R = registered()
+    yes = sum(1 for m, v in tc["votes"].items() if v == "yes" and m in R)
+    no = sum(1 for m, v in tc["votes"].items() if v == "no" and m in R)
+    q = min(quorum(), len(R))
+    if yes >= q:
+        tc["state"] = "approved"
+        s.db_set({"start_time": tc["start"], "end_time": tc["end"], "time_change": json.dumps(tc), "reminder_sent": 0})
+        send_calendar_invites(s.name)
+        _tell_time(s, tc, "approved", None)
+    elif len(R) - no < q:
+        tc["state"] = "rejected"
+        s.db_set("time_change", json.dumps(tc))
+        _tell_time(s, tc, "rejected", None)
+
+
+def _tell_time(s, tc, what, actor):
+    from gassit_traction.api.sessions import their_time
+    from gassit_traction.eos import nudge
+    name = session_label(s.session_type)
+    day = frappe.utils.formatdate(s.session_date, "EEE d MMM")
+    new = f"{_t(tc['start'])} to {_t(tc['end'])} Lagos time"
+    for m in registered():
+        if m == actor:
+            continue
+        yours = their_time(tc["start"], tc["end"], s.session_date, m)
+        if what == "proposed":
+            nudge.send_now(m, f"time:{s.name}", f"approve or reject a new time for the {name} on {day}: {new}{yours}",
+                           f"{tc['by']} suggested it" + (f": {tc['reason']}" if tc["reason"] else "") +
+                           f"; it is now {_t(s.start_time)} to {_t(s.end_time)}", respect_quiet=True, where="#home")
+        elif what == "approved":
+            nudge.send_now(m, f"timeok:{s.name}", f"note the new time for the {name} on {day}: {new}{yours}",
+                           "enough of the team approved it; your calendar updates by itself", respect_quiet=False, where="#home")
+        else:
+            activity.tell(f"The suggested new time for the {name} was not approved. It stays {_t(s.start_time)} to {_t(s.end_time)} Lagos.",
+                          only=m)
+
+
+# ---------------- Questions and the pack ----------------
+@frappe.whitelist()
+def questions(target):
+    rows = frappe.get_all("EOS Issue", filters={"for_meeting": target, "status": "Open"},
+                          fields=["name", "title", "details", "raised_by", "creation"], order_by="creation asc")
+    return [dict(r, creation=str(r.creation)) for r in rows]
+
+
+@frappe.whitelist(methods=["POST"])
+def add_question(target, text, details=None):
+    me = require_leader()
+    text = (text or "").strip()
+    if len(text) < 3:
+        frappe.throw("Write your question or problem.")
+    from gassit_traction.api.voice import _check_target
+    title = _check_target(target)
+    frappe.get_doc({"doctype": "EOS Issue", "title": text[:140], "details": (details or "")[:1000], "owner_member": me, "raised_by": me,
+                    "list_type": "Leadership", "source": "Before meeting", "for_meeting": target}).insert(ignore_permissions=True)
+    activity.tell(f"{me} added a question for the {title}: {text[:90]}", actor=me)
+    return questions(target)
+
+
+def my_part(member, target):
+    """What this person should do before the meeting, EOS style."""
+    kind, _, ref = target.partition(":")
+    out = []
+    if kind == "session":
+        s = frappe.db.get_value("EOS Session", ref, ["status", "input_due", "facilitator", "name"], as_dict=True)
+        if s.status == "Input" and not frappe.db.get_value("EOS Session Input", {"session": ref, "member": member}, "submitted"):
+            out.append(f"Hand in your preparation" + (f" by {frappe.utils.formatdate(s.input_due, 'EEE d MMM')}" if s.input_due else "")
+                       + " (you can answer by voice)")
+        if s.status in ("Pre-read", "Input"):
+            out.append("Read the reading on the session card when it is ready")
+        out.append("Send any question you want covered, so it is on the list for the day")
+        out.append("Be on time, phones away; join the call from the app if you are not in the room")
+    else:  # weekly meeting
+        week = add_days(getdate(now_datetime()), -getdate(now_datetime()).weekday())
+        mine = frappe.get_all("Scorecard Measurable", filters={"owner_member": member, "active": 1}, fields=["name", "title"])
+        missing = [m.title for m in mine if not frappe.db.exists("Scorecard Entry", {"measurable": m.name, "week_start": week})]
+        if missing:
+            out.append("Enter your weekly numbers: " + ", ".join(missing[:5]))
+        rocks = frappe.get_all("Rock", filters={"owner_member": member, "status": ["not in", ["Done", "Not done"]]}, fields=["title", "status"])
+        if rocks:
+            out.append("Mark your 90-day priorities on or off track: " + ", ".join(r.title for r in rocks[:4]))
+        todos = frappe.get_all("EOS Todo", filters={"owner_member": member, "status": "Open"}, fields=["title"])
+        if todos:
+            out.append(f"Tick off your 7-day actions ({len(todos)} open)")
+        out.append("Add any problem you want solved to the list; the team picks the top 3 in the meeting")
+    return out
+
+
+def insights():
+    """Things the numbers say, flagged as likely problems to solve (rules first; nothing is invented)."""
+    out = []
+    for m in frappe.get_all("Scorecard Measurable", filters={"active": 1}, fields=["name", "title", "goal", "goal_type", "owner_member"]):
+        e = frappe.get_all("Scorecard Entry", filters={"measurable": m.name}, fields=["value"], order_by="week_start desc", limit=2)
+        if len(e) == 2 and m.goal is not None:
+            below = lambda v: (v < m.goal) if (m.goal_type or "At least") == "At least" else (v > m.goal)  # noqa: E731
+            if all(below(x.value) for x in e):
+                out.append(f"{m.title} off target 2 weeks running ({m.owner_member})")
+    for r in frappe.get_all("Rock", filters={"status": "Off track"}, fields=["title", "owner_member"]):
+        out.append(f"90-day priority off track: {r.title} ({r.owner_member})")
+    return out[:8]
+
+
+@frappe.whitelist()
+def pack(target):
+    me = require_leader()
+    return build_pack(me, target)
+
+
+def build_pack(member, target):
+    from gassit_traction.api.sessions import window
+    kind, _, ref = target.partition(":")
+    if kind == "session":
+        s = frappe.get_doc("EOS Session", ref)
+        a, b = window(s)
+        return {"title": session_label(s.session_type), "date": str(s.session_date), "start": a, "end": b,
+                "agenda": agenda(ref, a, b), "my_part": my_part(member, target), "questions": questions(target),
+                "reading_ready": s.status == "Pre-read", "facilitator": s.facilitator}
+    w = _weekly_next()
+    if not w:
+        frappe.throw("The weekly meeting is not set up yet.")
+    return {"title": "Weekly meeting", "date": w["date"], "start": w["start"], "end": w["end"], "agenda": agenda("weekly", w["start"], w["end"]),
+            "my_part": my_part(member, "l10:weekly"), "questions": questions("l10:weekly"), "insights": insights(),
+            "problems": [i.title for i in frappe.get_all("EOS Issue", filters={"status": "Open", "list_type": "Leadership"}, fields=["title"], limit=15)],
+            "facilitator": w["facilitator"]}

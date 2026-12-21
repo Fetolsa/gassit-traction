@@ -70,6 +70,8 @@ export function L10() {
   const [sec, setSec] = useState<number[]>(m?.seconds?.length === 7 ? m.seconds : [0, 0, 0, 0, 0, 0, 0])
   const [run, setRun] = useState(false)
   const [rt, setRt] = useState<Record<string, string>>({})
+  const [why, setWhy] = useState<Record<string, string>>({})
+  const [msgs, setMsgs] = useState<string[]>(['']), [noMsg, setNoMsg] = useState(false)
   const [hl, setHl] = useState(''), [hk, setHk] = useState('Customer')
   const [summary, setSummary] = useState('')
   const saved = useRef(0)
@@ -126,18 +128,30 @@ export function L10() {
       <div className="row" style={{ marginTop: 8 }}><div className="seg">{['On track', 'Off track'].map(k => <button key={k} className={r.status === k ? 'on' : ''} onClick={() => act('api.tools.set_rock_status', { rock: r.name, status: k })}>{k}</button>)}</div>
         {r.status === 'Off track' && !r.raised_as_issue && <button onClick={() => act('api.tools.rock_to_issue', { rock: r.name }, 'Added to the list of problems.')}>Drop to issues</button>}</div></li>)}</ul></>
     if (seg === 4) {
-      const L = (st.todos || []).filter((d: any) => d.from_meeting !== m.name)
+      const wk = new Date(Date.now() - 8 * 86400000).toISOString().slice(0, 10)
+      const L = (st.todos || []).filter((d: any) => d.from_meeting !== m.name && (d.status === 'Open' || d.due_date >= wk))
       body = <><h3>7-day action list: {rate(L)}% done</h3><ul className="lst">{L.length ? L.map((d: any) => <TodoRow key={d.name} d={d} />) : <li className="m">No 7-day actions from last week.</li>}</ul></>
     }
     if (seg === 5) body = <><h3>Spot it, discuss it, solve it</h3><p className="sub">Pick the top 3 and work them in order. Each solved issue leaves a 7-day action.</p><IssueList ids meeting={m.name} /></>
-    if (seg === 6) body = <><h3>Conclude</h3><ul className="lst">{(st.todos || []).filter((d: any) => d.from_meeting === m.name).map((d: any) =>
-      <li key={d.name}><span className="t">{d.title}</span> <span className="m">· {d.owner_member} · due {fd(d.due_date)}</span></li>)}</ul>
-      <p className="m" style={{ margin: '16px 0 4px' }}>Rate the meeting, 1 to 10</p>
+    if (seg === 6) {
+      const low = st.leaders.filter((a: string) => rt[a] && +rt[a] < 8)
+      const ok = st.leaders.some((a: string) => rt[a]) && low.every((a: string) => (why[a] || '').trim()) && (noMsg || msgs.some(x => x.trim()))
+      body = <><h3>Conclude</h3>
+      <p className="m" style={{ margin: '0 0 4px' }}>1. Repeat back the new 7-day actions, owner by owner</p>
+      <ul className="lst">{(st.todos || []).filter((d: any) => d.from_meeting === m.name).map((d: any) =>
+        <li key={d.name}><span className="t">{d.title}</span> <span className="m">· {d.owner_member} · due {fd(d.due_date)}</span></li>)}</ul>
+      <p className="m" style={{ margin: '16px 0 4px' }}>2. What do we tell the rest of the team? Each leader passes these on within 24 hours.</p>
+      {msgs.map((x, i) => <div className="row" key={i}><input value={x} maxLength={200} placeholder="e.g. Ipaja hub opens on Saturdays from next week" onChange={e => { const y = [...msgs]; y[i] = e.target.value; setMsgs(y) }} /></div>)}
+      <div className="row"><button className="lk" onClick={() => setMsgs([...msgs, ''])}>Add another message</button>
+        <label className="ck"><input type="checkbox" checked={noMsg} onChange={e => setNoMsg(e.target.checked)} /><span>Nothing to pass on this week</span></label></div>
+      <p className="m" style={{ margin: '16px 0 4px' }}>3. Rate the meeting, 1 to 10. Below 8? Say why, so the next one is better.</p>
       <div className="rt">{st.leaders.map((a: string) => <label key={a}>{a}<input type="number" min={1} max={10} inputMode="numeric" value={rt[a] || ''} onChange={e => setRt({ ...rt, [a]: e.target.value })} /></label>)}</div>
-      <button className="pri" disabled={busy} onClick={async () => {
-        const r = await act('api.tools.close_meeting', { meeting: m.name, ratings: rt })
+      {low.map((a: string) => <label key={a}>Why {rt[a]}, {a}?<input value={why[a] || ''} maxLength={200} onChange={e => setWhy({ ...why, [a]: e.target.value })} /></label>)}
+      <button className="pri" disabled={busy || !ok} onClick={async () => {
+        const r = await act('api.tools.close_meeting', { meeting: m.name, ratings: rt, reasons: why, messages: msgs.filter(x => x.trim()), no_messages: noMsg ? 1 : 0 })
         if (r) { setRun(false); setSummary(String(r)); notify('Weekly meeting closed. Summary sent.') }
       }}>Close meeting and send summary</button></>
+    }
   }
 
   return <>

@@ -36,6 +36,10 @@ def numbers_due():
 
 def daily():
     d = getdate(today())
+    try:
+        escalate_todos()
+    except Exception:  # noqa: BLE001
+        frappe.log_error(title="Gassit Way: moving old actions to problems failed")
     # EOS session input due in 3 days or tomorrow
     for s in frappe.get_all("EOS Session", filters={"input_due": ["in", [add_days(d, 3), add_days(d, 1)]], "status": ["in", ["Booked", "Input"]]}, pluck="name"):
         missing = [m for m in leaders() if not frappe.db.get_value("EOS Session Input", {"session": s, "member": m}, "submitted")]
@@ -60,3 +64,21 @@ def daily():
     if current_step() >= 3 and s.l10_day and d.strftime("%A") == s.l10_day:
         _send_each(leaders(), "l10_reminder")
     frappe.db.commit()
+
+
+def escalate_todos():
+    """EOS: a 7-day action still not done after two weekly meetings drops to the problems list, so the team solves
+    whatever is in the way instead of carrying it forever."""
+    from frappe.utils import add_days, getdate, now_datetime
+    from gassit_traction.eos import activity
+    cut = add_days(getdate(now_datetime()), -14)
+    for t in frappe.get_all("EOS Todo", filters={"status": ["in", ["Open", "Not done"]], "creation": ["<", cut]},
+                            fields=["name", "title", "owner_member", "due_date"]):
+        if frappe.db.exists("EOS Issue", {"source_doctype": "EOS Todo", "source_name": t.name}):
+            continue
+        frappe.get_doc({"doctype": "EOS Issue", "title": f"Not done after 2 weeks: {t.title}"[:140], "owner_member": t.owner_member,
+                        "raised_by": t.owner_member, "list_type": "Leadership", "source": "To-do", "source_doctype": "EOS Todo",
+                        "source_name": t.name, "details": f"7-day action owned by {t.owner_member}, due {t.due_date}."}).insert(ignore_permissions=True)
+        frappe.db.set_value("EOS Todo", t.name, "status", "Not done")
+        activity.tell(f"“{t.title}” ({t.owner_member}) was not done after 2 weeks, so it moved to the problems list for the next weekly meeting.",
+                      url="/traction/#issues")

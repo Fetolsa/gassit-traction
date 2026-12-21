@@ -303,11 +303,18 @@ def measurable_to_issue(measurable):
 
 
 @frappe.whitelist(methods=["POST"])
-def close_meeting(meeting, ratings):
+def close_meeting(meeting, ratings, reasons=None, messages=None, no_messages=0):
     me = require_leader()
     r = {k: int(v) for k, v in (frappe.parse_json(ratings) or {}).items() if str(v).isdigit() and 1 <= int(v) <= 10}
     if not r:
         frappe.throw("Rate the meeting before closing.")
+    why = {k: str(v).strip() for k, v in (frappe.parse_json(reasons) or {}).items() if str(v or "").strip()}
+    low = [k for k, v in r.items() if v < 8 and not why.get(k)]
+    if low:
+        frappe.throw(f"Anything below 8 needs a reason, so the next meeting can be better: {', '.join(low)}.")
+    msgs = [str(x).strip() for x in (frappe.parse_json(messages) or []) if str(x or "").strip()]
+    if not msgs and not int(no_messages or 0):
+        frappe.throw("Agree what to tell the rest of the team, or tick that there is nothing to pass on this week.")
     d = frappe.get_doc("L10 Meeting", meeting)
     d.set("ratings", [{"member": k, "rating": v} for k, v in r.items() if k in leaders()])
     d.average_rating = round(sum(r.values()) / len(r), 1)
@@ -316,7 +323,9 @@ def close_meeting(meeting, ratings):
     solved = frappe.get_all("EOS Issue", filters={"status": "Solved", "closed_on": today()}, pluck="title")
     off = frappe.get_all("Rock", filters={"status": "Off track", "quarter": settings().quarter}, fields=["title", "owner_member"])
     lines = ["Gassit weekly meeting summary, " + str(d.meeting_date), "", "90-day priorities off track:"] + [f"- {x.title} ({x.owner_member})" for x in off] + ["", "Problems solved:"] + \
-        [f"- {t}" for t in solved] + ["", "New 7-day actions:"] + [f"- {t.title}: {t.owner_member}, due {t.due_date}" for t in new_todos] + ["", f"Meeting rating: {d.average_rating}"]
+        [f"- {t}" for t in solved] + ["", "New 7-day actions:"] + [f"- {t.title}: {t.owner_member}, due {t.due_date}" for t in new_todos] + ["", "To tell the rest of the team (each leader passes these on to their people within 24 hours):"] + \
+        ([f"- {x}" for x in msgs] or ["- Nothing this week"]) + ["", f"Meeting rating: {d.average_rating}"] + \
+        ([f"- {k} gave {r[k]}: {why[k]}" for k in r if r[k] < 8] if any(v < 8 for v in r.values()) else [])
     d.summary = "\n".join(lines)
     d.save(ignore_permissions=True)
     messaging.send(leaders(), "WhatsApp and email", "l10_summary", sent_by=me, extra_email_body=d.summary)

@@ -19,6 +19,17 @@ SESSION_NAMES = {"Focus Day": "Set-up Day", "Vision Building Day 1": "Vision Day
                  "Quarterly": "Quarterly review", "Annual": "Annual planning"}
 
 
+def resolve_target(target):
+    """The weekly meeting has one record per week: a call or recording started from the Meetings card ("l10:weekly")
+    belongs to this week's open weekly meeting, so its notes land in that meeting's summary."""
+    if target == "l10:weekly":
+        m = frappe.get_all("L10 Meeting", filters={"status": "Open"}, pluck="name", order_by="creation desc", limit=1) \
+            or frappe.get_all("L10 Meeting", filters={"meeting_date": frappe.utils.today()}, pluck="name", limit=1)
+        if m:
+            return f"l10:{m[0]}"
+    return target
+
+
 def session_label(session_type):
     return SESSION_NAMES.get(session_type, session_type)
 

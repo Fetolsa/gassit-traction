@@ -28,7 +28,7 @@ def _room(target):
 
 def _facilitator(target, me):
     kind, _, ref = target.partition(":")
-    if is_approver(me) or kind == "room":  # in the Leadership room any leader can record or mute
+    if is_approver(me) or kind in ("room", "meet"):  # in a problem meeting any leader can record or mute
         return True
     if kind == "l10":
         return frappe.db.get_single_value("Traction Settings", "l10_facilitator") == me
@@ -59,6 +59,8 @@ def enabled():
 @frappe.whitelist(methods=["POST"])
 def join(target):
     me = require_leader()
+    from gassit_traction.eos.common import resolve_target
+    target = resolve_target(target)
     url, key, secret, _ = _cfg()
     room, title = _room(target)
     fac = _facilitator(target, me)
@@ -68,7 +70,7 @@ def join(target):
     return {"url": url, "token": token, "room": room, "title": title, "me": me, "facilitator": fac, "recording": _active(target)}
 
 
-WHERE = {"l10": "#l10", "room": "#home", "session": "#team"}
+WHERE = {"l10": "#l10", "room": "#home", "session": "#team", "meet": "#home"}
 
 
 def _announce(target, room, title, me):
@@ -97,6 +99,8 @@ def _announce(target, room, title, me):
 def status(target):
     """Who is in this meeting's call right now (empty when nobody is)."""
     require_leader()
+    from gassit_traction.eos.common import resolve_target
+    target = resolve_target(target)
     try:
         _, key, secret, api = _cfg()
     except Exception:  # noqa: BLE001
@@ -115,6 +119,8 @@ def status(target):
 @frappe.whitelist(methods=["POST"])
 def mute(target, identity, track_sid):
     me = require_leader()
+    from gassit_traction.eos.common import resolve_target
+    target = resolve_target(target)
     if not _facilitator(target, me):
         frappe.throw("Only the facilitator can mute others.")
     _, key, secret, api = _cfg()
@@ -131,6 +137,8 @@ def mute(target, identity, track_sid):
 @frappe.whitelist(methods=["POST"])
 def record_start(target):
     me = require_leader()
+    from gassit_traction.eos.common import resolve_target
+    target = resolve_target(target)
     if not _facilitator(target, me):
         frappe.throw("Only the facilitator starts the recording.")
     _, title = _room(target)

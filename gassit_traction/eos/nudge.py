@@ -71,7 +71,7 @@ def pending_full(member):
                 if not voted(member):
                     n = sum(1 for x in L if voted(x))
                     out.append((f"vote:{s.name}", f"vote on the {name} dates by {by}",
-                                f"{n} of {len(L)} leaders have voted, and the date can only be confirmed when everyone has"))
+                                f"{n} of {len(L)} leaders have voted; the date is locked once {__import__('gassit_traction.api.sessions', fromlist=['quorum']).quorum()} have"))
                 elif ap and sum(1 for x in L if voted(x)) >= __import__("gassit_traction.api.sessions", fromlist=["quorum"]).quorum():
                     out.append((f"confirm:{s.name}", f"lock the {name} date"))
         if s.name == "fd" and not s.facilitator:
@@ -90,11 +90,52 @@ def pending_full(member):
                 out.append((f"together:{s.name}", f"bring the {name} preparation together"))
         if s.session_date and s.status == "Pre-read":
             out.append((f"reading:{s.name}", f"read the {name} reading"))
+        if s.session_date and doc.time_change:
+            import json as _j
+            tc = _j.loads(doc.time_change)
+            if tc.get("state") == "open" and member not in tc.get("votes", {}):
+                from gassit_traction.api.sessions import ampm
+                out.append((f"time:{s.name}", f"approve or reject {tc['by']}'s new time for the {name}: {ampm(tc['start'])} to {ampm(tc['end'])} Lagos time"))
+    out += _after_meetings(member)
     if ap and step < 8:
         from gassit_traction.eos.gates import gates_ok
         if gates_ok(step):
             from gassit_traction.eos.common import STEPS
             out.append((f"signoff:{step}", f"sign off step {step}: {STEPS[step]['title']}"))
+    return out
+
+
+def notes_owner(target, recorder):
+    """Who checks a recording's draft notes: the meeting's facilitator, else whoever started it, else whoever recorded."""
+    from gassit_traction.eos.common import resolve_target
+    kind, _, ref = resolve_target(target).partition(":")
+    who = None
+    if kind == "l10":
+        who = frappe.db.get_value("L10 Meeting", ref, "facilitator") or frappe.db.get_single_value("Traction Settings", "l10_facilitator")
+    elif kind == "session":
+        who = frappe.db.get_value("EOS Session", ref, "facilitator")
+    elif kind == "meet":
+        who = frappe.db.get_value("Gassit Meeting", ref, "started_by")
+    return who if who in leaders() else recorder
+
+
+def _after_meetings(member):
+    """What a meeting leaves behind: notes to check, and 7-day actions past their due date to mark done or not done."""
+    import json as _j
+    from frappe.utils import add_days, getdate
+    out = []
+    for r in frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "status": "Done", "modified": ["<", now_datetime() - timedelta(hours=1)],
+                                                         "creation": [">", add_days(now_datetime(), -14)]},
+                            fields=["name", "title", "target", "member", "notes", "accepted"]):
+        if notes_owner(r.target, r.member) != member:
+            continue
+        n, acc = _j.loads(r.notes or "{}"), set(_j.loads(r.accepted or "[]"))
+        left = [i for k in ("todos", "issues", "headlines") for i in (n.get(k) or []) if i["id"] not in acc]
+        if left:
+            out.append((f"notes:{r.name}", f"check the notes from the {r.title} recording ({len(left)} drafted item{'s' if len(left) != 1 else ''} to add or dismiss)"))
+    for t in frappe.get_all("EOS Todo", filters={"owner_member": member, "status": "Open", "due_date": ["<", getdate(now_datetime())]},
+                            fields=["name", "title"], order_by="due_date asc", limit=3):
+        out.append((f"todo:{t.name}", f"mark your 7-day action “{t.title[:80]}” done or not done"))
     return out
 
 
@@ -123,6 +164,9 @@ WHY = {
     "propose": "the leaders then vote on them",
     "confirm": "enough leaders have voted; pick the exact time and everyone is told at once",
     "together": "everyone has handed in, so the reading can be prepared",
+    "time": "the time only changes if enough of the team approves, and it stays inside the agreed window",
+    "notes": "nothing from the recording becomes an action or problem until someone checks it, and you facilitated",
+    "todo": "it was due; an action still not done after 2 weeks moves to the problems list for the team to solve",
 }
 
 
@@ -315,7 +359,7 @@ def _one(member, now):
         if now - get_datetime(first.sent_on) >= ESCALATE and not first.escalated:
             frappe.db.set_value("Gassit Nudge", first.name, "escalated", 1, update_modified=False)
             name = frappe.db.get_value("Traction Member", member, "member_name") or member
-            for a in activity.recipients(member):
+            for a in activity.recipients(member, admins_only=True):
                 activity.tell(f"{name} still hasn't done this after 24 hours: {t}. A quick call may help.", actor=member, only=a)
     # Send now?
     if not _daytime(member):

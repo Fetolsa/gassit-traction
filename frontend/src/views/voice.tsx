@@ -93,7 +93,7 @@ export function VoiceAnswer({ session, question, onText }: { session: string; qu
 const Mic = () => <svg viewBox="0 0 24 24" aria-hidden="true" className="micic"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
 
 /* ---------------- A meeting, recorded on one device ---------------- */
-export function MeetingRecorder({ target, label, quiet }: { target: string; label: string; quiet?: boolean }) {
+export function MeetingRecorder({ target, label, quiet, reviewOnly }: { target: string; label: string; quiet?: boolean; reviewOnly?: boolean }) {
   const { st, toast, refresh } = useApp()
   const [list, setList] = useState<any[]>([])
   const [recName, setRecName] = useState<string | null>(null)
@@ -148,7 +148,7 @@ export function MeetingRecorder({ target, label, quiet }: { target: string; labe
   if (quiet && !recName && !open) {
     const show = list.filter(needs)
     return <>{show.filter(x => x.status !== 'Recording').map(x => <div className="card" key={x.name}><h3 style={{ margin: 0 }}>Notes to check</h3><RecordingNotes r={x} onChange={() => { load(); refresh() }} /></div>)}
-      <button className="lk" style={{ margin: '0 0 12px' }} onClick={() => setOpen(true)}>Recording a meeting in person?</button></>
+      {!reviewOnly && <button className="lk" style={{ margin: '0 0 12px' }} onClick={() => setOpen(true)}>Recording {label}?</button>}</>
   }
   return <div className="card">
     <div className="hd"><h3 style={{ margin: 0 }}>Record {label}</h3>{recName && <span className="tag warn"><span className="dot" />Recording</span>}</div>

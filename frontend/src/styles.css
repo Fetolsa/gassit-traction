@@ -317,3 +317,6 @@ tr.mine th,tr.mine td{background:rgba(143,211,255,.12)}tr.mine th{color:var(--sk
 .slim{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid var(--ln);border-radius:14px;margin-bottom:12px;background:var(--pn)}.slim>div{display:flex;flex-direction:column;gap:2px}.slim .m{font-size:13px}
 .ico{background:transparent;border:1px solid var(--ln);border-radius:12px;width:42px;height:42px;padding:0;display:grid;place-items:center;flex:none}.ico svg{width:20px;height:20px;fill:none;stroke:var(--mut);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lockbox{border-top:1px solid var(--ln);margin-top:10px;padding-top:12px}.lockbox label{display:block}
+.hub .mt{border-top:1px solid var(--ln);padding-top:12px;margin-top:12px}.hub .mt .t{font-weight:700}.hub .mt>.row{margin-top:8px}
+.pack{background:var(--dk);border-radius:12px;padding:12px;margin-top:10px}.pack h4{margin:12px 0 6px}.pack h4:first-child{margin-top:0}.pack ul{margin:0;padding-left:18px}.pack li{margin:4px 0}
+.tc{border:1px solid var(--am);border-radius:12px;padding:10px 12px;margin:8px 0}

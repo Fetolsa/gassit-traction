@@ -132,7 +132,7 @@ def run():
         iss = tools.add_issue("Driver app has no delivered time")
         tools.set_top_three(iss, 1)
         tools.solve_issue(iss, "Add delivered-time field", "Tolu", mt)
-        tools.close_meeting(mt, frappe.as_json({m: 8 for m in L}))
+        tools.close_meeting(mt, frappe.as_json({m: 8 for m in L}), no_messages=1)
         log.append(f"step 3 gates: {[ok for _, ok in gates(3)]}"); log.append(f"-> {_sign()}")
 
         # Step 4: Scorecard
@@ -177,7 +177,7 @@ def run():
         _as("Lami")
         for _ in range(12):
             mt = tools.start_meeting()
-            tools.close_meeting(mt, frappe.as_json({m: 9 for m in L}))
+            tools.close_meeting(mt, frappe.as_json({m: 9 for m in L}), no_messages=1)
         tools.mark_quarterly_held()
         cv = [x.strip() for x in (frappe.db.get_single_value("VTO", "core_values") or "").splitlines() if x.strip()]
         for mm in L:
