@@ -1,4 +1,4 @@
-import { CallBar } from './views/call'
+import { CallBar, ScreenView } from './views/call'
 import { Quarter } from './views/quarter'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { call, login, logout, user } from './api'
@@ -145,6 +145,7 @@ export default function App() {
           <button className="av" aria-label="Profile" onClick={() => setSheet({ k: 'prof' })}>{st.me.name.slice(0, 2)}</button>
         </header>
         <main>{waiting ? <Waiting /> : unl(v) ? <V /> : <LockedView v={v} />}</main>
+        <ScreenView />
         <CallBar />
         {!waiting && <nav className="bn">{NAVB.map(([k, l, p]) =>
           <a key={k} href={'#' + k} onClick={e => { e.preventDefault(); nav(k) }} className={`${k === bv ? 'on' : ''} ${k !== 'more' && !unl(k) ? 'lkd' : ''}`}>

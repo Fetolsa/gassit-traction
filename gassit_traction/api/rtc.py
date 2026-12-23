@@ -65,7 +65,7 @@ def join(target):
     room, title = _room(target)
     fac = _facilitator(target, me)
     token = _jwt(key, secret, me, me, {"room": room, "roomJoin": True, "canPublish": True, "canSubscribe": True,
-                                       "canPublishData": True, "canPublishSources": ["microphone"]})
+                                       "canPublishData": True, "canPublishSources": ["microphone", "screen_share", "screen_share_audio"]})
     _announce(target, room, title, me)
     return {"url": url, "token": token, "room": room, "title": title, "me": me, "facilitator": fac, "recording": _active(target)}
 

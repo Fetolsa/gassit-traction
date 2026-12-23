@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Participant, RemoteParticipant, Room, RoomEvent, Track } from 'livekit-client'
 import { call } from '../api'
 import { useApp } from '../ctx'
@@ -45,8 +45,8 @@ type P = { id: string; name: string; muted: boolean; speaking: boolean; hand: bo
 
 /* One call for the whole app. It lives outside the pages, so moving between pages never drops it;
    a small bar stays on screen on every page while you are in a call. */
-type S = { room: Room | null; target: string; label: string; where: string; info: any; ps: P[]; hands: Record<string, boolean>; rec: string | null; secs: number; joining: boolean }
-let S0: S = { room: null, target: '', label: '', where: '', info: null, ps: [], hands: {}, rec: null, secs: 0, joining: false }
+type S = { screen: { who: string; track: any } | null; sharing: boolean; big: boolean; room: Room | null; target: string; label: string; where: string; info: any; ps: P[]; hands: Record<string, boolean>; rec: string | null; secs: number; joining: boolean }
+let S0: S = { screen: null, sharing: false, big: true, room: null, target: '', label: '', where: '', info: null, ps: [], hands: {}, rec: null, secs: 0, joining: false }
 const subs = new Set<() => void>()
 const set = (p: Partial<S>) => { S0 = { ...S0, ...p }; subs.forEach(f => f()) }
 const useCall = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f) }, () => S0)
@@ -66,7 +66,7 @@ const startTrack = async (r: Room, parent: string) => {
   try { await t.start(parent) } catch { track = null }
 }
 const stopTrack = async () => { const t = track; track = null; await t?.stop() }
-const cleanup = () => { lock?.release?.(); lock = null; clearInterval(clock); audioBox().replaceChildren(); set({ room: null, rec: null, target: '', hands: {}, ps: [] }) }
+const cleanup = () => { lock?.release?.(); lock = null; clearInterval(clock); audioBox().replaceChildren(); set({ room: null, rec: null, target: '', hands: {}, ps: [], screen: null, sharing: false }) }
 
 async function joinCall(target: string, label: string) {
   if (S0.room) { if (S0.target === target) return; await leaveCall() }
@@ -74,8 +74,12 @@ async function joinCall(target: string, label: string) {
   try {
     const j = await call('api.rtc.join', { target })
     const r = new Room({ adaptiveStream: true, dynacast: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
-    r.on(RoomEvent.TrackSubscribed, (t) => { if (t.kind === Track.Kind.Audio) { const el = t.attach(); el.setAttribute('data-gw', '1'); audioBox().appendChild(el) } })
-      .on(RoomEvent.TrackUnsubscribed, (t) => { t.detach().forEach(el => el.remove()) })
+    r.on(RoomEvent.TrackSubscribed, (t, _pub, p) => {
+        if (t.kind === Track.Kind.Audio) { const el = t.attach(); el.setAttribute('data-gw', '1'); audioBox().appendChild(el) }
+        else if (t.source === Track.Source.ScreenShare) { set({ screen: { who: p.name || p.identity, track: t }, big: true }) }
+      })
+      .on(RoomEvent.TrackUnsubscribed, (t) => { t.detach().forEach(el => el.remove()); if (S0.screen?.track === t) set({ screen: null }) })
+      .on(RoomEvent.LocalTrackUnpublished, (pub) => { if (pub.source === Track.Source.ScreenShare) set({ sharing: false }) })
       .on(RoomEvent.ParticipantConnected, () => refresh(r)).on(RoomEvent.ParticipantDisconnected, () => refresh(r))
       .on(RoomEvent.ActiveSpeakersChanged, () => refresh(r)).on(RoomEvent.TrackMuted, () => refresh(r)).on(RoomEvent.TrackUnmuted, () => refresh(r))
       .on(RoomEvent.LocalTrackPublished, () => refresh(r))
@@ -106,6 +110,13 @@ async function leaveCall() {
   cleanup()
 }
 window.addEventListener('pagehide', () => { S0.room?.disconnect() })
+const canShare = () => !!(navigator.mediaDevices as any)?.getDisplayMedia
+const toggleShare = async () => {
+  const r = S0.room; if (!r) return
+  if (S0.screen && !S0.sharing) { toastFn(`${S0.screen.who} is sharing. Ask them to stop first.`, 'Screen'); return }
+  try { await r.localParticipant.setScreenShareEnabled(!S0.sharing, { audio: false, resolution: { width: 1920, height: 1080, frameRate: 5 } } as any); set({ sharing: !S0.sharing }) }
+  catch (e: any) { if (e?.name !== 'NotAllowedError') toastFn(e.message || 'Could not share the screen.', 'Screen', true) }
+}
 const send = (m: any) => S0.room?.localParticipant.publishData(enc.encode(JSON.stringify(m)), { reliable: true })
 const toggleMute = async () => { const r = S0.room; if (!r) return; await r.localParticipant.setMicrophoneEnabled(!r.localParticipant.isMicrophoneEnabled); refresh(r) }
 const toggleHand = () => { const me = S0.info?.me; const v = !S0.hands[me]; set({ hands: { ...S0.hands, [me]: v } }); send({ t: 'hand', on: v }) }
@@ -121,6 +132,27 @@ const recordStop = async () => {
   catch (e: any) { toastFn(e.message, 'Recording', true) }
 }
 
+/** What someone is sharing: large on any page, can be shrunk to a corner or made full screen. */
+export function ScreenView() {
+  const c = useCall()
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const t = c.screen?.track, d = box.current
+    if (!t || !d) return
+    const el = t.attach() as HTMLVideoElement; el.playsInline = true; el.muted = true; el.style.width = '100%'; el.style.height = '100%'; el.style.objectFit = 'contain'
+    d.replaceChildren(el)
+    return () => { t.detach(el); el.remove() }
+  }, [c.screen?.track, c.big])
+  if (!c.room || !c.screen) return null
+  return <div className={'screenview' + (c.big ? ' big' : '')}>
+    <div className="sv-h"><span><b>{c.screen.who}</b> is sharing</span>
+      <span className="row" style={{ margin: 0 }}>
+        <button className="lk" onClick={() => box.current?.requestFullscreen?.().catch(() => {})}>Full screen</button>
+        <button className="lk" onClick={() => set({ big: !c.big })}>{c.big ? 'Shrink' : 'Enlarge'}</button></span></div>
+    <div ref={box} className="sv-v" onClick={() => !c.big && set({ big: true })} />
+  </div>
+}
+
 /** The small bar that follows you around the app while you are in a call. */
 export function CallBar() {
   const c = useCall(), { toast } = useApp()
@@ -133,6 +165,7 @@ export function CallBar() {
     <div className="cb-t"><b>{c.label}</b> <span className="m">{mmss(c.secs)} · {c.ps.length} in the call{c.rec ? ' · recording' : ''}{speaking.length ? ` · ${speaking.join(', ')} speaking` : ''}</span></div>
     <div className="row">
       {hash !== c.where && <button className="lk" onClick={() => { location.hash = c.where }}>Back to the meeting</button>}
+      {canShare() && <button className={c.sharing ? 'pri' : ''} onClick={toggleShare}>{c.sharing ? 'Stop sharing' : 'Share screen'}</button>}
       <button className={me?.muted ? 'pri' : ''} onClick={toggleMute}>{me?.muted ? 'Unmute' : 'Mute'}</button>
       <button className="lk" onClick={leaveCall}>Leave</button></div>
   </div>
@@ -175,8 +208,10 @@ export function CallPanel({ target, label }: { target: string; label: string }) 
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button className={me?.muted ? 'pri' : ''} onClick={toggleMute}>{me?.muted ? 'Unmute' : 'Mute'}</button>
         <button onClick={toggleHand}>{c.hands[c.info?.me] ? 'Lower hand' : 'Raise hand'}</button>
+        {canShare() && <button className={c.sharing ? 'pri' : ''} onClick={toggleShare}>{c.sharing ? 'Stop sharing' : 'Share screen'}</button>}
         {c.info?.facilitator && (c.rec ? <button onClick={recordStop}>Stop recording</button> : <button onClick={recordStart}>Record the meeting</button>)}
         <button className="lk" onClick={leaveCall}>Leave</button></div>
-      <p className="m" style={{ marginTop: 8 }}>You can move around the app: the call stays on, with a bar at the bottom of every page.</p></>}
+      <p className="m" style={{ marginTop: 8 }}>You can move around the app: the call stays on, with a bar at the bottom of every page.
+        {canShare() ? ' To show a document, press Share screen and pick the window or tab with it open.' : ' Screen sharing works from a computer; on a phone you can watch what others share.'}</p></>}
   </div>
 }
