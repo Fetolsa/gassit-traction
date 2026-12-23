@@ -19,10 +19,14 @@ from gassit_traction.eos.common import current_member, current_step, is_approver
 # ---------------- EOS agendas ----------------
 AGENDAS = {
     # Set-up Day (EOS Focus Day): share of the time for each part
-    "fd": [("Check-in: best news, expectations for today", 5), ("Hitting the ceiling: why we need one way of running Gassit", 10),
-           ("Who does what: the roles chart, one owner per seat", 30), ("90-day priorities: 3 to 7 for the company, each owned", 20),
-           ("Meeting rhythm: our weekly meeting, same day and time", 10), ("Weekly numbers: 5 to 15, one owner each", 15),
-           ("Questions from the team", 5), ("Next steps, and rate the day 1 to 10", 5)],
+    "fd": [("Check-in: name, best personal and business news, what you expect from today", 5),
+           ("Hitting the ceiling: the 5 leadership abilities (simplify, delegate and elevate, predict, systemise, structure)", 10),
+           ("Who does what (Accountability Chart): structure first, then names; one person per seat; gets it, wants it, has the capacity", 30),
+           ("90-day priorities (Rocks): brainstorm, then keep, kill or combine; 3 to 7 for the company, then each leader's own", 20),
+           ("Meeting rhythm (Meeting Pulse): the weekly meeting agenda, how we solve problems (identify, discuss, solve), day and time", 15),
+           ("Weekly numbers (Scorecard): 5 to 15 numbers, each with one owner and a weekly goal", 15),
+           ("Next steps: preparation for Vision Day 1, and its date", 3),
+           ("Conclude: feedback, were expectations met, rate the day 1 to 10", 2)],
     "v5": [("Check-in", 5), ("Review the Set-up Day tools", 15), ("Core values: what we stand for", 25),
            ("Core focus: our purpose and niche", 20), ("10-year target", 15), ("Questions from the team", 10), ("Next steps and rating", 10)],
     "v6": [("Check-in", 5), ("Marketing strategy: who we serve, our uniques, our promise", 20), ("3-year picture", 20),

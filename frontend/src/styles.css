@@ -320,3 +320,6 @@ tr.mine th,tr.mine td{background:rgba(143,211,255,.12)}tr.mine th{color:var(--sk
 .hub .mt{border-top:1px solid var(--ln);padding-top:12px;margin-top:12px}.hub .mt .t{font-weight:700}.hub .mt>.row{margin-top:8px}
 .pack{background:var(--dk);border-radius:12px;padding:12px;margin-top:10px}.pack h4{margin:12px 0 6px}.pack h4:first-child{margin-top:0}.pack ul{margin:0;padding-left:18px}.pack li{margin:4px 0}
 .tc{border:1px solid var(--am);border-radius:12px;padding:10px 12px;margin:8px 0}
+.callbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;width:min(680px,calc(100% - 20px));background:#0f5132;border:1px solid #2f9e6b;border-radius:14px;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 6px 24px rgba(0,0,0,.4)}
+.callbar .cb-t{min-width:0;flex:1}.callbar .m{color:#cfe9dc}.callbar .row{margin:0;gap:6px}
+@media(min-width:900px){.callbar{bottom:16px}}
