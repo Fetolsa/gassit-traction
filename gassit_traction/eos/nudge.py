@@ -103,6 +103,13 @@ def pending_full(member):
                 from gassit_traction.api.sessions import ampm
                 out.append((f"time:{s.name}", f"approve or reject {tc['by']}'s new time for the {name}: {ampm(tc['start'])} to {ampm(tc['end'])} Lagos time"))
     out += _after_meetings(member)
+    try:
+        from gassit_traction.api.hub import _review, review_answers, review_open
+        r = _review()
+        if review_open(r) and member in r["who"] and member not in review_answers(r):
+            out.append((f"review:{r['id']}", f"review the {r['title']}: suggest changes, or confirm no changes, by {r['due_text']}"))
+    except Exception:  # noqa: BLE001
+        pass
     if ap and step < 8:
         from gassit_traction.eos.gates import gates_ok
         if gates_ok(step):
@@ -171,6 +178,7 @@ WHY = {
     "confirm": "enough leaders have voted; pick the exact time and everyone is told at once",
     "together": "everyone has handed in, so the reading can be prepared",
     "qscore": "the quarterly review starts by scoring the quarter; deciding yours beforehand leaves the day for planning and solving",
+    "review": "the team agrees them in the next meeting; anything you suggest goes on the list for it",
     "time": "the time only changes if enough of the team approves, and it stays inside the agreed window",
     "notes": "nothing from the recording becomes an action or problem until someone checks it, and you facilitated",
     "todo": "it was due; an action still not done after 2 weeks moves to the problems list for the team to solve",

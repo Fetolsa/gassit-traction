@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, logout } from '../api'
 import { MeetingsHub } from './meetings'
+import { ReviewCard } from './review'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -123,7 +124,7 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
   for (const a of st.after_part || []) {
     const kind = String(a.key).split(':')[0]
     const hash = kind === 'todo' ? '#todos' : '#home'
-    out.push({ t: a.t, why: a.why ? a.why[0].toUpperCase() + a.why.slice(1) + '.' : undefined, go: () => { location.hash = hash; if (hash === '#home') window.scrollTo(0, 400) } })
+    out.push({ t: a.t, why: a.why ? a.why[0].toUpperCase() + a.why.slice(1) + '.' : undefined, go: () => { location.hash = hash; if (kind === 'review') document.getElementById('review')?.scrollIntoView({ behavior: 'smooth' }); else if (hash === '#home') window.scrollTo(0, 400) } })
   }
   if (ap && st.step < 8 && st.gates_ok) out.push({ t: `Sign off step ${st.step}: ${st.steps[st.step].title}`, why: 'Everything is ticked.', go: () => location.hash = '#' + st.steps[st.step].tool })
   return out
@@ -150,6 +151,7 @@ export function Home() {
         {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}><button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button></li>)}</ol>
           : <><b>You're all set for now</b><span className="m">We'll let you know when it's your turn.</span></>}
       </div>}
+      {st.me.leader && <ReviewCard />}
       {st.me.leader && <MeetingsHub />}
       <div className="card" style={{ gridColumn: '1/-1' }}>
         <span className="m">Where the team is · step {s} of 8</span><h3 style={{ margin: '2px 0 8px' }}>{st.steps[s].title}</h3>

@@ -376,3 +376,60 @@ def build_pack(member, target):
             "my_part": my_part(member, "l10:weekly"), "questions": questions("l10:weekly"), "insights": insights(),
             "problems": [i.title for i in frappe.get_all("EOS Issue", filters={"status": "Open", "list_type": "Leadership"}, fields=["title"], limit=15)],
             "facilitator": w["facilitator"]}
+
+
+# ---------------- A review the leaders must answer (e.g. the draft 2027 goals) ----------------
+# Set up with default gw_review = {"id", "title", "due" (Lagos datetime), "who": [...], "target", "sections": [[heading, text], ...]}.
+# Each person answers once: no changes, or a suggested change (which goes on the meeting's list). Nudged until answered.
+def _review():
+    import json as _j
+    raw = frappe.db.get_default("gw_review")
+    return _j.loads(raw) if raw else None
+
+
+def review_answers(r=None):
+    import json as _j
+    r = r or _review()
+    raw = frappe.db.get_default(f"gw_review_answers_{r['id']}") if r else None
+    return _j.loads(raw) if raw else {}
+
+
+def review_open(r):
+    return bool(r) and str(now_datetime()) < r["due"]
+
+
+@frappe.whitelist()
+def review():
+    me = require_leader()
+    r = _review()
+    if not r or me not in r["who"]:
+        return None
+    a = review_answers(r)
+    return dict(r, answers={k: {"answer": v["answer"]} for k, v in a.items()}, mine=a.get(me), open=review_open(r))
+
+
+@frappe.whitelist(methods=["POST"])
+def review_answer(answer, note=None):
+    import json as _j
+    me = require_leader()
+    r = _review()
+    if not r or me not in r["who"]:
+        frappe.throw("Nothing to review.")
+    if not review_open(r):
+        frappe.throw("The review has closed. Raise it in the meeting instead.")
+    note = (note or "").strip()
+    if answer not in ("ok", "change"):
+        frappe.throw("Confirm no changes, or suggest a change.")
+    if answer == "change" and len(note) < 5:
+        frappe.throw("Say what you would change.")
+    a = review_answers(r)
+    a[me] = {"answer": answer, "note": note[:1000], "when": str(now_datetime())}
+    frappe.db.set_default(f"gw_review_answers_{r['id']}", _j.dumps(a))
+    if answer == "change":
+        frappe.get_doc({"doctype": "EOS Issue", "title": f"{r['title']}: {note}"[:140], "details": note[:1000], "owner_member": me, "raised_by": me,
+                        "list_type": "Leadership", "source": "Before meeting", "for_meeting": r.get("target")}).insert(ignore_permissions=True)
+        activity.tell(f"{me} suggested a change to the {r['title']}: {note[:200]}", actor=me, url="/traction/#home")
+    else:
+        activity.tell(f"{me} reviewed the {r['title']}: no changes.", actor=me, url="/traction/#home")
+    left = [m for m in r["who"] if m not in a]
+    return {"left": left}
