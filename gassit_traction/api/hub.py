@@ -44,7 +44,16 @@ AGENDAS = {
 
 
 def agenda(kind, start, end):
-    """[(from, to, item)] with times shared out by EOS weighting and rounded to 5 minutes. The weekly meeting is fixed."""
+    """[(from, to, item)] with times shared out by EOS weighting and rounded to 5 minutes. The weekly meeting is fixed.
+    A session can carry its own agenda for one sitting (e.g. a follow-up part 2), in fixed minutes: default gw_agenda_<key>."""
+    import json as _j
+    own = frappe.db.get_default(f"gw_agenda_{kind}")
+    if own:
+        out, t = [], datetime.strptime(start, "%H:%M")
+        for label, m in _j.loads(own):
+            out.append((t.strftime("%H:%M"), (t + timedelta(minutes=m)).strftime("%H:%M"), label))
+            t += timedelta(minutes=m)
+        return out
     items = AGENDAS[kind]
     t0 = datetime.strptime(start, "%H:%M")
     if kind == "weekly":
