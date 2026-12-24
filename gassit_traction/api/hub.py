@@ -402,10 +402,13 @@ def review_open(r):
 def review():
     me = require_leader()
     r = _review()
-    if not r or me not in r["who"]:
+    if not r:
         return None
     a = review_answers(r)
-    return dict(r, answers={k: {"answer": v["answer"]} for k, v in a.items()}, mine=a.get(me), open=review_open(r))
+    author = me not in r["who"]
+    # Whoever is not asked to review (the author) sees who answered and what they suggested
+    return dict(r, answers={k: {"answer": v["answer"], "note": v.get("note") if (author or is_approver()) else None} for k, v in a.items()},
+                mine=a.get(me), open=review_open(r), author=author)
 
 
 @frappe.whitelist(methods=["POST"])

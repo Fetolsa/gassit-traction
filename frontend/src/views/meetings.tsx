@@ -161,3 +161,25 @@ function RunDay({ m }: { m: any }) {
     <details style={{ marginTop: 8 }}><summary className="m">Full agenda</summary><ul>{items.map((x: any, k: number) => <li key={x.a} style={{ fontWeight: k === i ? 700 : 400 }}>{ampm(x.a)} {x.label}</li>)}</ul></details>
   </div>
 }
+
+/* Top of Home: the next meeting within 2 days, what it covers, who runs it, and what to read first. */
+export function NextUp() {
+  const [o, setO] = useState<any>(null), [p, setP] = useState<any>(null), [more, setMore] = useState(false), [rv, setRv] = useState<any>(null)
+  useEffect(() => { call('api.hub.overview').then(setO).catch(() => {}); call('api.hub.review').then(setRv).catch(() => {}) }, [])
+  const m = o?.upcoming?.find((x: any) => at(x.date, x.end) > Date.now() && at(x.date, x.start) - Date.now() < 48 * 3600000)
+  useEffect(() => { if (m) call('api.hub.pack', { target: m.target }).then(setP).catch(() => {}) }, [m?.target])  // eslint-disable-line react-hooks/exhaustive-deps
+  if (!m) return null
+  const d = new Date(m.date + 'T12:00:00'), today = new Date().toISOString().slice(0, 10)
+  const when = m.date === today ? 'Today' : (at(m.date, '00:00') - Date.now() < 36 * 3600000 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'long' }))
+  return <div className="card upnext" style={{ gridColumn: '1/-1' }}>
+    <span className="m">Next meeting</span>
+    <h3 style={{ margin: '2px 0 4px' }}>{m.title}{m.kind === 'fd' && p?.agenda?.length <= 4 ? ', part 2' : ''}</h3>
+    <p style={{ margin: 0 }}><b>{when}</b>, {fd(m.date)} · {both(m.start, m.end, m.date)}</p>
+    {m.facilitator && <p className="m" style={{ margin: '2px 0 0' }}>{m.facilitator} facilitates</p>}
+    {p && <ol className="ag">{p.agenda.map(([a, , label]: string[]) => <li key={a}><span className="m">{ampm(a)}</span> {label}</li>)}</ol>}
+    <div className="row" style={{ flexWrap: 'wrap' }}>
+      {rv && rv.target === m.target && <button className="pri" onClick={() => document.getElementById('review')?.scrollIntoView({ behavior: 'smooth' })}>Read the draft 2027 goals</button>}
+      <button onClick={() => setMore(!more)}>{more ? 'Hide' : 'Add a question for the meeting'}</button></div>
+    {more && <Pack target={m.target} />}
+  </div>
+}

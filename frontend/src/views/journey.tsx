@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { call, logout } from '../api'
 import { MeetingsHub } from './meetings'
 import { ReviewCard } from './review'
+import { NextUp } from './meetings'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -86,8 +87,9 @@ function NudgeReport() {
 }
 
 /* What this person has to do now, and where to do it */
-export function myActions(st: any): { t: string; why?: string; go: () => void }[] {
-  const out: { t: string; why?: string; go: () => void }[] = []
+type Act = { t: string; why?: string; go: () => void; todo?: string }
+export function myActions(st: any): Act[] {
+  const out: Act[] = []
   const me = st.me.name, ap = !!st.me.approver, leader = !!st.me.leader
   if (st.me.is_administrator || st.me.board) return out
   if (leader && !st.me.committed) out.push({ t: 'Take the welcome tour and say “I\'m in”', why: 'About 3 minutes.', go: openTour })
@@ -124,6 +126,7 @@ export function myActions(st: any): { t: string; why?: string; go: () => void }[
   for (const a of st.after_part || []) {
     const kind = String(a.key).split(':')[0]
     const hash = kind === 'todo' ? '#todos' : '#home'
+    if (kind === 'todo') { const d = (st.todos || []).find((x: any) => x.name === String(a.key).split(':')[1]); out.push({ t: d ? d.title : a.t, why: d ? `7-day action, due ${fd(d.due_date)}. Done, or not done?` : undefined, todo: d?.name, go: () => {} }); continue }
     out.push({ t: a.t, why: a.why ? a.why[0].toUpperCase() + a.why.slice(1) + '.' : undefined, go: () => { location.hash = hash; if (kind === 'review') document.getElementById('review')?.scrollIntoView({ behavior: 'smooth' }); else if (hash === '#home') window.scrollTo(0, 400) } })
   }
   if (ap && st.step < 8 && st.gates_ok) out.push({ t: `Sign off step ${st.step}: ${st.steps[st.step].title}`, why: 'Everything is ticked.', go: () => location.hash = '#' + st.steps[st.step].tool })
@@ -146,9 +149,14 @@ export function Home() {
       <button className="ico" aria-label="Sign out" title="Sign out" onClick={async () => { await logout(); location.reload() }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" /></svg></button></div>
     <div className="hg">
+      {st.me.leader && <NextUp />}
       {!st.me.is_administrator && !st.me.board && <div className="card next" style={{ gridColumn: '1/-1' }}>
         <span className="m">Your part</span>
-        {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}><button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button></li>)}</ol>
+        {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}>{a.todo
+          ? <div className="ypt"><b>{a.t}</b>{a.why && <span>{a.why}</span>}<div className="row" style={{ marginTop: 8 }}>
+              <button className="pri" onClick={() => act('api.tools.set_todo_status', { todo: a.todo, status: 'Done' }, 'Marked done.')}>Done</button>
+              <button onClick={() => act('api.tools.set_todo_status', { todo: a.todo, status: 'Not done' }, 'Marked not done. It comes up in the next weekly meeting.')}>Not done</button></div></div>
+          : <button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button>}</li>)}</ol>
           : <><b>You're all set for now</b><span className="m">We'll let you know when it's your turn.</span></>}
       </div>}
       {st.me.leader && <ReviewCard />}

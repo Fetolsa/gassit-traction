@@ -328,3 +328,5 @@ tr.mine th,tr.mine td{background:rgba(143,211,255,.12)}tr.mine th{color:var(--sk
 .screenview .sv-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:#0f5132;font-size:13px}.screenview .sv-v{flex:1;min-height:0;cursor:pointer}
 .screenview:not(.big) .sv-h .lk:first-child{display:none}
 @media(min-width:900px){.screenview{bottom:90px}.screenview.big{bottom:90px}}
+.upnext{border:1px solid var(--sky)}.upnext .ag{margin:10px 0;padding-left:18px}.upnext .ag li{margin:4px 0}
+.yp .ypt{display:block;padding:14px 16px;border-radius:14px;background:var(--bg,#0b1f3a);color:inherit}.yp .ypt b{display:block}.yp .ypt span{display:block;opacity:.8;margin-top:4px}
