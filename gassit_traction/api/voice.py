@@ -109,7 +109,8 @@ def _check_target(target):
     if kind == "l10" and frappe.db.exists("L10 Meeting", ref):
         return f"Weekly meeting of {frappe.utils.formatdate(frappe.db.get_value('L10 Meeting', ref, 'meeting_date') or now_datetime(), 'd MMM yyyy')}"
     if kind == "meet" and frappe.db.exists("Gassit Meeting", ref):
-        return "Problem: " + frappe.db.get_value("Gassit Meeting", ref, "title")
+        g = frappe.db.get_value("Gassit Meeting", ref, ["title", "status"], as_dict=True)
+        return g.title if g.status == "Scheduled" else "Problem: " + g.title
     if kind == "room" and ref == "leadership":
         return "Leadership room"
     if kind == "session" and frappe.db.exists("EOS Session", ref):

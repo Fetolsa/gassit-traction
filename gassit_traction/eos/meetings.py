@@ -24,6 +24,8 @@ def upcoming(now=None, ahead=60):
                             fields=["name", "session_type", "session_date", "start_time"]):
         st = datetime.combine(getdate(s.session_date), datetime.strptime((s.start_time or "09:00")[:5], "%H:%M").time()).replace(tzinfo=LAGOS)
         out.append((f"session:{s.name}", session_label(s.session_type), st, "#team" if s.name == "fd" else "#quarter" if s.session_type == "Quarterly" else "#vto"))
+    for g in frappe.get_all("Gassit Meeting", filters={"status": "Scheduled", "scheduled_start": ["is", "set"]}, fields=["name", "title", "scheduled_start"]):
+        out.append((f"meet:{g.name}", g.title, g.scheduled_start.replace(tzinfo=LAGOS), "#home"))
     cfg = frappe.get_single("Traction Settings")
     if current_step() >= 3 and cfg.l10_day in DAYS and cfg.l10_time:
         st = datetime.combine(now.date(), datetime.strptime(cfg.l10_time[:5], "%H:%M").time()).replace(tzinfo=LAGOS)
@@ -49,7 +51,7 @@ def remind():
             continue
         frappe.cache().set_value(flag, 1, expires_in_sec=2 * 86400)
         t = start.strftime("%H:%M")
-        for m in leaders():
+        for m in _who(key) or leaders():
             if frappe.db.get_value("Traction Member", m, "status") in ("Invited", "Deactivated"):
                 continue
             if stage == "30":
@@ -76,7 +78,7 @@ def _packs(now):
             frappe.cache().set_value(flag, 1, expires_in_sec=3 * 86400)
             t = start.strftime("%H:%M")
             day = start.strftime("%a %-d %b")
-            for m in _people():
+            for m in _who(key) or _people():
                 try:
                     p = build_pack(m, target)
                 except Exception:  # noqa: BLE001
@@ -92,7 +94,7 @@ def _packs(now):
             if frappe.cache().get_value(flag, expires=True):
                 continue
             frappe.cache().set_value(flag, 1, expires_in_sec=86400)
-            for m in _people():
+            for m in _who(key) or _people():
                 left = [x for x in my_part(m, target) if x.startswith(("Enter your weekly numbers", "Mark your 90-day"))]
                 if left:
                     nudge.send_now(m, f"missing:{key}", "before the weekly meeting in 2 hours: " + "; ".join(x[0].lower() + x[1:] for x in left),
@@ -128,3 +130,11 @@ def _email_pack(member, p, name, start, where):
         messaging.send_email(frappe.get_single("Traction Settings"), email, f"Your pack for the {name}, {start.strftime('%a %-d %b')}", "\n".join(lines))
     except Exception:  # noqa: BLE001
         frappe.log_error(title="Gassit Way: pack email failed")
+
+
+def _who(key):
+    """Named people only, for meetings scheduled for a few (None means all leaders)."""
+    if key.startswith("meet:"):
+        from gassit_traction.api.hub import invitees
+        return invitees(key[5:]) or None
+    return None

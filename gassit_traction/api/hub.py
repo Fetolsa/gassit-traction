@@ -126,6 +126,7 @@ def overview():
         w["questions"] = questions("l10:weekly")
         w["open"] = w["target"] != "l10:weekly"
         up.append(w)
+    up += scheduled_for(me)
     up.sort(key=lambda x: (x["date"], x["start"] or ""))
     live = [{"target": f"meet:{m.name}", "kind": "meet", "title": m.title, "issue": m.issue, "by": m.started_by, "started": str(m.started_on)}
             for m in frappe.get_all("Gassit Meeting", filters={"status": "Open", "started_on": [">", add_days(now_datetime(), -1)]},
@@ -369,6 +370,19 @@ def build_pack(member, target):
         return {"title": session_label(s.session_type), "date": str(s.session_date), "start": a, "end": b,
                 "agenda": agenda("quarterly" if s.session_type == "Quarterly" else ref, a, b), "my_part": my_part(member, target), "questions": questions(target),
                 "reading_ready": s.status == "Pre-read", "facilitator": s.facilitator}
+    if kind == "meet":
+        import json as _j
+        g = frappe.get_doc("Gassit Meeting", ref)
+        items = _j.loads(g.agenda or "[]")
+        a = g.scheduled_start.strftime("%H:%M") if g.scheduled_start else "00:00"
+        out, t = [], datetime.strptime(a, "%H:%M")
+        for label, m in items:
+            out.append((t.strftime("%H:%M"), (t + timedelta(minutes=m)).strftime("%H:%M"), label))
+            t += timedelta(minutes=m)
+        return {"title": g.title, "date": str(g.scheduled_start.date()) if g.scheduled_start else None, "start": a,
+                "end": g.scheduled_end.strftime("%H:%M") if g.scheduled_end else a, "agenda": out,
+                "my_part": ["Bring your draft ideas; what you agree here goes to the whole team to confirm"], "questions": questions(target),
+                "invited": invitees(ref)}
     w = _weekly_next()
     if not w:
         frappe.throw("The weekly meeting is not set up yet.")
@@ -436,3 +450,68 @@ def review_answer(answer, note=None):
         activity.tell(f"{me} reviewed the {r['title']}: no changes.", actor=me, url="/traction/#home")
     left = [m for m in r["who"] if m not in a]
     return {"left": left}
+
+
+# ---------------- Scheduled meetings for named people only ----------------
+def invitees(name):
+    import json as _j
+    raw = frappe.db.get_value("Gassit Meeting", name, "invitees")
+    return _j.loads(raw) if raw else []
+
+
+def schedule_meeting(title, start, minutes, people, agenda_items, by):
+    """A meeting for named people only (e.g. drafting proposals for the team). start: 'YYYY-MM-DD HH:MM' Lagos time."""
+    import json as _j
+    from datetime import datetime as _dt
+    st = _dt.strptime(start, "%Y-%m-%d %H:%M")
+    en = st + timedelta(minutes=int(minutes))
+    g = frappe.get_doc({"doctype": "Gassit Meeting", "title": title[:140], "started_by": by, "status": "Scheduled",
+                        "scheduled_start": st, "scheduled_end": en, "invitees": _j.dumps(people),
+                        "agenda": _j.dumps(agenda_items)}).insert(ignore_permissions=True)
+    _invite(g, people)
+    return g.name
+
+
+def _invite(g, people):
+    from gassit_traction.api.sessions import ampm, their_time
+    from gassit_traction.eos import messaging, nudge
+    st, en = g.scheduled_start, g.scheduled_end
+    a, b = st.strftime("%H:%M"), en.strftime("%H:%M")
+    def utc(d):
+        return (d - timedelta(hours=1)).strftime("%Y%m%dT%H%M%SZ")  # Lagos is UTC+1 all year
+    att = [(m, frappe.db.get_value("Traction Member", m, "email")) for m in people]
+    att = [(m, e) for m, e in att if e]
+    url = messaging.app_url()
+    ics = "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Gassit//The Gassit Way//EN", "METHOD:REQUEST", "BEGIN:VEVENT",
+                        f"UID:gassit-way-meet-{g.name}@ourway.gassit.io", f"DTSTAMP:{now_datetime().strftime('%Y%m%dT%H%M%SZ')}",
+                        f"DTSTART:{utc(st)}", f"DTEND:{utc(en)}", f"SUMMARY:The Gassit Way: {g.title}",
+                        f"DESCRIPTION:Join the call in the app: {url}", f"URL:{url}",
+                        "ORGANIZER;CN=The Gassit Way:mailto:" + messaging.sender_address()] +
+                       [f"ATTENDEE;CN={n};ROLE=REQ-PARTICIPANT;RSVP=TRUE:mailto:{e}" for n, e in att] +
+                       ["END:VEVENT", "END:VCALENDAR"]) + "\r\n"
+    cfg = frappe.get_single("Traction Settings")
+    day = frappe.utils.formatdate(st.date(), "EEEE d MMMM")
+    for m, e in att:
+        body = "\n".join([f"Hi {m.split(' ')[0]},", "", f"{g.title}: {day}, {ampm(a)} to {ampm(b)} Lagos time{their_time(a, b, st.date(), m)}.",
+                          f"Invited: {', '.join(people)}.", "", "Join the call in the app at the time; the invite is attached for your calendar.", "", url, "", "The Gassit Way"])
+        try:
+            messaging.send_email(cfg, e, f"{g.title}: {day}", body,
+                                 attachments=[{"filename": "gassit-way.ics", "content": ics, "content_type": "text/calendar; method=REQUEST"}])
+        except Exception:  # noqa: BLE001
+            frappe.log_error(title="Gassit Way: meeting invite failed")
+    for m in people:
+        if m != g.started_by:
+            nudge.send_now(m, f"meet:{g.name}", f"join {g.title.lower() if g.title[:1].isupper() and not g.title[:2].isupper() else g.title} on {frappe.utils.formatdate(st.date(), 'EEE d MMM')}, {ampm(a)} to {ampm(b)} Lagos time{their_time(a, b, st.date(), m)}",
+                           f"invited: {', '.join(people)}. The call is in the app; a calendar invite is in your email", respect_quiet=False, where="#home")
+
+
+def scheduled_for(me):
+    out = []
+    for g in frappe.get_all("Gassit Meeting", filters={"status": "Scheduled", "scheduled_end": [">", now_datetime()]},
+                            fields=["name", "title", "scheduled_start", "scheduled_end", "started_by"], order_by="scheduled_start asc"):
+        who = invitees(g.name)
+        if me in who:
+            out.append({"target": f"meet:{g.name}", "kind": "meet", "title": g.title, "date": str(g.scheduled_start.date()),
+                        "start": g.scheduled_start.strftime("%H:%M"), "end": g.scheduled_end.strftime("%H:%M"),
+                        "facilitator": None, "invited": who, "questions": questions(f"meet:{g.name}")})
+    return out
