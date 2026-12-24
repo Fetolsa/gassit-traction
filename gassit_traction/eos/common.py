@@ -37,7 +37,7 @@ def session_label(session_type):
 # The step at which each tool opens. Tools for later steps are locked.
 UNLOCK = {
     "home": 0, "journey": 0, "team": 0, "messages": 0,
-    "ac": 1, "rocks": 2, "l10": 3, "quarter": 3, "issues": 0, "todos": 0, "calendar": 3,
+    "ac": 1, "rocks": 1, "l10": 3, "quarter": 3, "issues": 0, "todos": 0, "calendar": 3,
     "scorecard": 4, "vto": 5, "people": 6, "process": 8, "settings": 0,
 }
 
