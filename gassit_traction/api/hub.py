@@ -373,7 +373,8 @@ def build_pack(member, target):
     if kind == "meet":
         import json as _j
         g = frappe.get_doc("Gassit Meeting", ref)
-        items = _j.loads(g.agenda or "[]")
+        spec = _j.loads(g.agenda or "[]")
+        items = spec.get("items", []) if isinstance(spec, dict) else spec
         a = g.scheduled_start.strftime("%H:%M") if g.scheduled_start else "00:00"
         out, t = [], datetime.strptime(a, "%H:%M")
         for label, m in items:
@@ -381,8 +382,10 @@ def build_pack(member, target):
             t += timedelta(minutes=m)
         return {"title": g.title, "date": str(g.scheduled_start.date()) if g.scheduled_start else None, "start": a,
                 "end": g.scheduled_end.strftime("%H:%M") if g.scheduled_end else a, "agenda": out,
-                "my_part": ["Bring your draft ideas; what you agree here goes to the whole team to confirm"], "questions": questions(target),
-                "invited": invitees(ref)}
+                "my_part": (spec.get("prep", {}).get(member) if isinstance(spec, dict) else None) or ["Bring your draft ideas; what you agree here goes to the whole team to confirm"],
+                "outcomes": spec.get("outcomes", []) if isinstance(spec, dict) else [], "lead": spec.get("lead") if isinstance(spec, dict) else None,
+                "facilitator": spec.get("timekeeper") if isinstance(spec, dict) else None,
+                "questions": questions(target), "invited": invitees(ref)}
     w = _weekly_next()
     if not w:
         frappe.throw("The weekly meeting is not set up yet.")

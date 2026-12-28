@@ -82,8 +82,11 @@ def get_state():
     if leader:
         import json as _json
         waiting = []
+        from gassit_traction.api.voice import can_see as _cs
         for r in frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "status": "Done", "creation": [">", frappe.utils.add_days(frappe.utils.now_datetime(), -14)]},
                                 fields=["name", "title", "target", "notes", "accepted"]):
+            if not _cs(r.target, r.name, mdoc.name):
+                continue
             n = _json.loads(r.notes or "{}"); acc = set(_json.loads(r.accepted or "[]"))
             ids = [i["id"] for k in ("todos", "issues", "headlines") for i in (n.get(k) or [])]
             if any(i not in acc for i in ids):

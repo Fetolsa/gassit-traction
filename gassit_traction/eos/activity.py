@@ -34,7 +34,7 @@ def tell(body, actor=None, url="/traction", title="The Gassit Way", only=None, a
     """Queue the alert to go once the change is saved, so a failed push never slows or breaks the action.
     approver_extra is added only for the Visionary, Integrator and Admin (e.g. "you can lock the date")."""
     from gassit_traction.eos.common import is_approver
-    to = [only] if only else recipients(actor)
+    to = (list(only) if isinstance(only, (list, tuple, set)) else [only]) if only else recipients(actor)
     if not to:
         return
     groups = {}

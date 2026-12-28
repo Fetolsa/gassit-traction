@@ -40,6 +40,7 @@ def remind():
     from gassit_traction.api.sessions import ampm, their_time
     from gassit_traction.eos import nudge
     now = _now()
+    _finish_stale_recordings()
     _packs(now)
     for key, name, start, where in upcoming(now):
         mins = (start - now).total_seconds() / 60
@@ -114,8 +115,10 @@ def _email_pack(member, p, name, start, where):
     first = (frappe.db.get_value("Traction Member", member, "member_name") or member).split(" ")[0]
     t = start.strftime("%H:%M")
     lines = [f"Hi {first},", "", f"The {name} is on {start.strftime('%A %-d %B')}, {ampm(p['start'])} to {ampm(p['end'])} Lagos time"
-             f"{their_time(p['start'], p['end'], start.date(), member)}." + (f" {p['facilitator']} facilitates." if p.get("facilitator") else ""), "",
-             "Agenda (Lagos time):"]
+             f"{their_time(p['start'], p['end'], start.date(), member)}." + (f" {p['lead']} leads; {p['facilitator']} keeps time." if p.get("lead") else f" {p['facilitator']} facilitates." if p.get("facilitator") else ""), ""]
+    if p.get("outcomes"):
+        lines += ["The meeting is done when we have:"] + [f"  {i + 1}. {x}" for i, x in enumerate(p["outcomes"])] + [""]
+    lines += ["Agenda (Lagos time):"]
     lines += [f"  {ampm(a)}  {label}" for a, _, label in p["agenda"]]
     lines += ["", "To come prepared:"] + [f"  - {x}" for x in p["my_part"]]
     if p.get("insights"):
@@ -138,3 +141,18 @@ def _who(key):
         from gassit_traction.api.hub import invitees
         return invitees(key[5:]) or None
     return None
+
+
+def _finish_stale_recordings():
+    """A call recording nobody stopped (the facilitator dropped or moved to another call) is finished and sent for
+    transcription once no voice has been added for 20 minutes."""
+    from datetime import timedelta as _td
+    from gassit_traction.api.voice import _enqueue
+    cut = now_datetime() - _td(minutes=20)
+    for r in frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "mode": "Call", "status": "Recording", "creation": ["<", cut]}, pluck="name"):
+        last = frappe.db.sql("select max(modified) from `tabGassit Recording` where parent_recording=%s", r)[0][0]
+        if last and last > cut:
+            continue
+        frappe.db.sql("update `tabGassit Recording` set status='Queued' where parent_recording=%s and status='Recording'", r)
+        frappe.db.set_value("Gassit Recording", r, "status", "Queued")
+        _enqueue(r)

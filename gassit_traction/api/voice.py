@@ -50,9 +50,30 @@ def _whisper():
     return py, os.path.abspath(script)
 
 
+def participants(target, rec_name=None):
+    """Who may see a meeting's notes and transcript. Team meetings: every leader (None). Meetings for named people
+    ("meet:"): those invited, whoever started it, and anyone whose voice is in the recording."""
+    if not (target or "").startswith("meet:"):
+        return None
+    ref = target[5:]
+    from gassit_traction.api.hub import invitees
+    who = set(invitees(ref)) | {frappe.db.get_value("Gassit Meeting", ref, "started_by")}
+    if rec_name:
+        who |= set(frappe.get_all("Gassit Recording", filters={"parent_recording": rec_name}, pluck="member"))
+        who.add(frappe.db.get_value("Gassit Recording", rec_name, "member"))
+    return {w for w in who if w}
+
+
+def can_see(rec_target, rec_name, me):
+    if is_admin(me):
+        return True
+    p = participants(rec_target, rec_name)
+    return is_leader(me) if p is None else me in p
+
+
 def _own(rec, allow_leaders_for_meetings=False):
     me = current_member()
-    if rec.member == me or is_admin(me) or (allow_leaders_for_meetings and rec.kind == "Meeting" and is_leader(me)):
+    if rec.member == me or is_admin(me) or (allow_leaders_for_meetings and rec.kind == "Meeting" and can_see(rec.target, rec.name, me)):
         return me
     frappe.throw("Not yours.", frappe.PermissionError)
 
@@ -170,10 +191,10 @@ def meeting_stop(name, model=None):
 
 @frappe.whitelist()
 def meetings(target):
-    require_leader()
-    rows = frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "target": target},
-                          fields=["name", "member", "title", "status", "duration", "creation", "notes", "accepted", "error", "bytes", "model"],
-                          order_by="creation desc", limit=10)
+    me = require_leader()
+    rows = [r for r in frappe.get_all("Gassit Recording", filters={"kind": "Meeting", "target": target},
+                                      fields=["name", "member", "title", "status", "duration", "creation", "notes", "accepted", "error", "bytes", "model"],
+                                      order_by="creation desc", limit=10) if can_see(target, r.name, me)]
     for r in rows:
         r.notes = json.loads(r.notes) if r.notes else None
         r.accepted = json.loads(r.accepted) if r.accepted else []
@@ -192,6 +213,7 @@ def meeting_dismiss(name):
     """The rest of the drafted items are not needed: clear them from the review."""
     require_leader()
     rec = frappe.get_doc("Gassit Recording", name)
+    _own(rec, allow_leaders_for_meetings=True)
     n = json.loads(rec.notes or "{}")
     rec.db_set("accepted", json.dumps([i["id"] for k in ("todos", "issues", "headlines") for i in (n.get(k) or [])]))
     return True
@@ -202,6 +224,7 @@ def meeting_accept(name, items):
     """Add the chosen draft items to the app: 7-day actions, problems to solve, headlines."""
     me = require_leader()
     rec = frappe.get_doc("Gassit Recording", name)
+    _own(rec, allow_leaders_for_meetings=True)
     if rec.kind != "Meeting" or rec.status != "Done":
         frappe.throw("These notes are not ready.")
     from gassit_traction.eos.common import resolve_target
@@ -235,7 +258,9 @@ def meeting_accept(name, items):
     rec.db_set("accepted", json.dumps(done))
     if new:
         from gassit_traction.eos import activity
-        activity.tell(f"{me} added from the {rec.title} recording:\n" + "\n".join(f"- {x}" for x in new), actor=me, url="/traction/#todos")
+        p = participants(rec.target, rec.name)
+        activity.tell(f"{me} added from the {rec.title} recording:\n" + "\n".join(f"- {x}" for x in new), actor=me, url="/traction/#todos",
+                      only=sorted(p) if p is not None else None)
     return {"added": added}
 
 

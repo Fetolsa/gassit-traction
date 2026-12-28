@@ -104,6 +104,8 @@ async function joinCall(target: string, label: string) {
   } finally { set({ joining: false }) }
 }
 async function leaveCall() {
+  // The facilitator leaving (or switching calls) ends the recording, so it is always transcribed
+  if (S0.rec && S0.info?.facilitator) { try { await call('api.rtc.record_stop', { name: S0.rec }); send({ t: 'rec', on: false }) } catch { /* the server finishes it later */ } }
   await stopTrack()
   const r = S0.room
   if (r) await r.disconnect()

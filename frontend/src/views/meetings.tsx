@@ -76,6 +76,8 @@ export function Pack({ target }: { target: string }) {
   useEffect(() => { call('api.hub.pack', { target }).then(setP).catch((e: any) => toast(e.message, 'Pack', true)) }, [target])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return <p className="m">Loading…</p>
   return <div className="pack">
+    {p.lead && <p style={{ marginTop: 0 }}><b>{p.lead}</b> leads{p.facilitator ? `; ${p.facilitator} keeps time and the problems list` : ''}.</p>}
+    {p.outcomes?.length > 0 && <><h4>The meeting is done when we have</h4><ol>{p.outcomes.map((x: string) => <li key={x}>{x}</li>)}</ol></>}
     <h4>Agenda <span className="m">(Lagos time)</span></h4>
     <table className="gw"><tbody>{p.agenda.map(([a, b, label]: string[]) => <tr key={a}><td style={{ whiteSpace: 'nowrap' }}>{ampm(a)}–{ampm(b)}</td><td>{label}</td></tr>)}</tbody></table>
     <h4>To come prepared</h4><ul>{p.my_part.map((x: string) => <li key={x}>{x}</li>)}</ul>
