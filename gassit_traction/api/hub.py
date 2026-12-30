@@ -565,4 +565,9 @@ def meet_answer(target, idx, text):
         title = frappe.db.get_value("Gassit Meeting", ref, "title")
         activity.tell(f"{me} answered all the questions for the {title} meeting. Read them in the meeting's agenda.", actor=me,
                       url="/traction/#home", only=[m for m in invitees(ref) if m != me])
+        from gassit_traction.eos import nudge
+        for m in invitees(ref):
+            if m != me:
+                nudge.send_now(m, f"answered:{ref}", f"read {me}'s answers before the {title} meeting",
+                               "they are in the meeting's agenda in the app (Get ready)", respect_quiet=False, where="#home", channels=("WhatsApp",))
     return {"left": left}
