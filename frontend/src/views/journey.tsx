@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { call, logout } from '../api'
 import { MeetingsHub } from './meetings'
 import { ReviewCard } from './review'
+import { StatusCard } from './status'
 import { MyInvites, NextUp } from './meetings'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
@@ -160,6 +161,7 @@ export function Home() {
           : <button onClick={a.go}><b>{a.t}</b>{a.why && <span>{a.why}</span>}</button>}</li>)}</ol>
           : <><b>You're all set for now</b><span className="m">We'll let you know when it's your turn.</span></>}
       </div>}
+      {(st.me.leader || st.me.board) && <StatusCard />}
       {st.me.leader && <ReviewCard />}
       {st.me.leader && <MeetingsHub />}
       <div className="card" style={{ gridColumn: '1/-1' }}>
