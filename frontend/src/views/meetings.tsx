@@ -185,3 +185,20 @@ export function NextUp() {
     {more && <Pack target={m.target} />}
   </div>
 }
+
+/* For anyone invited to a meeting by name (staff included): when it is, the agenda, and the call once it opens. */
+export function MyInvites() {
+  const [ms, setMs] = useState<any[]>([]), [, tick] = useState(0), [open, setOpen] = useState('')
+  useEffect(() => { const f = () => call('api.hub.my_meetings').then(setMs).catch(() => {}); f(); const t = window.setInterval(() => { f(); tick(x => x + 1) }, 30000); return () => clearInterval(t) }, [])
+  if (!ms.length) return null
+  return <div className="card upnext" style={{ gridColumn: '1/-1' }}>
+    <span className="m">Your meetings</span>
+    {ms.map(m => <div className="mt" key={m.target}>
+      <div className="t">{m.title}</div>
+      <div className="m">{fd(m.date)} · {both(m.start, m.end, m.date)} · with {m.invited.join(', ')}</div>
+      {live(m) ? <CallPanel target={m.target} label={m.title} /> : <p className="m">The call opens here 15 minutes before the start.</p>}
+      <button className="lk" onClick={() => setOpen(open === m.target ? '' : m.target)}>{open === m.target ? 'Hide the agenda' : 'See the agenda'}</button>
+      {open === m.target && <Pack target={m.target} />}
+    </div>)}
+  </div>
+}

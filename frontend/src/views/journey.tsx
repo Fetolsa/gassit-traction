@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { call, logout } from '../api'
 import { MeetingsHub } from './meetings'
 import { ReviewCard } from './review'
-import { NextUp } from './meetings'
+import { MyInvites, NextUp } from './meetings'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -149,7 +149,7 @@ export function Home() {
       <button className="ico" aria-label="Sign out" title="Sign out" onClick={async () => { await logout(); location.reload() }}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4" /></svg></button></div>
     <div className="hg">
-      {st.me.leader && <NextUp />}
+      {st.me.leader ? <NextUp /> : <MyInvites />}
       {!st.me.is_administrator && !st.me.board && <div className="card next" style={{ gridColumn: '1/-1' }}>
         <span className="m">Your part</span>
         {acts.length ? <ol className="yp">{acts.map((a, i) => <li key={i}>{a.todo

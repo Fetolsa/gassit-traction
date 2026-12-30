@@ -357,8 +357,17 @@ def insights():
 
 @frappe.whitelist()
 def pack(target):
-    me = require_leader()
+    me = current_member()
+    if not (me and (me in leaders() or (target.startswith("meet:") and me in invitees(target[5:])))):
+        frappe.throw("Not invited.", frappe.PermissionError)
     return build_pack(me, target)
+
+
+@frappe.whitelist()
+def my_meetings():
+    """Meetings this person was invited to by name (works for staff as well as leaders)."""
+    me = current_member()
+    return scheduled_for(me) if me else []
 
 
 def build_pack(member, target):

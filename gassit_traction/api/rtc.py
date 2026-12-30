@@ -50,6 +50,18 @@ def _active(target):
     return r[0] if r else None
 
 
+def _allowed(target):
+    """Leaders join any call; anyone else only the calls of meetings they were invited to."""
+    me = current_member()
+    if me and is_leader(me):
+        return me
+    if me and (target or "").startswith("meet:"):
+        from gassit_traction.api.hub import invitees
+        if me in invitees(target[5:]):
+            return me
+    frappe.throw("This call is for the leadership team and invited people.", frappe.PermissionError)
+
+
 @frappe.whitelist()
 def enabled():
     s = frappe.get_single("Traction Settings")
@@ -58,9 +70,9 @@ def enabled():
 
 @frappe.whitelist(methods=["POST"])
 def join(target):
-    me = require_leader()
     from gassit_traction.eos.common import resolve_target
     target = resolve_target(target)
+    me = _allowed(target)
     url, key, secret, _ = _cfg()
     room, title = _room(target)
     fac = _facilitator(target, me)
@@ -98,9 +110,9 @@ def _announce(target, room, title, me):
 @frappe.whitelist()
 def status(target):
     """Who is in this meeting's call right now (empty when nobody is)."""
-    require_leader()
     from gassit_traction.eos.common import resolve_target
     target = resolve_target(target)
+    _allowed(target)
     try:
         _, key, secret, api = _cfg()
     except Exception:  # noqa: BLE001
@@ -153,8 +165,8 @@ def record_start(target):
 @frappe.whitelist(methods=["POST"])
 def track_start(parent):
     """A phone in the call starts recording its own voice for this meeting."""
-    me = require_leader()
     p = frappe.db.get_value("Gassit Recording", parent, ["kind", "mode", "status", "target"], as_dict=True)
+    me = _allowed(p.target if p else "")
     if not p or p.mode != "Call" or p.status != "Recording":
         frappe.throw("This meeting is not being recorded.")
     old = frappe.db.get_value("Gassit Recording", {"parent_recording": parent, "member": me, "kind": "Track", "status": "Recording"})

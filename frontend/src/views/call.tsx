@@ -187,7 +187,7 @@ export function CallPanel({ target, label }: { target: string; label: string }) 
     look(); const t = window.setInterval(look, 15000); return () => clearInterval(t)
   }, [on, mine, target])
 
-  if (!st.me.leader || !on) return null
+  if ((!st.me.leader && !target.startsWith('meet:')) || !on) return null
   const others = live.in.filter(n => n !== st.me.name)
   if (c.room && !mine) return <div className="slim"><div><b>{label}</b><span className="m">You are in another call ({c.label})</span></div>
     <button onClick={() => joinCall(target, label)}>Switch to this call</button></div>
