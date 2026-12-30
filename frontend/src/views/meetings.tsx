@@ -5,6 +5,7 @@ import { SLOTS, ampm, both } from '../times'
 import { fd } from '../util'
 import { CallPanel } from './call'
 import { MeetingRecorder } from './voice'
+import { Asked } from './asked'
 
 /* Meetings: every call belongs to a meeting. Upcoming (locked) meetings, meetings being scheduled,
    and "meet now about a problem" for the unplanned ones, which always name the problem they are about. */
@@ -77,6 +78,7 @@ export function Pack({ target }: { target: string }) {
   if (!p) return <p className="m">Loading…</p>
   return <div className="pack">
     {p.lead && <p style={{ marginTop: 0 }}><b>{p.lead}</b> leads{p.facilitator ? `; ${p.facilitator} keeps time and the problems list` : ''}.</p>}
+    <Asked p={p} target={target} />
     {p.outcomes?.length > 0 && <><h4>The meeting is done when we have</h4><ol>{p.outcomes.map((x: string) => <li key={x}>{x}</li>)}</ol></>}
     <h4>Agenda <span className="m">(Lagos time)</span></h4>
     <table className="gw"><tbody>{p.agenda.map(([a, b, label]: string[]) => <tr key={a}><td style={{ whiteSpace: 'nowrap' }}>{ampm(a)}–{ampm(b)}</td><td>{label}</td></tr>)}</tbody></table>
@@ -189,6 +191,7 @@ export function NextUp() {
 /* For anyone invited to a meeting by name (staff included): when it is, the agenda, and the call once it opens. */
 export function MyInvites() {
   const [ms, setMs] = useState<any[]>([]), [, tick] = useState(0), [open, setOpen] = useState('')
+  useEffect(() => { if (ms.length && !open) setOpen(ms[0].target) }, [ms])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = () => call('api.hub.my_meetings').then(setMs).catch(() => {}); f(); const t = window.setInterval(() => { f(); tick(x => x + 1) }, 30000); return () => clearInterval(t) }, [])
   if (!ms.length) return null
   return <div className="card upnext" style={{ gridColumn: '1/-1' }}>

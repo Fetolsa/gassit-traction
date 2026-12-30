@@ -394,7 +394,10 @@ def build_pack(member, target):
                 "my_part": (spec.get("prep", {}).get(member) if isinstance(spec, dict) else None) or ["Bring your draft ideas; what you agree here goes to the whole team to confirm"],
                 "outcomes": spec.get("outcomes", []) if isinstance(spec, dict) else [], "lead": spec.get("lead") if isinstance(spec, dict) else None,
                 "facilitator": spec.get("timekeeper") if isinstance(spec, dict) else None,
-                "questions": questions(target), "invited": invitees(ref)}
+                "questions": questions(target), "invited": invitees(ref),
+                "asked": {k: {"questions": v, "answers": _meet_answers(ref).get(k, {})} for k, v in ((spec.get("questions") or {}).items() if isinstance(spec, dict) else [])
+                          if k == member or member in invitees(ref)},
+                "my_questions": (spec.get("questions") or {}).get(member) if isinstance(spec, dict) else None}
     w = _weekly_next()
     if not w:
         frappe.throw("The weekly meeting is not set up yet.")
@@ -527,3 +530,39 @@ def scheduled_for(me):
                         "start": g.scheduled_start.strftime("%H:%M"), "end": g.scheduled_end.strftime("%H:%M"),
                         "facilitator": None, "invited": who, "questions": questions(f"meet:{g.name}")})
     return out
+
+
+# ---------------- Questions a meeting asks someone to answer beforehand ----------------
+def _meet_answers(ref):
+    import json as _j
+    raw = frappe.db.get_default(f"gw_meet_answers_{ref}")
+    return _j.loads(raw) if raw else {}
+
+
+def _invited_or_throw(target):
+    me = current_member()
+    if not (me and target.startswith("meet:") and (me in invitees(target[5:]) or me in leaders() and me == frappe.db.get_value("Gassit Meeting", target[5:], "started_by"))):
+        frappe.throw("Not invited.", frappe.PermissionError)
+    return me
+
+
+@frappe.whitelist(methods=["POST"])
+def meet_answer(target, idx, text):
+    import json as _j
+    me = _invited_or_throw(target)
+    ref = target[5:]
+    spec = _j.loads(frappe.db.get_value("Gassit Meeting", ref, "agenda") or "{}")
+    qs = (spec.get("questions") or {}).get(me) if isinstance(spec, dict) else None
+    i = int(idx)
+    if not qs or not 0 <= i < len(qs):
+        frappe.throw("No such question.")
+    a = _meet_answers(ref)
+    a.setdefault(me, {})[str(i)] = (text or "").strip()[:4000]
+    frappe.db.set_default(f"gw_meet_answers_{ref}", _j.dumps(a))
+    left = sum(1 for k in range(len(qs)) if not a[me].get(str(k)))
+    if not left and not frappe.cache().get_value(f"gw-ans:{ref}:{me}", expires=True):
+        frappe.cache().set_value(f"gw-ans:{ref}:{me}", 1, expires_in_sec=86400)
+        title = frappe.db.get_value("Gassit Meeting", ref, "title")
+        activity.tell(f"{me} answered all the questions for the {title} meeting. Read them in the meeting's agenda.", actor=me,
+                      url="/traction/#home", only=[m for m in invitees(ref) if m != me])
+    return {"left": left}
