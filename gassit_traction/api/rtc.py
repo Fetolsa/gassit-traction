@@ -200,3 +200,50 @@ def record_stop(name):
     from gassit_traction.api.voice import _enqueue
     _enqueue(rec.name)
     return {"status": "Queued"}
+
+
+# ---------------- Guests: someone outside the team joins one meeting's call from a link ----------------
+@frappe.whitelist(methods=["POST"])
+def guest_link(target):
+    """A link anyone can open to join this meeting's call by name, until an hour after it ends."""
+    import json
+    from gassit_traction.eos.common import resolve_target
+    target = resolve_target(target)
+    me = _allowed(target)
+    if not (is_leader(me)):
+        frappe.throw("Only the leadership team invites guests.")
+    until = frappe.utils.add_to_date(frappe.utils.now_datetime(), hours=6)
+    if target.startswith("meet:"):
+        end = frappe.db.get_value("Gassit Meeting", target[5:], "scheduled_end")
+        if end:
+            until = max(until, frappe.utils.add_to_date(end, hours=1))
+    k = frappe.generate_hash(length=24)
+    frappe.db.set_default(f"gw_guest_{k}", json.dumps({"target": target, "by": me, "until": str(until)}))
+    from gassit_traction.eos.messaging import app_url
+    base = app_url().split("/traction")[0]
+    return {"url": f"{base}/traction/guest?k={k}", "until": str(until)[:16]}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def guest_join(k, name):
+    import json, re
+    raw = frappe.db.get_default(f"gw_guest_{(k or '')[:40]}")
+    if not raw:
+        frappe.throw("This link is not valid.")
+    d = json.loads(raw)
+    if str(frappe.utils.now_datetime()) > d["until"]:
+        frappe.throw("This link has expired. Ask for a new one.")
+    name = re.sub(r"[^\w .'-]", "", (name or "")).strip()[:40]
+    if len(name) < 2:
+        frappe.throw("Type your name.")
+    url, key, secret, _ = _cfg()
+    room, title = _room(d["target"])
+    ident = "guest-" + frappe.generate_hash(length=8)
+    token = _jwt(key, secret, ident, f"{name} (guest)", {"room": room, "roomJoin": True, "canPublish": True, "canSubscribe": True,
+                                                       "canPublishData": False, "canPublishSources": ["microphone"]}, ttl=4 * 3600)
+    try:
+        from gassit_traction.eos import activity
+        activity.tell(f"{name} joined the {title} call as a guest.", url="/traction/#home", only=[d["by"]])
+    except Exception:  # noqa: BLE001
+        pass
+    return {"url": url, "token": token, "title": title}

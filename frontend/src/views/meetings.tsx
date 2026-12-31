@@ -222,6 +222,18 @@ export function Focus({ m, onExit }: { m: any; onExit?: () => void }) {
       {onExit && <button className="lk" onClick={onExit}>Show the rest of the app</button>}</div>
     <RunDay m={m} />
     <CallPanel target={m.target} label={m.title} />
+    <GuestLink target={m.target} />
     <MeetingRecorder target={m.target} label="the meeting in the room" quiet />
   </div>
+}
+
+/* Leaders: a link for someone outside the team to join this call by name, no account needed. */
+export function GuestLink({ target }: { target: string }) {
+  const { st, toast } = useApp()
+  const [g, setG] = useState<any>(null)
+  if (!st.me.leader) return null
+  if (!g) return <button className="lk" onClick={async () => { try { setG(await call('api.rtc.guest_link', { target })) } catch (e: any) { toast(e.message, 'Guest link', true) } }}>Invite a guest (link)</button>
+  return <div className="mt"><p className="m">Anyone with this link can join this call by typing their name, until {g.until.slice(11)} on {g.until.slice(0, 10)}. They hear and speak, and see shared screens; nothing else in the app.</p>
+    <div className="row"><input readOnly value={g.url} onFocus={e => e.target.select()} />
+      <button onClick={() => { navigator.clipboard?.writeText(g.url); toast('Link copied. Send it on WhatsApp.') }}>Copy</button></div></div>
 }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Join the call · The Gassit Way</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1f3a;color:#eaf2ff;display:flex;justify-content:center}
+main{width:min(560px,100%);padding:28px 18px}h1{font-size:1.5rem;margin:0 0 4px}p{color:#b8c7de;line-height:1.5}
+input{width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #33507a;background:#102a4c;color:#fff;font-size:1rem;margin:8px 0 12px}
+button{padding:12px 18px;border-radius:10px;border:1px solid #33507a;background:#16365f;color:#fff;font-size:1rem;cursor:pointer}
+button.pri{background:#3ea6ff;border-color:#3ea6ff;color:#06203d;font-weight:700}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+ul{list-style:none;padding:0}li{padding:10px 12px;border-radius:10px;background:#102a4c;margin:6px 0;display:flex;justify-content:space-between}
+li.spk{outline:2px solid #3ea6ff}.m{color:#8fa6c6;font-size:.9rem}#screen{width:100%;background:#000;border-radius:12px;margin-top:12px;display:none;aspect-ratio:16/9}
+.err{color:#ffb4a8}
+</style></head><body><main>
+<h1 id="t">Join the call</h1>
+<p id="intro">You have been invited to a Gassit meeting. Type your name and join. Audio only; allow the microphone when your browser asks.</p>
+<div id="pre"><label>Your name<input id="name" maxlength="40" autocomplete="name" placeholder="e.g. Ada Obi"></label>
+<button class="pri" id="go">Join the call</button><p class="err" id="err"></p></div>
+<div id="in" style="display:none"><p class="m" id="status">Connecting…</p><ul id="ppl"></ul><video id="screen" autoplay playsinline muted></video>
+<div class="row"><button id="mute">Mute</button><button id="leave">Leave</button></div></div>
+<div id="aud" style="display:none"></div>
+<script src="https://cdn.jsdelivr.net/npm/livekit-client@2.26.3/dist/livekit-client.umd.min.js"></script>
+<script>
+const k = new URLSearchParams(location.search).get('k') || '', $ = id => document.getElementById(id)
+let room = null
+async function api(name, args) {
+  const r = await fetch('/api/method/gassit_traction.api.rtc.' + name, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(args) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) { let m = 'Could not join.'; try { m = JSON.parse(JSON.parse(j._server_messages)[0]).message } catch (e) {} throw new Error(m) }
+  return j.message
+}
+function draw() {
+  if (!room) return
+  const all = [room.localParticipant, ...room.remoteParticipants.values()]
+  $('ppl').innerHTML = all.map(p => `<li class="${p.isSpeaking ? 'spk' : ''}"><span>${(p.name || p.identity).replace(/</g, '')}${p === room.localParticipant ? ' (you)' : ''}</span><span class="m">${p.isMicrophoneEnabled ? (p.isSpeaking ? 'Speaking' : 'On') : 'Muted'}</span></li>`).join('')
+  $('mute').textContent = room.localParticipant.isMicrophoneEnabled ? 'Mute' : 'Unmute'
+}
+$('go').onclick = async () => {
+  $('err').textContent = ''
+  const name = $('name').value.trim()
+  if (name.length < 2) { $('err').textContent = 'Type your name.'; return }
+  $('go').disabled = true
+  try {
+    const j = await api('guest_join', { k, name })
+    const L = window.LivekitClient
+    room = new L.Room({ adaptiveStream: true, audioCaptureDefaults: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+    room.on(L.RoomEvent.TrackSubscribed, (t) => {
+      if (t.kind === 'audio') $('aud').appendChild(t.attach())
+      else if (t.source === L.Track.Source.ScreenShare) { t.attach($('screen')); $('screen').style.display = 'block' }
+    }).on(L.RoomEvent.TrackUnsubscribed, (t) => { t.detach().forEach(e => { if (e.id !== 'screen') e.remove() }); if (t.source === L.Track.Source.ScreenShare) $('screen').style.display = 'none' })
+      .on(L.RoomEvent.ParticipantConnected, draw).on(L.RoomEvent.ParticipantDisconnected, draw).on(L.RoomEvent.ActiveSpeakersChanged, draw)
+      .on(L.RoomEvent.TrackMuted, draw).on(L.RoomEvent.TrackUnmuted, draw)
+      .on(L.RoomEvent.Disconnected, () => { $('status').textContent = 'You have left the call.'; $('ppl').innerHTML = '' })
+    await room.connect(j.url, j.token)
+    await room.localParticipant.setMicrophoneEnabled(true)
+    await room.startAudio()
+    $('t').textContent = j.title; $('intro').style.display = 'none'; $('pre').style.display = 'none'; $('in').style.display = 'block'
+    $('status').textContent = 'You are in the call.'; draw()
+  } catch (e) {
+    $('err').textContent = e && e.name === 'NotAllowedError' ? 'Your microphone is blocked. Allow it for this site in your browser settings, then try again.' : (e.message || 'Could not join.')
+    $('go').disabled = false
+  }
+}
+$('mute').onclick = async () => { await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled); draw() }
+$('leave').onclick = () => room && room.disconnect()
+if (!k) { $('pre').innerHTML = '<p class="err">This link is incomplete. Ask for a new one.</p>' }
+</script></main></body></html>

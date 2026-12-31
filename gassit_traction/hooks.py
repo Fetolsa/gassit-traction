@@ -7,6 +7,7 @@ app_license = "Proprietary"
 
 # The React PWA is built into public/frontend and served at /traction
 website_route_rules = [
+    {"from_route": "/traction/guest", "to_route": "meet"},  # guests join one call from a link, no account
     {"from_route": "/traction/<path:app_path>", "to_route": "traction"},
 ]
 
