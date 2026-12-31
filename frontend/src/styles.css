@@ -331,3 +331,4 @@ tr.mine th,tr.mine td{background:rgba(143,211,255,.12)}tr.mine th{color:var(--sk
 .upnext{border:1px solid var(--sky)}.upnext .ag{margin:10px 0;padding-left:18px}.upnext .ag li{margin:4px 0}
 .yp .ypt{display:block;padding:14px 16px;border-radius:14px;background:var(--bg,#0b1f3a);color:inherit}.yp .ypt b{display:block}.yp .ypt span{display:block;opacity:.8;margin-top:4px}
 .focus{border:1px solid var(--sky)}.focus .pack h4{font-size:1.15rem}
+a.btn{display:inline-block;padding:10px 14px;border-radius:10px;border:1px solid var(--ln);text-decoration:none;color:inherit;background:var(--dk)}

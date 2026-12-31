@@ -57,6 +57,7 @@ export function MeetingsHub() {
       <div className="row" style={{ flexWrap: 'wrap' }}>
         <button onClick={() => setOpen(open === m.target ? null : m.target)}>{open === m.target ? 'Hide the pack' : 'Get ready'}</button>
         {m.window && m.time_change?.state !== 'open' && !live(m) && <ProposeTime m={m} onDone={load} />}</div>
+      <GuestLink target={m.target} title={m.title} />
       {open === m.target && <Pack target={m.target} />}
       <MeetingRecorder target={m.target} label="it in person" quiet reviewOnly={!live(m)} /></div>)}
 
@@ -222,18 +223,19 @@ export function Focus({ m, onExit }: { m: any; onExit?: () => void }) {
       {onExit && <button className="lk" onClick={onExit}>Show the rest of the app</button>}</div>
     <RunDay m={m} />
     <CallPanel target={m.target} label={m.title} />
-    <GuestLink target={m.target} />
+    <GuestLink target={m.target} title={m.title} />
     <MeetingRecorder target={m.target} label="the meeting in the room" quiet />
   </div>
 }
 
 /* Leaders: a link for someone outside the team to join this call by name, no account needed. */
-export function GuestLink({ target }: { target: string }) {
+export function GuestLink({ target, title }: { target: string; title?: string }) {
   const { st, toast } = useApp()
   const [g, setG] = useState<any>(null)
   if (!st.me.leader) return null
   if (!g) return <button className="lk" onClick={async () => { try { setG(await call('api.rtc.guest_link', { target })) } catch (e: any) { toast(e.message, 'Guest link', true) } }}>Invite a guest (link)</button>
   return <div className="mt"><p className="m">Anyone with this link can join this call by typing their name, until {g.until.slice(11)} on {g.until.slice(0, 10)}. They hear and speak, and see shared screens; nothing else in the app.</p>
     <div className="row"><input readOnly value={g.url} onFocus={e => e.target.select()} />
-      <button onClick={() => { navigator.clipboard?.writeText(g.url); toast('Link copied. Send it on WhatsApp.') }}>Copy</button></div></div>
+      <button onClick={() => { navigator.clipboard?.writeText(g.url); toast('Link copied.') }}>Copy</button>
+      <a className="btn" href={'https://wa.me/?text=' + encodeURIComponent(`You're invited to a Gassit meeting${title ? ': ' + title : ''}. Join the call here (type your name, allow the microphone): ${g.url}`)} target="_blank" rel="noreferrer">Send on WhatsApp</a></div></div>
 }

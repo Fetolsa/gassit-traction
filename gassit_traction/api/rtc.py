@@ -217,6 +217,10 @@ def guest_link(target):
         end = frappe.db.get_value("Gassit Meeting", target[5:], "scheduled_end")
         if end:
             until = max(until, frappe.utils.add_to_date(end, hours=1))
+    elif target.startswith("session:"):
+        d, e = frappe.db.get_value("EOS Session", target[8:], ["session_date", "end_time"]) or (None, None)
+        if d and e:
+            until = max(until, frappe.utils.add_to_date(frappe.utils.get_datetime(f"{d} {e}"), hours=1))
     k = frappe.generate_hash(length=24)
     frappe.db.set_default(f"gw_guest_{k}", json.dumps({"target": target, "by": me, "until": str(until)}))
     from gassit_traction.eos.messaging import app_url
