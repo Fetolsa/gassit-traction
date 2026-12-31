@@ -3,7 +3,7 @@ import { call, logout } from '../api'
 import { MeetingsHub } from './meetings'
 import { ReviewCard } from './review'
 import { StatusCard } from './status'
-import { MyInvites, NextUp } from './meetings'
+import { Focus, MyInvites, NextUp, useLiveMeeting } from './meetings'
 import { SessionPanel } from './vision'
 import { openTour } from './tour'
 import { PRESETS, SLOTS, Zone, ampm, both, cityOf, fromZone, inZone, lagosToMine, myTz, myZone, oddHours, sameAsLagos } from '../times'
@@ -146,6 +146,8 @@ export function Home() {
   const myc = (st.cleanup || []).filter((x: any) => (x.owner_member === me && !['Done', 'Verified'].includes(x.status)) || (x.verifier === me && x.status === 'Done'))
   const left = st.gates.filter((g: any) => !g.ok).length
   const acts = myActions(st)
+  const liveM = useLiveMeeting(), [showAll, setShowAll] = useState(false)
+  if (liveM && !showAll) return <div className="hg"><Focus m={liveM} onExit={() => setShowAll(true)} /></div>
   return <>
     <div className="row sp" style={{ alignItems: 'flex-start' }}><div><h2>Hello, {me}</h2>{st.me.seat && <p className="sub">{st.me.seat}</p>}</div>
       <button className="ico" aria-label="Sign out" title="Sign out" onClick={async () => { await logout(); location.reload() }}>

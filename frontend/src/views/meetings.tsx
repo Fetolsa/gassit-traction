@@ -162,7 +162,7 @@ function RunDay({ m }: { m: any }) {
         {link && <button onClick={() => { location.hash = link[1] }}>{link[2]}</button>}
         {/questions/i.test(cur.label) && (p.questions.length ? <ul>{p.questions.map((q: any) => <li key={q.name}>{q.title} <span className="m">· {q.raised_by}</span></li>)}</ul> : <p className="m">No questions were sent in.</p>)}
         {next && <p className="m" style={{ marginTop: 8 }}>Next at {ampm(next.a)}: {next.label}</p>}</>}
-    <details style={{ marginTop: 8 }}><summary className="m">Full agenda</summary><ul>{items.map((x: any, k: number) => <li key={x.a} style={{ fontWeight: k === i ? 700 : 400 }}>{ampm(x.a)} {x.label}</li>)}</ul></details>
+    <details open={m.kind === 'meet'} style={{ marginTop: 8 }}><summary className="m">Full agenda</summary><ul>{items.map((x: any, k: number) => <li key={x.a} style={{ fontWeight: k === i ? 700 : 400 }}>{ampm(x.a)} {x.label}</li>)}</ul></details>
   </div>
 }
 
@@ -196,12 +196,32 @@ export function MyInvites() {
   if (!ms.length) return null
   return <div className="card upnext" style={{ gridColumn: '1/-1' }}>
     <span className="m">Your meetings</span>
-    {ms.map(m => <div className="mt" key={m.target}>
+    {ms.map(m => live(m) ? <Focus key={m.target} m={m} /> : <div className="mt" key={m.target}>
       <div className="t">{m.title}</div>
       <div className="m">{fd(m.date)} · {both(m.start, m.end, m.date)} · with {m.invited.join(', ')}</div>
       {live(m) ? <CallPanel target={m.target} label={m.title} /> : <p className="m">The call opens here 15 minutes before the start.</p>}
       <button className="lk" onClick={() => setOpen(open === m.target ? '' : m.target)}>{open === m.target ? 'Hide the agenda' : 'See the agenda'}</button>
       {open === m.target && <Pack target={m.target} />}
     </div>)}
+  </div>
+}
+
+/* A meeting on now: nothing else on the page. The item running now, the call, recording, the full agenda. */
+export function useLiveMeeting() {
+  const [m, setM] = useState<any>(null)
+  useEffect(() => {
+    const f = () => call('api.hub.my_meetings').then((ms: any[]) => setM(ms.find(x => live(x)) || null)).catch(() => {})
+    f(); const t = window.setInterval(f, 30000); return () => clearInterval(t)
+  }, [])
+  return m
+}
+export function Focus({ m, onExit }: { m: any; onExit?: () => void }) {
+  return <div className="card focus" style={{ gridColumn: '1/-1' }}>
+    <div className="hd"><div><span className="m">Meeting on now</span><h3 style={{ margin: '2px 0' }}>{m.title}</h3>
+      <div className="m">{both(m.start, m.end, m.date)} · {m.invited.join(', ')}</div></div>
+      {onExit && <button className="lk" onClick={onExit}>Show the rest of the app</button>}</div>
+    <RunDay m={m} />
+    <CallPanel target={m.target} label={m.title} />
+    <MeetingRecorder target={m.target} label="the meeting in the room" quiet />
   </div>
 }
